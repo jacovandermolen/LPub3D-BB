@@ -48,7 +48,6 @@ CONFIG += incremental precompile_header
 
 win32 {
     QMAKE_EXT_OBJ = .obj
-    DEFINES += _TC_STATIC
     PRECOMPILED_HEADER = common/lc_global.h
     PRECOMPILED_SOURCE = common/lc_global.cpp
     PRECOMPILED_HEADER = common/lc_global.h
@@ -72,8 +71,6 @@ DEFINES += LC_DISABLE_UPDATE_CHECK=1
 staticlib {
     BUILD    = Static
     QMAKE_LFLAGS += -static
-    unix|msys: \
-    DEFINES += _TC_STATIC
 } else {
     BUILD    = Shared
     msys: \

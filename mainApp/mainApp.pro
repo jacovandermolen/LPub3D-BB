@@ -58,7 +58,6 @@ win32 {
 
     QMAKE_EXT_OBJ = .obj
     DEFINES      +=  QUAZIP_STATIC
-    DEFINES      += _TC_STATIC
 
     win32-arm64-msvc|win32-msvc* {
         DEFINES += _WINSOCKAPI_
@@ -118,8 +117,6 @@ DEPENDPATH  += .
 static {                                # everything below takes effect with CONFIG ''= static
     BUILD    = Static
     DEFINES += STATIC
-    unix|msys: \
-    DEFINES += _TC_STATIC
     DEFINES += QUAZIP_STATIC
     QMAKE_LFLAGS += -static             # same as LIBS += -static
     macx: \
