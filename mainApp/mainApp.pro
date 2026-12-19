@@ -379,7 +379,6 @@ HEADERS += \
     archiveparts.h \
     backgrounddialog.h \
     backgrounditem.h \
-    blenderpreferences.h \
     bomoptionsdialog.h \
     borderdialog.h \
     borderedlineitem.h \
@@ -473,7 +472,6 @@ HEADERS += \
     ranges_element.h \
     ranges_item.h \
     render.h \
-    renderdialog.h \
     reserve.h \
     resize.h \
     resolution.h \
@@ -504,7 +502,6 @@ SOURCES += \
     assemglobals.cpp \
     backgrounddialog.cpp \
     backgrounditem.cpp \
-    blenderpreferences.cpp \
     bomoptionsdialog.cpp \
     borderdialog.cpp \
     borderedlineitem.cpp \
@@ -602,7 +599,6 @@ SOURCES += \
     ranges_element.cpp \
     ranges_item.cpp \
     render.cpp \
-    renderdialog.cpp \
     reserve.cpp \
     resize.cpp \
     resolution.cpp \
@@ -635,7 +631,6 @@ FORMS += \
     ldrawfilesloaddialog.ui \
     ldrawpartdialog.ui \
     preferences.ui \
-    renderdialog.ui \
     substitutepartdialog.ui \
     texteditdialog.ui
 

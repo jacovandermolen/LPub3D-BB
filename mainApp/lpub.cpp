@@ -48,14 +48,12 @@
 #include "resolution.h"
 #include "lpub_object.h"
 #include "preferencesdialog.h"
-#include "renderdialog.h"
 #include "metaitem.h"
 #include "ranges_element.h"
 #include "updatecheck.h"
 #include "step.h"
 #include "texteditdialog.h"
 #include "stickerparts.h"
-#include "blenderpreferences.h"
 #include "messageboxresizable.h"
 #include "separatorcombobox.h"
 #include <commands/command.h>
@@ -2851,46 +2849,6 @@ void Gui::editLPub3DIniFile()
     }
 }
 
-void Gui::editBlenderParameters()
-{
-    QString blenderConfigFile, titleLabel;
-    bool blenderParameters = sender() == gui->getAct("editBlenderParametersAct.1");
-    bool blenderPreferences = sender() == gui->getAct("editBlenderPreferencesAct.1");
-    if (blenderParameters) {
-        titleLabel = tr("LDraw Parameters");
-        blenderConfigFile = QString("%1/%2").arg(Preferences::blenderConfigDir, VER_BLENDER_LDRAW_PARAMS_FILE);
-    } else if (blenderPreferences) {
-        titleLabel = tr("Import and Render Preferences");
-        blenderConfigFile = QString("%1/%2").arg(Preferences::blenderConfigDir, VER_BLENDER_ADDON_CONFIG_FILE);
-    }
-
-    QFileInfo fileInfo(blenderConfigFile);
-    if (blenderParameters && !fileInfo.exists()) {
-        if (!BlenderPreferences::exportParameterFile()) {
-            emit gui->messageSig(LOG_ERROR, QString("Failed to export %1.").arg(fileInfo.absoluteFilePath()));
-            return;
-        }
-    } else if (blenderPreferences && !fileInfo.exists()) {
-        emit gui->messageSig(LOG_ERROR, QString("File %1 was not found.").arg(fileInfo.absoluteFilePath()));
-        return;
-    }
-
-    if (Preferences::useSystemEditor) {
-#ifndef Q_OS_MACOS
-        if (Preferences::systemEditor.isEmpty())
-            QDesktopServices::openUrl(QUrl("file:///"+fileInfo.absoluteFilePath(), QUrl::TolerantMode));
-        else
-#endif
-            openWith(fileInfo.absoluteFilePath());
-    } else {
-        displayParmsFile(fileInfo.absoluteFilePath());
-        parmsWindow->setWindowTitle(tr("Blender %1",
-                                       "Edit/add Blender %1 settings")
-                                    .arg(titleLabel));
-        parmsWindow->show();
-    }
-}
-
 void Gui::editLD2BLCodesXRef()
 {
     QFileInfo fileInfo(QString("%1/extras/%2").arg(Preferences::lpubDataPath,VER_LPUB3D_LD2BLCODESXREF_FILE));
@@ -3923,21 +3881,6 @@ void Gui::addEditLDrawIniFileAction()
     }
 }
 
-void Gui::showRenderDialog()
-{
-#ifndef LC_DISABLE_RENDER_DIALOG
-    int importOnly = 0, renderType = 0;
-    if (sender() == gui->blenderImportAct)
-        importOnly = BLENDER_IMPORT;
-    if (sender() == gui->blenderRenderAct || importOnly)
-        renderType = BLENDER_RENDER;
-
-    RenderDialog *Dialog = new RenderDialog(nullptr/*set null for full non-modal*/, renderType, importOnly);
-    Dialog->setModal(false);
-    Dialog->show();
-#endif
-}
-
 void Gui::aboutDialog()
 {
     AboutDialog dialog(this);
@@ -4888,25 +4831,6 @@ void Gui::createActions()
     lpub->actions.insert(exitAct->objectName(), Action(QStringLiteral("File.Exit"), exitAct));
     connect(exitAct, SIGNAL(triggered()), gui, SLOT(close()));
 
-    QIcon blenderIcon;
-    blenderIcon.addFile(":/resources/blendericon.png");
-    blenderIcon.addFile(":/resources/blendericon16.png");
-    blenderRenderAct = new QAction(blenderIcon,tr("Render With Blender..."), gui);
-    blenderRenderAct->setObjectName("blenderRenderAct.4");
-    blenderRenderAct->setShortcut(QStringLiteral("Alt+Shift+8"));
-    blenderRenderAct->setStatusTip(tr("Render the current step model using Blender Cycles"));
-    blenderRenderAct->setEnabled(false);
-    lpub->actions.insert(blenderRenderAct->objectName(), Action(QStringLiteral("3DViewer.Blender Render"), blenderRenderAct));
-    connect(blenderRenderAct, SIGNAL(triggered()), gui, SLOT(showRenderDialog()));
-
-    blenderImportAct = new QAction(blenderIcon,tr("Open In Blender..."), gui);
-    blenderImportAct->setObjectName("blenderImportAct.4");
-    blenderImportAct->setShortcut(QStringLiteral("Alt+Shift+9"));
-    blenderImportAct->setStatusTip(tr("Import and open the current step model in Blender"));
-    blenderImportAct->setEnabled(false);
-    lpub->actions.insert(blenderImportAct->objectName(), Action(QStringLiteral("3DViewer.Blender Import"), blenderImportAct));
-    connect(blenderImportAct, SIGNAL(triggered()), gui, SLOT(showRenderDialog()));
-
     QAction *copyFileNameToClipboardAct = new QAction(QIcon(":/resources/copytoclipboard.png"),tr("File Name to Clipboard"), gui);
     copyFileNameToClipboardAct->setObjectName("copyFileNameToClipboardAct.1");
     copyFileNameToClipboardAct->setShortcut(QStringLiteral("Alt+Shift+4"));
@@ -5592,18 +5516,6 @@ void Gui::createActions()
     editLPub3DIniFileAct->setStatusTip(tr("Edit %1 application configuration settings file").arg(VER_PRODUCTNAME_STR));
     lpub->actions.insert(editLPub3DIniFileAct->objectName(), Action(QStringLiteral("Configuration.Edit Parameter Files.%1 Configuration File").arg(VER_PRODUCTNAME_STR), editLPub3DIniFileAct));
     connect(editLPub3DIniFileAct, SIGNAL(triggered()), gui, SLOT(editLPub3DIniFile()));
-
-    QAction *editBlenderPreferencesAct = new QAction(QIcon(":/resources/blendericon.png"),tr("Blender Render Preferences"), gui);
-    editBlenderPreferencesAct->setObjectName("editBlenderPreferencesAct.1");
-    editBlenderPreferencesAct->setStatusTip(tr("Add/Edit Blender LDraw import and image render preferences"));
-    lpub->actions.insert(editBlenderPreferencesAct->objectName(), Action(QStringLiteral("Configuration.Edit Parameter Files.Blender Render Preferences"), editBlenderPreferencesAct));
-    connect(editBlenderPreferencesAct, SIGNAL(triggered()), gui, SLOT(editBlenderParameters()));
-
-    QAction *editBlenderParametersAct = new QAction(QIcon(":/resources/blendericon.png"),tr("Blender LDraw Parameters"), gui);
-    editBlenderParametersAct->setObjectName("editBlenderParametersAct.1");
-    editBlenderParametersAct->setStatusTip(tr("Add/Edit LDraw Blender LDraw LGEO colours, sloped bricks and lighted bricks, reference"));
-    lpub->actions.insert(editBlenderParametersAct->objectName(), Action(QStringLiteral("Configuration.Edit Parameter Files.Blender LDraw Parameters"), editBlenderParametersAct));
-    connect(editBlenderParametersAct, SIGNAL(triggered()), gui, SLOT(editBlenderParameters()));
 
     QAction *editAnnotationStyleAct = new QAction(QIcon(":/resources/editstyleref.png"),tr("Part Annotation Style Reference"), gui);
     editAnnotationStyleAct->setObjectName("editAnnotationStyleAct.1");
@@ -6378,8 +6290,6 @@ void Gui::enableActions()
   gui->getAct("editExcludedPartsAct.1")->setEnabled(true);
   gui->getAct("editStickerPartsAct.1")->setEnabled(true);
   gui->getAct("editLDrawColourPartsAct.1")->setEnabled(!Preferences::ldrawColourPartsFile.isEmpty());
-  gui->getAct("editBlenderParametersAct.1")->setEnabled(true);
-  gui->getAct("editBlenderPreferencesAct.1")->setEnabled(true);
   gui->getAct("editAnnotationStyleAct.1")->setEnabled(true);
   gui->getAct("editUserElementsAct.1")->setEnabled(true);
   gui->getAct("editLD2BLCodesXRefAct.1")->setEnabled(true);
@@ -6423,8 +6333,6 @@ void Gui::enableActions()
   gui->getAct("exportHtmlStepsAct.1")->setEnabled(true);
   gui->getAct("copyFileNameToClipboardAct.1")->setEnabled(true);
   gui->getAct("copyFilePathToClipboardAct.1")->setEnabled(true);
-  gui->blenderRenderAct->setEnabled(true);
-  gui->blenderImportAct->setEnabled(true);
 
   gui->getMenu("setupMenu")->setEnabled(true);
   gui->getMenu("cacheMenu")->setEnabled(true);
@@ -6497,8 +6405,6 @@ void Gui::disableActions()
   gui->getAct("exportHtmlStepsAct.1")->setEnabled(false);
   gui->getAct("copyFileNameToClipboardAct.1")->setEnabled(false);
   gui->getAct("copyFilePathToClipboardAct.1")->setEnabled(false);
-  gui->blenderRenderAct->setEnabled(false);
-  gui->blenderImportAct->setEnabled(false);
 
   gui->setPageLineEdit->setEnabled(false);
 
@@ -6779,10 +6685,6 @@ void Gui::createMenus()
     editorMenu->addAction(gui->getAct("editLD2RBColorsXRefAct.1"));
     editorMenu->addAction(gui->getAct("editLD2RBCodesXRefAct.1"));
     editorMenu->addSeparator();
-    if (Preferences::blenderInstalled)
-        editorMenu->addAction(gui->getAct("editBlenderParametersAct.1"));
-    if (Preferences::blenderInstalled && !Preferences::blenderLDrawConfigFile.isEmpty())
-        editorMenu->addAction(gui->getAct("editBlenderPreferencesAct.1"));
     editorMenu->addSeparator();
     editorMenu->addAction(gui->getAct("openParameterFileFolderAct.1"));
     editorMenu->addSeparator();
@@ -7087,10 +6989,6 @@ void Gui::createToolBars()
     editParamsToolBar->addAction(gui->getAct("editLPub3DIniFileAct.1"));
     editParamsToolBar->addSeparator();
 #endif
-    if (!Preferences::blenderExe.isEmpty())
-        editParamsToolBar->addAction(gui->getAct("editBlenderParametersAct.1"));
-    if (Preferences::blenderInstalled && !Preferences::blenderLDrawConfigFile.isEmpty())
-        editParamsToolBar->addAction(gui->getAct("editBlenderPreferencesAct.1"));
     editParamsToolBar->addSeparator();
     editParamsToolBar->addAction(gui->getAct("generateCustomColourPartsAct.1"));
     editParamsToolBar->addSeparator();

@@ -59,8 +59,6 @@ public:
   static bool            clipImage(QString const &);
   static QString const   getRotstepMeta(RotStepMeta &, bool isKey = false);
   static QString const   fixupDirname(const QString &);
-  static QString const   getRenderImageFile(int);
-  static QString const   getRenderModelFile(int, bool = true);
   static bool            RenderNativeImage(const NativeOptions *);
   static bool            NativeExport(const NativeOptions *);
   static float           ViewerCameraDistance(Meta &meta, float);

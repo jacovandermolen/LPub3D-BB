@@ -779,9 +779,6 @@ int LPub::processCommandLine()
                   if (exportOption == QLatin1String("obj"))
                      mode = EXPORT_WAVEFRONT;
                   else
-                  if (exportOption == QLatin1String("stl"))
-                     mode = EXPORT_STL;
-                  else
                   if (exportOption == QLatin1String("pov"))
                      mode = EXPORT_POVRAY;
                   else

@@ -1689,20 +1689,6 @@
            </item>
           </layout>
          </widget>
-         <widget class="QWidget" name="BlenderTab">
-          <attribute name="title">
-           <string>Blender</string>
-          </attribute>
-          <layout class="QVBoxLayout" name="verticalLayout_14">
-           <item>
-            <widget class="QGroupBox" name="blenderGrpBox">
-             <property name="title">
-              <string>Blender LDraw Addon Is Installed</string>
-             </property>
-            </widget>
-           </item>
-          </layout>
-         </widget>
         </widget>
        </item>
        <item>

@@ -95,7 +95,6 @@ class Preferences
     static void setLPub3DLoaded();
     static void setDistribution();
     static void updateViewerInterfaceColors();
-    static bool isBlender28OrLater();
 
     static void removeBuildModFormatPreference(bool);
     static void removeChildSubmodelFormatPreference(bool);
@@ -131,11 +130,6 @@ class Preferences
     static void setSceneRulerTickColorPreference(QString);
     static void setSceneRulerTrackingColorPreference(QString);
     static void setSceneGuideColorPreference(QString);
-    static void setBlenderExePathPreference(QString);
-    static void setBlenderVersionPreference(QString);
-    static void setBlenderLDrawConfigPreference(QString);
-    static void setBlenderImportModule(QString);
-    static void setBlenderAddonVersionCheck(bool = true);
 
     static void setEditorCyclePagesOnUpdate(bool);
     static void setEditorCyclePagesOnUpdateDialog(bool);
@@ -249,13 +243,6 @@ class Preferences
     static QString stickerPartsFile;
     static QString ldrawColourPartsFile;
 
-    static QString blenderVersion;
-    static QString blenderAddonVersion;
-    static QString blenderLDrawConfigFile;
-    static QString blenderPreferencesFile;
-    static QString blenderConfigDir;
-    static QString blenderImportModule;
-    static QString blenderExe;
 
     static QString blCodesFile;
     static QString userElementsFile;
@@ -332,8 +319,6 @@ class Preferences
     static bool    ldgliteInstalled;
     static bool    ldviewInstalled;
     static bool    povRayInstalled;
-    static bool    blenderInstalled;
-    static bool    blenderAddonVersionCheck;
 
     static bool    useNativePovGenerator;
     static bool    enableFadeSteps;
@@ -346,7 +331,6 @@ class Preferences
     static bool    saveOnRedraw;
     static bool    saveOnUpdate;
     static bool    defaultBlendFile;
-    static bool    blenderIs28OrLater;
     static bool    buildModEnabled;
     static bool    finalModelEnabled;
     static bool    cycleEachPage;

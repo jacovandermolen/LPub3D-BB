@@ -8760,7 +8760,7 @@ void CommonMenus::setWhatsThis()
             "  Environment variables must respect the system environment<br>"
             "  format which usually is key, value separated by an<br>"
             "  equal sign.%2<br>")
-            .arg(MetaDefaults::getPreferredRenderer(RENDERER_BLENDER))
+            .arg(QLatin1String("Blender"))
             .arg(
 #ifdef QT_DEBUG_MODE
                  QLatin1String("<br><br>  WT_GUI_RENDERER_PARAMETERS_BLENDER")

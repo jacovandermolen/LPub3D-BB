@@ -171,30 +171,6 @@ GlobalAssemDialog::GlobalAssemDialog(
   childtabwidget->addTab(widget,widget->objectName());
 
   /*
-   * More... Tab
-   */
-
-  widget = new QWidget();
-  widget->setObjectName(tr("More..."));
-  widget->setWhatsThis(lpubWT(WT_SETUP_ASSEM_MORE_OPTIONS,widget->objectName()));
-  vlayout = new QVBoxLayout(nullptr);
-  widget->setLayout(vlayout);
-
-
-  QString const title = tr("Additional Render with Blender Parameters");
-  box = new QGroupBox(title);
-  vlayout->addWidget(box);
-  child = new RendererParamsGui(title,&assemMeta->blenderEnvVars,&assemMeta->blenderParms,nullptr,RENDERER_BLENDER,box);
-  child->setToolTip(tr("Set your Render with %1 parameters and environment variables.").arg(rendererNames[RENDERER_BLENDER]));
-  data->children.append(child);
-
-    //spacer
-  vSpacer = new QSpacerItem(1,1,QSizePolicy::Fixed,QSizePolicy::Expanding);
-  vlayout->addSpacerItem(vSpacer);
-
-  childtabwidget->addTab(widget,widget->objectName());
-
-  /*
    * Display tab
    */
 

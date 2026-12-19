@@ -190,14 +190,6 @@ DialogExportPages::DialogExportPages(QWidget *parent) :
         ui->displayPageProcessingErrorsChk->setToolTip(tr("Display export to OBJ warnings and errors in a message box, messages will also be logged."));
         break;
 
-    case EXPORT_STL:
-        setWindowTitle(tr("Export As STL"));
-        ui->groupBoxPrintOptions->setTitle(tr("Export as STL options"));
-        ui->checkBoxResetCache->setText(tr("Reset all caches before content export to STL"));
-        ui->checkBoxResetCache->setToolTip(tr("Check to reset all caches before export to STL"));
-        ui->displayPageProcessingErrorsChk->setToolTip(tr("Display export to STL warnings and errors in a message box, messages will also be logged."));
-        break;
-
     case EXPORT_POVRAY:
         setWindowTitle(tr("Export As POV"));
         ui->groupBoxPrintOptions->setTitle(tr("Export as POV options"));

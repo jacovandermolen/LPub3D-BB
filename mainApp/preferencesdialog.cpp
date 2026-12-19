@@ -34,7 +34,6 @@
 #include "application.h"
 #include "updatecheck.h"
 #include "commonmenus.h"
-#include "blenderpreferences.h"
 
 
 #include "color.h"
@@ -160,9 +159,6 @@ PreferencesDialog::PreferencesDialog(QWidget* _parent) :
   ui.viewpointAndProjectionGrpBox->setWhatsThis(lpubWT(WT_CONTROL_LPUB3D_PREFERENCES_VIEWPOINT_AND_PROJECTION, ui.viewpointAndProjectionGrpBox->title())); //LcLib
 
   // hide 3rd party application browse buttons
-
-  // setup Blender addon renderer
-  setBlenderAddonPreferences();
 
   /* Themes */
   ui.themeCombo->addItem(THEME_DEFAULT);
@@ -663,73 +659,6 @@ void PreferencesDialog::setRenderers()
             this,                   SLOT(on_preferredRenderer_currentTextChanged(const QString&)));
 
     previousRendererIndex = ui.preferredRenderer->currentIndex();
-}
-
-void PreferencesDialog::setBlenderAddonPreferences()
-{
-    ui.blenderGrpBox->setTitle(tr("Blender LDraw Addon Settings"));
-    blenderAddonPreferences =
-        new BlenderPreferences(
-            RENDER_DEFAULT_WIDTH,
-            RENDER_DEFAULT_HEIGHT,
-            1.0,
-            false,
-            ui.blenderGrpBox);
-
-    QDialogButtonBox *buttonBox;
-    buttonBox = new QDialogButtonBox(this);
-    blenderAddonApplyButton = new QPushButton(tr("Apply"), buttonBox);
-    blenderAddonApplyButton->setToolTip(tr("Apply addon paths and settings preferences"));
-    blenderAddonApplyButton->setEnabled(false);
-    buttonBox->addButton(blenderAddonApplyButton,QDialogButtonBox::ActionRole);
-    connect(blenderAddonApplyButton,SIGNAL(clicked()),this,SLOT(applyBlenderAddonPreferences()));
-
-    blenderAddonPathsButton = new QPushButton(tr("Hide Paths"), buttonBox);
-    blenderAddonPathsButton->setToolTip(tr("Hide addon path preferences dialog"));
-    buttonBox->addButton(blenderAddonPathsButton,QDialogButtonBox::ActionRole);
-    connect(blenderAddonPathsButton,SIGNAL(clicked()),this,SLOT(showBlenderAddonPaths()));
-
-    blenderAddonResetButton = new QPushButton(tr("Reset"), buttonBox);
-    blenderAddonResetButton->setToolTip(tr("Reset addon paths and settings preferences"));
-    blenderAddonResetButton->setEnabled(false);
-    buttonBox->addButton(blenderAddonResetButton,QDialogButtonBox::ActionRole);
-    connect(blenderAddonResetButton,SIGNAL(clicked()),this,SLOT(resetBlenderAddonPreferences()));
-
-    if (!QFileInfo(Preferences::blenderLDrawConfigFile).isReadable() &&
-        !Preferences::blenderImportModule.isEmpty())
-        blenderAddonApplyButton->setEnabled(true);
-
-    connect(blenderAddonPreferences,SIGNAL(settingChangedSig(bool)),this,SLOT(enableBlenderAddonButton(bool)));
-
-    ui.blenderGrpBox->layout()->addWidget(buttonBox);
-}
-
-void PreferencesDialog::showBlenderAddonPaths()
-{
-    QString const display = blenderAddonPathsButton->text().startsWith("Hide") ? tr("Show") : tr("Hide");
-    blenderAddonPathsButton->setText(tr("%1 Paths").arg(display));
-    blenderAddonPathsButton->setToolTip(tr("%1 addon path preferences dialog").arg(display));
-    blenderAddonPreferences->showPathsGroup();
-}
-
-void PreferencesDialog::enableBlenderAddonButton(bool change)
-{
-    blenderAddonApplyButton->setEnabled(change);
-    blenderAddonResetButton->setEnabled(change);
-    blenderAddonPathsButton->setText(tr("Hide Paths"));
-    blenderAddonPathsButton->setToolTip(tr("Hide addon path preferences dialog"));
-}
-
-void PreferencesDialog::applyBlenderAddonPreferences()
-{
-    blenderAddonPreferences->apply(QDialog::Accepted);
-    blenderAddonApplyButton->setEnabled(false);
-}
-
-void PreferencesDialog::resetBlenderAddonPreferences()
-{
-    blenderAddonPreferences->resetSettings();
-    blenderAddonApplyButton->setEnabled(false);
 }
 
 void PreferencesDialog::sceneColorButtonClicked()
@@ -1993,7 +1922,6 @@ void PreferencesDialog::accept()
     if (resetSceneColorsFlag)
         emit gui->messageSig(LOG_INFO,tr("Scene Colors have been reset."));
 
-    lpub->getAct("LightGroupAct.4")->setEnabled(!Preferences::blenderImportModule.isEmpty());
 
     // LcLib Preferences
     lcQPreferencesAccept();

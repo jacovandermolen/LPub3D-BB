@@ -64,8 +64,7 @@ const QString studStyleNames[StudStyleEnc::StyleCount] =
 
 const QString rendererNames[NUM_RENDERERS] =
 {
-    "Native",  // RENDERER_NATIVE
-    "Blender"  // RENDERER_BLENDER
+    "Native"   // RENDERER_NATIVE
 };
 
 const QString MsgKeys[Preferences::NumKeys] =
@@ -330,13 +329,6 @@ QString Preferences::dataLocation;
 QString Preferences::systemEditor;
 QString Preferences::currentLibrarySave         = EMPTY_STRING_DEFAULT;
 
-QString Preferences::blenderVersion;
-QString Preferences::blenderAddonVersion;
-QString Preferences::blenderLDrawConfigFile;
-QString Preferences::blenderPreferencesFile;
-QString Preferences::blenderConfigDir;
-QString Preferences::blenderImportModule        = DEFAULT_BLENDER_IMPORT_MODULE;
-QString Preferences::blenderExe;
 
 QStringList Preferences::ldSearchDirs;
 QStringList Preferences::ldgliteParms;
@@ -424,7 +416,6 @@ bool    Preferences::perspectiveProjection      = true;
 bool    Preferences::saveOnRedraw               = true;
 bool    Preferences::saveOnUpdate               = true;
 bool    Preferences::useNativePovGenerator      = true;
-bool    Preferences::blenderAddonVersionCheck   = true;
 
 bool    Preferences::applyCALocally             = true;
 bool    Preferences::modeGUI                    = true;
@@ -442,7 +433,6 @@ bool    Preferences::showConfigurationErrors    = true;
 
 bool    Preferences::showSaveOnRedraw           = true;
 bool    Preferences::showSaveOnUpdate           = true;
-bool    Preferences::blenderIs28OrLater         = true;
 bool    Preferences::finalModelEnabled          = true;
 bool    Preferences::editorHighlightLines       = false;
 bool    Preferences::editorLoadSelectionStep    = true;
@@ -457,7 +447,6 @@ bool    Preferences::darkTheme                  = false;
 bool    Preferences::ldgliteInstalled           = false;
 bool    Preferences::ldviewInstalled            = false;
 bool    Preferences::povRayInstalled            = false;
-bool    Preferences::blenderInstalled           = false;
 
 bool    Preferences::portableDistribution       = false;
 bool    Preferences::lgeoStlLib                 = false;
@@ -2641,87 +2630,6 @@ void Preferences::rendererPreferences()
     lpub3dLDVConfigDir      = QString("%1/ldv").arg(lpubDataPath);
 
 
-    // Blender config file path
-    blenderConfigDir = QString("%1/Blender/addons/%2/config").arg(lpub3d3rdPartyConfigDir, BLENDER_RENDER_ADDON_FOLDER);
-
-    // Blender LDraw config file
-    QString const blenderLDrawConfigFileKey("BlenderLDrawConfigFile");
-    if (! Settings.contains(QString("%1/%2").arg(SETTINGS,blenderLDrawConfigFileKey))) {
-        blenderLDrawConfigFile = QDir::toNativeSeparators(QString("%1/%2").arg(blenderConfigDir,VER_BLENDER_ADDON_CONFIG_FILE));
-    } else {
-        blenderLDrawConfigFile = QDir::toNativeSeparators(Settings.value(QString("%1/%2").arg(SETTINGS,blenderLDrawConfigFileKey)).toString());
-    }
-
-    // Document render config file
-    QString const blenderPreferencesFileKey("BlenderPreferencesFile");
-    if (! Settings.contains(QString("%1/%2").arg(SETTINGS,blenderPreferencesFileKey))) {
-        blenderPreferencesFile = QDir::toNativeSeparators(QString("%1/%2").arg(blenderConfigDir,VER_BLENDER_DOCUMENT_CONFIG_FILE));
-    } else {
-        blenderPreferencesFile = QDir::toNativeSeparators(Settings.value(QString("%1/%2").arg(SETTINGS,blenderPreferencesFileKey)).toString());
-    }
-
-    // Blender executable, version
-    QString const blenderExeKey("BlenderExeFile");
-    if ( ! Settings.contains(QString("%1/%2").arg(SETTINGS,blenderExeKey))) {
-        logInfo() << qUtf8Printable(QObject::tr("Blender: %1not configured").arg(blenderExe.isEmpty() ? "" : QString("%1 ").arg(blenderExe)));
-        blenderExe.clear();
-    } else {
-        blenderExe = QDir::toNativeSeparators(Settings.value(QString("%1/%2").arg(SETTINGS,blenderExeKey)).toString());
-        if (QFileInfo::exists(blenderExe)) {
-            // Blender version
-            QString const blenderVersionKey("BlenderVersion");
-            if (Settings.contains(QString("%1/%2").arg(SETTINGS,blenderVersionKey))) {
-                QStringList const &items = Settings.value(QString("%1/%2").arg(SETTINGS,blenderVersionKey)).toString().split("|");
-                if (items.size()) {
-                    blenderVersion = items.first();
-                    blenderInstalled = true;
-                    if (items.size() > 1)
-                        blenderAddonVersion = items.last();
-                    logInfo() << qUtf8Printable(QObject::tr("Blender version: %1%2")
-                                                            .arg(blenderVersion,
-                                                                 blenderAddonVersion.isEmpty()
-                                                                 ? QString()
-                                                                 : QObject::tr(", %1 Blender addon version: %2").arg(VER_PRODUCTNAME_STR, blenderAddonVersion)));
-                }
-                logInfo() << qUtf8Printable(QObject::tr("Blender executable: %1").arg(blenderExe));
-                QFileInfo blendFileInfo(QString("%1/%2").arg(blenderConfigDir, VER_BLENDER_DEFAULT_BLEND_FILE));
-                if ((defaultBlendFile = blendFileInfo.exists())) {
-                    logInfo() << qUtf8Printable(QObject::tr("Blendfile (default): %1").arg(blendFileInfo.absoluteFilePath()));
-                } else {
-                    logNotice() << qUtf8Printable(QObject::tr("Default blendfile does not exist: %1").arg(blendFileInfo.absoluteFilePath()));
-                }
-            } else {
-                logNotice() << qUtf8Printable(QObject::tr("Blender version: Undefined"));
-            }
-        } else {
-            Settings.remove(QString("%1/%2").arg(SETTINGS,blenderExeKey));
-            blenderExe.clear();
-        }
-    }
-
-    // Blender import module
-    QString const blenderImportModuleKey("BlenderImportModule");
-    if (blenderInstalled) {
-        if (Settings.contains(QString("%1/%2").arg(SETTINGS,blenderImportModuleKey)))
-            blenderImportModule = Settings.value(QString("%1/%2").arg(SETTINGS,blenderImportModuleKey)).toString();
-        else
-            Settings.setValue(QString("%1/%2").arg(SETTINGS,blenderImportModuleKey),QVariant(blenderImportModule));
-        logInfo() << qUtf8Printable(QObject::tr("Blender import module: %1").arg(blenderImportModule));
-    } else {
-        if (Settings.contains(QString("%1/%2").arg(SETTINGS,blenderImportModuleKey)))
-            Settings.remove(QString("%1/%2").arg(SETTINGS,blenderImportModuleKey));
-        blenderImportModule.clear();
-    }
-
-    // Blender addon version check
-    QString const blenderAddonVersionCheckKey("BlenderAddonVersionCheck");
-    if ( ! Settings.contains(QString("%1/%2").arg(SETTINGS,blenderAddonVersionCheckKey))) {
-        QVariant eValue(blenderAddonVersionCheck);
-        Settings.setValue(QString("%1/%2").arg(SETTINGS,blenderAddonVersionCheckKey),eValue);
-    } else {
-        blenderAddonVersionCheck = Settings.value(QString("%1/%2").arg(SETTINGS,blenderAddonVersionCheckKey)).toBool();
-    }
-
     logInfo() << qUtf8Printable(QObject::tr("Renderer is %1.").arg(rendererNames[preferredRenderer]));
 
     // default camera preferences;
@@ -3909,75 +3817,6 @@ void Preferences::setSceneGuideColorPreference(QString s)
   Settings.setValue(QString("%1/%2").arg(SETTINGS,sceneGuideColorKey),uValue);
 }
 
-void Preferences::setBlenderExePathPreference(QString s)
-{
-  QSettings Settings;
-  blenderInstalled = true;
-  if (!QFileInfo::exists(s)) {
-      setBlenderImportModule(s);
-      setBlenderVersionPreference(s);
-      blenderInstalled = false;
-  } else
-      blenderExe = QDir::toNativeSeparators(s);
-  QString const blenderExeKey("BlenderExeFile");
-  if (blenderExe.isEmpty())
-      Settings.remove(QString("%1/%2").arg(SETTINGS,blenderExeKey));
-  else
-      Settings.setValue(QString("%1/%2").arg(SETTINGS,blenderExeKey),QVariant(blenderExe));
-}
-
-void Preferences::setBlenderVersionPreference(QString s)
-{
-    QSettings Settings;
-    blenderVersion = s;
-    QString const blenderVersionKey("BlenderVersion");
-    if (s.isEmpty()) {
-        Settings.remove(QString("%1/%2").arg(SETTINGS,blenderVersionKey));
-        setBlenderImportModule(s);
-        blenderAddonVersion.clear();
-        blenderInstalled = false;
-    } else {
-        Settings.setValue(QString("%1/%2").arg(SETTINGS,blenderVersionKey),QVariant(blenderVersion));
-        QStringList const &items = s.split("|");
-        if (items.size()) {
-            blenderVersion = items.first();
-            if (items.size() > 1)
-                blenderAddonVersion = items.last();
-        }
-    }
-}
-
-void Preferences::setBlenderLDrawConfigPreference(QString s)
-{
-    QSettings Settings;
-    blenderLDrawConfigFile = QDir::toNativeSeparators(s);
-    QString const blenderLDrawConfigKey("BlenderLDrawConfigFile");
-    if (s.isEmpty())
-        Settings.remove(QString("%1/%2").arg(SETTINGS,blenderLDrawConfigKey));
-    else
-        Settings.setValue(QString("%1/%2").arg(SETTINGS,blenderLDrawConfigKey),QVariant(blenderLDrawConfigFile));
-}
-
-void Preferences::setBlenderImportModule(QString s)
-{
-    QSettings Settings;
-    blenderImportModule = s;
-    QString const blenderImportModuleKey("BlenderImportModule");
-    if (s.isEmpty())
-        Settings.remove(QString("%1/%2").arg(SETTINGS,blenderImportModuleKey));
-    else
-        Settings.setValue(QString("%1/%2").arg(SETTINGS,blenderImportModuleKey),QVariant(blenderImportModule));
-}
-
-void Preferences::setBlenderAddonVersionCheck(bool i)
-{
-  QSettings Settings;
-  blenderAddonVersionCheck = i;
-  QVariant uValue(i);
-  QString const settingsKey("BlenderAddonVersionCheck");
-  Settings.setValue(QString("%1/%2").arg(SETTINGS,settingsKey),uValue);
-}
-
 void Preferences::removeBuildModFormatPreference(bool i)
 {
   QSettings Settings;
@@ -4012,17 +3851,6 @@ void Preferences::recountPartsPreference(bool i)
   QVariant uValue(i);
   QString const recountPartsKey("RecountParts");
   Settings.setValue(QString("%1/%2").arg(SETTINGS,recountPartsKey),uValue);
-}
-
-bool Preferences::isBlender28OrLater()
-{
-    QStringList items = blenderVersion.split(" ");
-    QString vesionString = items.size() ? items.first() : QString();
-    bool ok;
-    qreal version = vesionString.toDouble(&ok);
-    if (ok)
-        return version > 2.79;
-    return true;
 }
 
 void Preferences::annotationPreferences()

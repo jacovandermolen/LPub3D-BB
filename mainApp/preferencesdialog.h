@@ -87,7 +87,6 @@ namespace Ui{
 class PreferencesDialog;
 }
 
-class BlenderPreferences;
 class ThemeColorsDialog;
 class PreferencesDialog : public QDialog
 {
@@ -274,10 +273,6 @@ class PreferencesDialog : public QDialog
     void shortcutEditReset();
     void enableShortcutEditReset(const QString &displayText);
 
-    void applyBlenderAddonPreferences();
-    void resetBlenderAddonPreferences();
-    void showBlenderAddonPaths();
-    void enableBlenderAddonButton(bool);
 
     bool maybeSave();
     void closeEvent(QCloseEvent *event) override;
@@ -294,12 +289,7 @@ private:
     bool isValidKeyboardShortcut(const QString &ObjectName, const QString &NewShortcut);
     bool isValidKeyboardShortcut(const QString &ObjectName, const QString &NewShortcut, QString &Result, bool Loading);
 
-    void setBlenderAddonPreferences();
 
-    QPushButton *blenderAddonApplyButton;
-    QPushButton *blenderAddonResetButton;
-    QPushButton *blenderAddonPathsButton;
-    BlenderPreferences *blenderAddonPreferences;
 
     QDialog     *messageDialog;
     QToolButton *parseErrorTBtn;

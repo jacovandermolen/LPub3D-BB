@@ -1570,57 +1570,6 @@ bool Render::NativeExport(const NativeOptions *Options) {
     return Exported;
 }
 
-const QString Render::getRenderImageFile(int renderType)
-{
-    QDir renderDir(QString("%1/%2").arg(QDir::currentPath(),
-                           renderType == POVRAY_RENDER ? Paths::povrayRenderDir : Paths::blenderRenderDir));
-    if (!renderDir.exists()) {
-        if (renderType == POVRAY_RENDER)
-            Paths::mkPovrayDir();
-        else
-            Paths::mkBlenderDir();
-    }
-
-    QString fileName = gui->getViewerConfigKey(gui->getViewerStepKey()).replace(";","_");
-
-    if (fileName.isEmpty()) {
-        fileName = renderType == POVRAY_RENDER ? QLatin1String("povray_image_render") : QLatin1String("blender_image_render");
-        emit gui->messageSig(LOG_NOTICE, QObject::tr("Failed to receive model file name - using [%1]").arg(fileName));
-    }
-
-    QString imageFile = QDir::toNativeSeparators(QString("%1/%2.png")
-                       .arg(renderDir.absolutePath(), fileName));
-
-    return imageFile;
-
-}
-
-const QString Render::getRenderModelFile(int renderType, bool saveCurrentModel) {
-
-    QString modelFile;
-    QString filePath = QDir::currentPath() + QDir::separator() + Paths::tmpDir + QDir::separator();
-
-    if (renderType == POVRAY_RENDER) {
-
-        modelFile = QDir::toNativeSeparators(filePath + "csi_povray.ldr");
-
-    } else if (renderType == BLENDER_RENDER) {
-
-        modelFile = QDir::toNativeSeparators(filePath + "csi_blender.ldr");
-
-        if (saveCurrentModel) {
-            QFuture<void> future = QtConcurrent::run([&]() {
-                gui->SaveCurrent3DViewerModel(modelFile);
-            });
-            QApplication::setOverrideCursor(Qt::WaitCursor);
-            while (!future.isFinished())
-                QApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
-            QGuiApplication::restoreOverrideCursor();
-        }
-    }
-    return modelFile;
-}
-
 bool Render::isSingleSubfile(const QStringList &partLines)
 {
     int lineIndex = 0;

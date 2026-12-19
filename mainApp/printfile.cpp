@@ -530,10 +530,6 @@ bool Gui::exportAsDialog(ExportMode m)
         emit gui->setExportingSig(true);
         gui->exportAs(".bmp");
       break;
-      case EXPORT_STL:
-        emit gui->setExportingObjectsSig(true);
-        gui->exportAs(".stl");
-      break;
       case EXPORT_3DS_MAX:
         emit gui->setExportingObjectsSig(true);
         gui->exportAs(".3ds");
@@ -1333,8 +1329,7 @@ void Gui::exportAs(const QString &_suffix)
       type    = tr("page image");
   }
   else
-  if (suffix == "STL" ||
-      suffix == "3DS" ||
+  if (suffix == "3DS" ||
       suffix == "OBJ") {
       type    = tr("object");
   }

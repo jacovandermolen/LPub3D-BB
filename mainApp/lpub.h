@@ -1577,7 +1577,6 @@ public slots:
   bool loadFile(const QString &file, bool console);
   void openWith(const QString &filePath);
 
-  void showRenderDialog();
 
   void TogglePdfExportPreview();
   void TogglePrintToFilePreview();
@@ -1888,7 +1887,6 @@ private slots:
     void editLPub3DIniFile();
     void editExcludedParts();
     void editStickerParts();
-    void editBlenderParameters();
     void editLD2BLCodesXRef();
     void editLD2BLColorsXRef();
     void editLD2RBCodesXRef();
@@ -2105,8 +2103,6 @@ private:
   QAction *undoAct;
   QAction *redoAct;
 
-  QAction *blenderRenderAct;
-  QAction *blenderImportAct;
 
   QAction *SnapshotAct;
   QAction *CreateBuildModAct;
