@@ -343,7 +343,8 @@ LIBS += -L$$absolute_path($$OUT_PWD/../waitingspinner/$$DESTDIR) -l$$WAITING_SPI
 LIBS += -L$$absolute_path($$OUT_PWD/../lclib/$$DESTDIR) -l$$LC_LIB
 
 # zlib for the static quazip and lclib libraries (MSVC uses the zlib bundled with QtCore)
-!win32-arm64-msvc:!win32-msvc*: LIBS += -lz
+win32-arm64-msvc|win32-msvc*: INCLUDEPATH += $$[QT_INSTALL_HEADERS]/QtZlib
+else: LIBS += -lz
 
 msys {
     OPENGL_LIBS    = -L$${SYSTEM_PREFIX_}/lib -lOpenGL32 -lglu32
