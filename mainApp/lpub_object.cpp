@@ -844,86 +844,20 @@ bool LPub::setPreferredRendererFromCommand(const QString &preferredRenderer)
   if (preferredRenderer.isEmpty())
       return false;
 
-  int renderer = Preferences::preferredRenderer;
-  bool useLDVSingleCall = false;
-  bool useLDVSnapShotList = false;
-  bool useNativeGenerator = true;
-  bool rendererChanged = false;
-  bool renderFlagChanged = false;
-
-  QString message;
-  QString command = preferredRenderer.toLower();
-  if (command == "native") {
-    renderer = RENDERER_NATIVE;
-  } else if (command == "ldview") {
-    renderer = RENDERER_LDVIEW;
-  } else if ((useLDVSingleCall = command == "ldview-sc")) {
-    renderer = RENDERER_LDVIEW;
-  } else if ((useLDVSnapShotList = command == "ldview-scsl")) {
-    renderer = RENDERER_LDVIEW;
-  } else if (command == "ldglite") {
-    renderer = RENDERER_LDGLITE;
-  } else if (command == "povray") {
-    renderer = RENDERER_POVRAY;
-  } else if (command == "povray-ldv") {
-    renderer = RENDERER_POVRAY;
-    useNativeGenerator = false;
-  } else {
-    emit lpub->messageSig(LOG_ERROR,tr("Invalid renderer console command option specified: '%1'.").arg(renderer));
-    return rendererChanged;
+  // Native is the only supported renderer. LDView, LDGLite and POV-Ray were removed.
+  if (preferredRenderer.toLower() != QLatin1String("native")) {
+    emit lpub->messageSig(LOG_ERROR,tr("Renderer '%1' is not supported. Only the Native renderer is available.").arg(preferredRenderer));
+    return false;
   }
 
-  if (renderer == RENDERER_LDVIEW) {
-    if (Preferences::enableLDViewSnaphsotList != useLDVSnapShotList) {
-      message = tr("Renderer preference use LDView Snapshot List changed from %1 to %2.")
-                    .arg(Preferences::enableLDViewSnaphsotList ? "Yes" : "No")
-                    .arg(useLDVSnapShotList ? "Yes" : "No");
-      emit lpub->messageSig(LOG_INFO,message);
-      Preferences::enableLDViewSnaphsotList = useLDVSnapShotList;
-      if (useLDVSnapShotList)
-        useLDVSingleCall = true;
-      renderFlagChanged = true;
-    }
-    if (Preferences::enableLDViewSingleCall != useLDVSingleCall) {
-      message = tr("Renderer preference use LDView Single Call changed from %1 to %2.")
-                        .arg(Preferences::enableLDViewSingleCall ? "Yes" : "No")
-                        .arg(useLDVSingleCall ? "Yes" : "No");
-      emit lpub->messageSig(LOG_INFO,message);
-      Preferences::enableLDViewSingleCall = useLDVSingleCall;
-      renderFlagChanged = true;
-    }
-  } else if (renderer == RENDERER_POVRAY) {
-    if (Preferences::useNativePovGenerator != useNativeGenerator) {
-      message = tr("Renderer preference POV file generator changed from %1 to %2.")
-                        .arg(Preferences::useNativePovGenerator ? rendererNames[RENDERER_NATIVE] : rendererNames[RENDERER_LDVIEW],
-                             useNativeGenerator ? rendererNames[RENDERER_NATIVE] : rendererNames[RENDERER_LDVIEW]);
-      emit lpub->messageSig(LOG_INFO,message);
-      Preferences::useNativePovGenerator = useNativeGenerator;
-      if (!renderFlagChanged)
-        renderFlagChanged = true;
-    }
-  }
-
-  rendererChanged = renderer != Preferences::preferredRenderer;
-
-  if (rendererChanged || renderFlagChanged) {
-    message = QString("Renderer preference will change from %1 to %2%3.")
-                      .arg(rendererNames[Preferences::preferredRenderer],
-                           rendererNames[renderer],
-                           renderer == RENDERER_POVRAY ? tr(" (POV file generator is %1)")
-                                                                 .arg(Preferences::useNativePovGenerator ? rendererNames[RENDERER_NATIVE] : rendererNames[RENDERER_LDVIEW]) :
-                           renderer == RENDERER_LDVIEW ? useLDVSingleCall ?
-                                                         useLDVSnapShotList ? tr(" (Single Call using Snapshot File List)") :
-                                                                              tr(" (Single Call)") :
-                                                                              QString() : QString());
-    emit lpub->messageSig(LOG_INFO,message);
-  }
+  const bool rendererChanged = Preferences::preferredRenderer != RENDERER_NATIVE;
 
   if (rendererChanged) {
-    Preferences::preferredRenderer = renderer;
+    emit lpub->messageSig(LOG_INFO,tr("Renderer preference will change from %1 to %2.")
+                                      .arg(rendererNames[Preferences::preferredRenderer], rendererNames[RENDERER_NATIVE]));
+    Preferences::preferredRenderer = RENDERER_NATIVE;
     Render::setRenderer(Preferences::preferredRenderer);
     Preferences::preferredRendererPreferences(true/*global*/);
-    Preferences::updatePOVRayConfigFiles();
   }
 
   return rendererChanged;

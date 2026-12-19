@@ -250,29 +250,6 @@
        </widget>
       </item>
       <item>
-       <widget class="QGroupBox" name="gropuBoxLDVExport">
-        <property name="title">
-         <string>Export Settings</string>
-        </property>
-        <layout class="QHBoxLayout" name="horizontalLayout_3">
-         <item>
-          <widget class="QPushButton" name="pushButtonExportSettings">
-           <property name="text">
-            <string>Export Options...</string>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QPushButton" name="pushButtonExportPreferences">
-           <property name="text">
-            <string>Content Preferences...</string>
-           </property>
-          </widget>
-         </item>
-        </layout>
-       </widget>
-      </item>
-      <item>
        <widget class="QGroupBox" name="pageProcessingContinuousGrpBox">
         <property name="sizePolicy">
          <sizepolicy hsizetype="MinimumExpanding" vsizetype="Preferred">
@@ -385,7 +362,6 @@
      <zorder>groupBoxMixedPageSizes</zorder>
      <zorder>doNotShowPageProcessDlgChk</zorder>
      <zorder>pageProcessingContinuousGrpBox</zorder>
-     <zorder>gropuBoxLDVExport</zorder>
      <zorder>groupBoxPixelRatio</zorder>
      <zorder>displayPageProcessingErrorsChk</zorder>
     </widget>

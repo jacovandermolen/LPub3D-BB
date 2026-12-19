@@ -100,7 +100,6 @@ protected:
     QString GetPOVFileName() const;
     QString GetLogFileName(bool = true) const;
     QString ReadStdErr(bool &hasError) const;
-    void RenderPOVRay();
     void RenderBlender();
     void CloseProcess();
     bool PromptCancel();

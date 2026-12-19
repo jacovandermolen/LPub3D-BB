@@ -790,7 +790,6 @@ void Gui::create3DMenus()
      // Render menu
      ViewerMenu->addAction(blenderRenderAct);
      ViewerMenu->addAction(blenderImportAct);
-     ViewerMenu->addAction(povrayRenderAct);
      ViewerMenu->addSeparator();
 #endif
      // Save Image menu
@@ -924,7 +923,6 @@ void Gui::create3DToolBars()
     exportToolBar->addSeparator();
     exportToolBar->addAction(blenderRenderAct);
     exportToolBar->addAction(blenderImportAct);
-    exportToolBar->addAction(povrayRenderAct);
     exportToolBar->addSeparator();
     exportToolBar->addAction(gMainWindow->mActions[LC_FILE_SAVE_IMAGE]);
     exportToolBar->addAction(gMainWindow->mActions[LC_FILE_EXPORT_3DS]);
@@ -1044,7 +1042,6 @@ void Gui::enable3DActions(bool enable)
 
     blenderRenderAct->setEnabled(enable);
     blenderImportAct->setEnabled(enable);
-    povrayRenderAct->setEnabled(enable);
     ViewerExportMenu->setEnabled(enable);
 
     ResetViewerImageAct->setEnabled(enable &&
@@ -5660,8 +5657,6 @@ float MetaDefaults::getCameraFOV()
 {
     return (Preferences::preferredRenderer == RENDERER_NATIVE ?
             gApplication ? lcGetPreferences().mCFoV : CAMERA_FOV_NATIVE_DEFAULT :
-            Preferences::preferredRenderer == RENDERER_LDVIEW && Preferences::perspectiveProjection ?
-            CAMERA_FOV_LDVIEW_P_DEFAULT :
             CAMERA_FOV_DEFAULT);
 }
 
@@ -5676,8 +5671,6 @@ float MetaDefaults::getFOVMaxRange()
 {
     return (Preferences::preferredRenderer == RENDERER_NATIVE ?
             CAMERA_FOV_NATIVE_MAX_DEFAULT :
-            Preferences::preferredRenderer == RENDERER_LDVIEW && Preferences::perspectiveProjection ?
-            CAMERA_FOV_LDVIEW_P_MAX_DEFAULT :
             CAMERA_FOV_MAX_DEFAULT);
 }
 
@@ -5704,9 +5697,6 @@ QString MetaDefaults::getPreferredRenderer(int which)
     const QString rendererNames[NUM_RENDERERS] =
     {
         QLatin1String("Native"),  // RENDERER_NATIVE
-        QLatin1String("LDView"),  // RENDERER_LDVIEW
-        QLatin1String("LDGLite"), // RENDERER_LDGLITE
-        QLatin1String("POVRay"),  // RENDERER_POVRAY
         QLatin1String("Blender")  // RENDERER_BLENDER
     };
     return rendererNames[preferredRenderer];

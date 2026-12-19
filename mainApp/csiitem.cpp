@@ -526,17 +526,6 @@ void CsiItem::contextMenuEvent(QGraphicsSceneContextMenuEvent *event)
     QAction *refreshStepCacheAction    = lpub->getAct("refreshStepCacheAction.1");
     commonMenus.addAction(refreshStepCacheAction,menu,name);
 
-    QAction *rendererArgumentsAction   = nullptr;
-    QAction *povrayRendererArgumentsAction = nullptr;
-    bool usingPovray = Preferences::preferredRenderer == RENDERER_POVRAY;
-    if (Preferences::preferredRenderer != RENDERER_NATIVE) {
-        rendererArgumentsAction        = lpub->getAct("rendererArgumentsAction.1");
-        commonMenus.addAction(rendererArgumentsAction,menu,name);
-        if (usingPovray) {
-            povrayRendererArgumentsAction = lpub->getAct("povrayRendererArgumentsAction.1");
-            commonMenus.addAction(povrayRendererArgumentsAction,menu,name);
-        }
-    }
 
     QAction *noStepAction              = lpub->getAct("noStepAction.1");
     QString display                    = fullContextMenu ? tr("Step") :
@@ -752,23 +741,6 @@ void CsiItem::contextMenuEvent(QGraphicsSceneContextMenuEvent *event)
         }
         hiddenAnnotations = false;
         step->setCsiAnnotationMetas(*meta,!hiddenAnnotations);
-    } else if (selectedAction == rendererArgumentsAction) {
-        const QString rendererLabel = tr("Add %1 Arguments")
-                                         .arg(usingPovray ? tr("POV Generation"):
-                                                            tr("%1 Renderer").arg(rendererNames[Render::getRenderer()]));
-        StringMeta rendererArguments =
-                   Render::getRenderer() == RENDERER_LDVIEW ? step->ldviewParms :
-                   Render::getRenderer() == RENDERER_LDGLITE ? step->ldgliteParms :
-                                 /*POV scene file generator*/  step->ldviewParms ;
-        setRendererArguments(topOfStep,
-                           bottomOfStep,
-                           rendererLabel,
-                           &rendererArguments);
-    } else if (selectedAction == povrayRendererArgumentsAction) {
-        setRendererArguments(topOfStep,
-                           bottomOfStep,
-                           rendererNames[Render::getRenderer()],
-                           &step->povrayParms);
     } else if (selectedAction == refreshStepCacheAction) {
         if (step)
             clearStepCache(step, Options::CSI);

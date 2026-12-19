@@ -1218,35 +1218,6 @@ QAction* CommonMenus::highlightStepMenu(
   return action;
 }
 
-QAction* CommonMenus::rendererArgumentsMenu(
-        QMenu   &menu,
-  const QString &name,
-  const QString &objectName)
-{
-  QAction *action;
-
-  const bool povGenerator = Preferences::preferredRenderer == RENDERER_POVRAY && !objectName.isEmpty();
-  const QString rendererName = povGenerator ? Preferences::useNativePovGenerator ? rendererNames[RENDERER_NATIVE] : rendererNames[RENDERER_LDVIEW] :
-                                           rendererNames[Preferences::preferredRenderer];
-  const QString renderer = QString("%1 %2 %3").arg(rendererName, name, povGenerator ? QObject::tr("Generator") : QObject::tr("Renderer"));
-
-  QString formatted = QObject::tr("Add %1 Arguments") .arg(renderer);
-  action = menu.addAction(formatted);
-  action->setParent(menu.parent());
-  action->setObjectName(objectName.isEmpty() ? "rendererArgumentsAction.1" : objectName);
-  action->setProperty("name", name);
-  action->setIcon(QIcon(":/resources/rendererarguments.png"));
-
-  formatted = QObject::tr("Add %1 arguments") .arg(renderer.toLower());
-  action->setStatusTip(formatted);
-
-  formatted = QObject::tr("Add %1 Arguments:<br>"
-                          "  You can add %2 arguments for this %3.<br>") .arg(name, renderer, name.toLower());
-  action->setWhatsThis(formatted);
-
-  return action;
-}
-
 void CommonMenus::setName(
         QAction *action,
   const QString &name)
@@ -8767,7 +8738,7 @@ void CommonMenus::setWhatsThis()
             "  and environment variables are present.<br>"
             "  These configuration settings should only target the<br>"
             "  POV file generator parameters and environment dialogues.<br>")
-            .arg(MetaDefaults::getPreferredRenderer(RENDERER_LDVIEW))
+            .arg(QLatin1String("LDView"))
             : "")
             .arg(
 #ifdef QT_DEBUG_MODE
@@ -8810,7 +8781,7 @@ void CommonMenus::setWhatsThis()
             "  Environment variables must respect the system environment<br>"
             "  format which usually is key, value separated by an<br>"
             "  equal sign.%2<br>")
-            .arg(MetaDefaults::getPreferredRenderer(RENDERER_POVRAY))
+            .arg(QLatin1String("POVRay"))
             .arg(
 #ifdef QT_DEBUG_MODE
                  QLatin1String("<br><br>  WT_GUI_RENDERER_PARAMETERS_POVRAY")

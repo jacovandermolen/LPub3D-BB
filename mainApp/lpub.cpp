@@ -38,7 +38,6 @@
 #include <QProgressDialog>
 #include <ui_progress_dialog.h>
 
-#include <LDVQt/LDVWidget.h>
 
 #include "lpub.h"
 #include "declarations.h"
@@ -2379,8 +2378,6 @@ void Gui::clearStepCSICache(QString &pngName) {
             emit gui->messageSig(LOG_TRACE,tr("-File %1 removed").arg(fileInfo.fileName()));
 #endif
     }
-    if (Render::useLDViewSCall())
-        ldrName = tmpDirName + QDir::separator() + fileInfo.completeBaseName() + QLatin1String(".ldr");
     file.setFileName(ldrName);
     if (file.exists()) {
         if (!file.remove())
@@ -2447,24 +2444,18 @@ void Gui::clearStepGraphicsItems(Step *step, int option) {
     const bool clearAll = stepOption == MON;
 
     if (stepOption == CSI || clearAll) {
-        if (Render::useLDViewSCall())
-            fileNames << QDir::toNativeSeparators(tmpDirName + QDir::separator() + QFileInfo(step->pngName).completeBaseName() + QLatin1String(".ldr"));
-         else
-            fileNames << QDir::toNativeSeparators(tmpDirName + QDir::separator() + QLatin1String("csi.ldr"));
+        fileNames << QDir::toNativeSeparators(tmpDirName + QDir::separator() + QLatin1String("csi.ldr"));
         fileNames << step->pngName;
     }
 
     if (stepOption == PLI || clearAll) {
-        if (!Render::useLDViewSCall())
-            fileNames << QDir::toNativeSeparators(tmpDirName + QDir::separator() + QLatin1String("pli.ldr"));
+        fileNames << QDir::toNativeSeparators(tmpDirName + QDir::separator() + QLatin1String("pli.ldr"));
         QHash<QString, PliPart*> pliParts;
         step->pli.getParts(pliParts);
         if (pliParts.size()) {
             Q_FOREACH (PliPart* part, pliParts) {
                 QString key = QString("%1;%2;%3").arg(QFileInfo(part->type).completeBaseName(), part->color).arg(step->stepNumber.number);
                 if (lpub->ldrawFile.viewerStepContentExist(key)) {
-                    if (Render::useLDViewSCall())
-                        fileNames << QDir::toNativeSeparators(gui->getViewerStepFilePath(key));
                     fileNames << QDir::toNativeSeparators(gui->getViewerStepImagePath(key));
                 }
             }
@@ -2472,10 +2463,8 @@ void Gui::clearStepGraphicsItems(Step *step, int option) {
     }
 
     if (stepOption == SMI || clearAll) {
-        if (!Render::useLDViewSCall()) {
-            fileNames << QDir::toNativeSeparators(tmpDirName + QDir::separator() + SUBMODEL_IMAGE_BASENAME + QLatin1String(".ldr"));
-            fileNames << QDir::toNativeSeparators(tmpDirName + QDir::separator() + SUBMODEL_COVER_PAGE_PREVIEW_BASENAME + QLatin1String(".ldr"));
-        }
+        fileNames << QDir::toNativeSeparators(tmpDirName + QDir::separator() + SUBMODEL_IMAGE_BASENAME + QLatin1String(".ldr"));
+        fileNames << QDir::toNativeSeparators(tmpDirName + QDir::separator() + SUBMODEL_COVER_PAGE_PREVIEW_BASENAME + QLatin1String(".ldr"));
         SubModelPart* submodel = step->subModel.getSubmodel();
         if (submodel) {
             const QString key = QString("%1;%2;%3_%4")
@@ -2484,8 +2473,6 @@ void Gui::clearStepGraphicsItems(Step *step, int option) {
                                         .arg(step->stepNumber.number)
                                         .arg(SUBMODEL_IMAGE_BASENAME);
             if (lpub->ldrawFile.viewerStepContentExist(key)) {
-                if (Render::useLDViewSCall())
-                    fileNames << QDir::toNativeSeparators(gui->getViewerStepFilePath(key));
                 fileNames << QDir::toNativeSeparators(gui->getViewerStepImagePath(key));
             }
         }
@@ -2864,54 +2851,6 @@ void Gui::editLPub3DIniFile()
     }
 }
 
-void Gui::editLdgliteIni()
-{
-    if (Preferences::useSystemEditor) {
-#ifndef Q_OS_MACOS
-        if (Preferences::systemEditor.isEmpty())
-            QDesktopServices::openUrl(QUrl("file:///"+Preferences::ldgliteIni, QUrl::TolerantMode));
-        else
-#endif
-            openWith(Preferences::ldgliteIni);
-    } else {
-        displayParmsFile(Preferences::ldgliteIni);
-        parmsWindow->setWindowTitle(tr("Edit LDGLite INI","Edit LDGLite INI "));
-        parmsWindow->show();
-    }
-}
-
-void Gui::editNativePovIni()
-{
-    if (Preferences::useSystemEditor) {
-#ifndef Q_OS_MACOS
-        if (Preferences::systemEditor.isEmpty())
-            QDesktopServices::openUrl(QUrl("file:///"+Preferences::nativeExportIni, QUrl::TolerantMode));
-        else
-#endif
-            openWith(Preferences::nativeExportIni);
-    } else {
-        displayParmsFile(Preferences::nativeExportIni);
-        parmsWindow->setWindowTitle(tr("Edit Native Export INI","Edit Native Export INI"));
-        parmsWindow->show();
-    }
-}
-
-void Gui::editLdviewIni()
-{
-    if (Preferences::useSystemEditor) {
-#ifndef Q_OS_MACOS
-        if (Preferences::systemEditor.isEmpty())
-            QDesktopServices::openUrl(QUrl("file:///"+Preferences::ldviewIni, QUrl::TolerantMode));
-        else
-#endif
-            openWith(Preferences::ldviewIni);
-    } else {
-        displayParmsFile(Preferences::ldviewIni);
-        parmsWindow->setWindowTitle(tr("Edit LDView INI","Edit LDView INI"));
-        parmsWindow->show();
-    }
-}
-
 void Gui::editBlenderParameters()
 {
     QString blenderConfigFile, titleLabel;
@@ -2948,54 +2887,6 @@ void Gui::editBlenderParameters()
         parmsWindow->setWindowTitle(tr("Blender %1",
                                        "Edit/add Blender %1 settings")
                                     .arg(titleLabel));
-        parmsWindow->show();
-    }
-}
-
-void Gui::editLdviewPovIni()
-{
-    if (Preferences::useSystemEditor) {
-#ifndef Q_OS_MACOS
-        if (Preferences::systemEditor.isEmpty())
-            QDesktopServices::openUrl(QUrl("file:///"+Preferences::ldviewPOVIni, QUrl::TolerantMode));
-        else
-#endif
-            openWith(Preferences::ldviewPOVIni);
-    } else {
-        displayParmsFile(Preferences::ldviewPOVIni);
-        parmsWindow->setWindowTitle(tr("Edit LDView POV file generation INI","Edit LDView POV file generation INI"));
-        parmsWindow->show();
-    }
-}
-
-void Gui::editPovrayIni()
-{
-    if (Preferences::useSystemEditor) {
-#ifndef Q_OS_MACOS
-        if (Preferences::systemEditor.isEmpty())
-            QDesktopServices::openUrl(QUrl("file:///"+Preferences::povrayIni, QUrl::TolerantMode));
-        else
-#endif
-            openWith(Preferences::povrayIni);
-    } else {
-        displayParmsFile(Preferences::povrayIni);
-        parmsWindow->setWindowTitle(tr("Edit Raytracer INI","Edit Raytracer INI"));
-        parmsWindow->show();
-    }
-}
-
-void Gui::editPovrayConf()
-{
-    if (Preferences::useSystemEditor) {
-#ifndef Q_OS_MACOS
-        if (Preferences::systemEditor.isEmpty())
-            QDesktopServices::openUrl(QUrl("file:///"+Preferences::povrayConf, QUrl::TolerantMode));
-        else
-#endif
-            openWith(Preferences::povrayConf);
-    } else {
-        displayParmsFile(Preferences::povrayConf);
-        parmsWindow->setWindowTitle(tr("Edit Raytracer file access conf","Edit Raytracer file access conf"));
         parmsWindow->show();
     }
 }
@@ -4027,8 +3918,8 @@ void Gui::updateGoToPage(bool frontCoverPageExist, bool backCoverPageExist) {
 void Gui::addEditLDrawIniFileAction()
 {
     if (Preferences::ldrawiniFound) {
-        gui->getMenu("editorMenu")->insertAction(gui->getAct("editNativePOVIniAct.1"), gui->getAct("editLdrawIniFileAct.1"));
-        gui->getToolBar("editParamsToolBar")->insertAction(gui->getAct("editNativePOVIniAct.1"), gui->getAct("editLdrawIniFileAct.1"));
+        gui->getMenu("editorMenu")->insertAction(gui->getAct("editLDrawColourPartsAct.1"), gui->getAct("editLdrawIniFileAct.1"));
+        gui->getToolBar("editParamsToolBar")->insertAction(gui->getAct("editLDrawColourPartsAct.1"), gui->getAct("editLdrawIniFileAct.1"));
     }
 }
 
@@ -4040,8 +3931,6 @@ void Gui::showRenderDialog()
         importOnly = BLENDER_IMPORT;
     if (sender() == gui->blenderRenderAct || importOnly)
         renderType = BLENDER_RENDER;
-    else if (sender() == gui->povrayRenderAct)
-        renderType = POVRAY_RENDER;
 
     RenderDialog *Dialog = new RenderDialog(nullptr/*set null for full non-modal*/, renderType, importOnly);
     Dialog->setModal(false);
@@ -4179,168 +4068,6 @@ void Gui::processHighlightColourParts(bool overwrite, bool setup)
     //qDebug() << qPrintable(QString("Sent overwrite highlight parts = %1").arg(overwriteCustomParts ? "True" : "False"));
     gui->partWorkerCustomColour->setDoHighlightStep(setup);
     emit gui->operateHighlightParts(overwrite, setup);
-}
-
-bool Gui::installRenderer(int which)
-{
-    bool result = false;
-
-    const QString renderer = rendererNames[which];
-
-#if defined Q_OS_WIN
-    if (!Preferences::portableDistribution) {
-        QSettings Settings;
-        if (Settings.contains(QString("%1/%2").arg(SETTINGS,"RendererApplicationDir"))) {
-            Preferences::lpub3d3rdPartyAppDir = Settings.value(QString("%1/%2").arg(SETTINGS,"RendererApplicationDir")).toString();;
-        } else {
-            QString userLocalDataPath;
-            QStringList dataPathList =
-#if QT_VERSION >= QT_VERSION_CHECK(6,0,0)
-                QStandardPaths::standardLocations(QStandardPaths::AppDataLocation);
-#else
-                QStandardPaths::standardLocations(QStandardPaths::AppLocalDataLocation);
-#endif
-            Preferences::lpub3d3rdPartyAppDir = QFileDialog::getExistingDirectory(nullptr,
-                                                                                  QFileDialog::tr("Select Renderer Directory"),
-                                                                                  userLocalDataPath,
-                                                                                  QFileDialog::ShowDirsOnly |
-                                                                                  QFileDialog::DontResolveSymlinks);
-
-            if (Preferences::lpub3d3rdPartyAppDir.isEmpty() || !QDir(Preferences::lpub3d3rdPartyAppDir).exists())
-                return result;
-        }
-    }
-#elif defined Q_OS_LINUX
-    QSettings Settings;
-    if (Settings.contains(QString("%1/%2").arg(SETTINGS,"RendererExecutableDir"))) {
-        Preferences::lpub3d3rdPartyAppExeDir = Settings.value(QString("%1/%2").arg(SETTINGS,"RendererExecutableDir")).toString();;
-    } else {
-        Preferences::lpub3d3rdPartyAppExeDir = Preferences::lpub3d3rdPartyAppDir;
-    }
-#endif
-
-    // Download 3rd party renderer
-    emit gui->messageSig(LOG_STATUS, tr("Download renderer %1...").arg(renderer));
-    QTemporaryDir tempDir;
-    QString downloadPath = tempDir.path();
-    UpdateCheck *rendererDownload;
-    QString rendererArchive, destination;
-
-    switch (which)
-    {
-    case RENDERER_LDVIEW:
-        rendererDownload = new UpdateCheck(gui, (void*)LDViewRendererDownload);
-        destination = QDir::toNativeSeparators(tr("%1/%2").arg(Preferences::lpub3d3rdPartyAppDir, VER_LDVIEW_STR));
-        break;
-    case RENDERER_LDGLITE:
-        rendererDownload = new UpdateCheck(gui, (void*)LDGLiteRendererDownload);
-        destination = QDir::toNativeSeparators(tr("%1/%2").arg(Preferences::lpub3d3rdPartyAppDir, VER_LDGLITE_STR));
-        break;
-    case RENDERER_POVRAY:
-        rendererDownload = new UpdateCheck(gui, (void*)POVRayRendererDownload);
-        destination = QDir::toNativeSeparators(tr("%1/%2").arg(Preferences::lpub3d3rdPartyAppDir, VER_POVRAY_STR));
-        break;
-    default:
-        return result;
-    }
-
-    QEventLoop *wait = new QEventLoop();
-    wait->connect(rendererDownload, SIGNAL(rendererDownloadFinished(const QString&)), wait, SLOT(quit()));
-    wait->connect(rendererDownload, SIGNAL(cancel()),                                 wait, SLOT(quit()));
-    rendererDownload->requestDownload(rendererDownload->getDEFS_URL(), downloadPath);
-    wait->exec();
-    if (rendererDownload->getCancelled()) {
-        return result;
-    }
-    rendererDownload->getDownloadReturn(rendererArchive);
-    if (!QFileInfo::exists(rendererArchive)) {
-        return result;
-    }
-
-    // Automatically extract renderer archive
-    QString message   = tr("Extracting renderer %1. Please wait...").arg(renderer);
-    emit gui->messageSig(LOG_STATUS, message);
-
-    QStringList items = JlCompress::getFileList(rendererArchive);
-    gui->m_progressDialog = new ProgressDialog(nullptr);
-    gui->m_progressDialog->setWindowFlags(gui->m_progressDialog->windowFlags() & ~Qt::WindowCloseButtonHint);
-    gui->m_progressDialog->setWindowTitle(QString("Installing Renderer %1").arg(renderer));
-    gui->m_progressDialog->setLabelText(QString("Extracting renderer %1 from %2...")
-                                              .arg(renderer,
-                                                   QFileInfo(rendererArchive).fileName()));
-    gui->m_progressDialog->setRange(0,items.count());
-    gui->m_progressDialog->setAutoHide(true);
-    gui->m_progressDialog->setModal(true);
-    gui->m_progressDialog->show();
-
-    QThread *thread    = new QThread(this);
-    ExtractWorker *job = new ExtractWorker(rendererArchive,destination);
-    job->moveToThread(thread);
-    wait = new QEventLoop();
-
-    disconnect(gui->m_progressDialog, SIGNAL (cancelClicked()),
-            gui, SLOT (cancelExporting()));
-    connect(thread, SIGNAL(started()),
-            job, SLOT(doWork()));
-    connect(thread, SIGNAL(finished()),
-            thread, SLOT(deleteLater()));
-    connect(job, SIGNAL(setValueSig(int)),
-            gui->m_progressDialog, SLOT(setValue(int)));
-    connect(gui->m_progressDialog, SIGNAL(cancelClicked()),
-            job, SLOT(requestEndWorkNow()));
-    connect(job, SIGNAL(resultSig(int)),
-            gui, SLOT(workerJobResult(int)));
-    connect(gui, SIGNAL(requestEndThreadNowSig()),
-            job, SLOT(requestEndWorkNow()));
-    connect(job, SIGNAL(finishedSig()),
-            thread, SLOT(quit()));
-    connect(job, SIGNAL(finishedSig()),
-            job, SLOT(deleteLater()));
-    wait->connect(job, SIGNAL(finishedSig()),
-            wait, SLOT(quit()));
-
-    workerJobResult(0);
-    thread->start();
-    wait->exec();
-
-    gui->m_progressDialog->setValue(items.count());
-
-    if (gui->m_workerJobResult) {
-        message = tr("%1 of %2 %3 renderer files installed to %4")
-                     .arg(gui->m_workerJobResult)
-                     .arg(items.count())
-                     .arg(renderer,
-                          destination);
-        emit gui->messageSig(LOG_INFO,message);
-
-        result = true;
-
-#if defined Q_OS_WIN
-    if (!Preferences::portableDistribution) {
-        QSettings Settings;
-        Settings.setValue(QString("%1/%2").arg(SETTINGS,"RendererApplicationDir"),Preferences::lpub3d3rdPartyAppDir);
-    }
-#elif defined Q_OS_LINUX
-    Settings.setValue(QString("%1/%2").arg(SETTINGS,"RendererExecutableDir"), Preferences::lpub3d3rdPartyAppExeDir);
-#endif
-
-        Preferences::rendererPreferences();
-
-    } else {
-        message = tr("Failed to extract %1 %2 renderer files")
-                     .arg(QFileInfo(rendererArchive).fileName()
-                     .arg(renderer));
-        emit gui->messageSig(LOG_ERROR,message);
-    }
-
-    connect (gui->m_progressDialog, SIGNAL(cancelClicked()),
-             this,                  SLOT(  cancelExporting()));
-
-    gui->m_progressDialog->hide();
-
-    emit gui->messageSig(LOG_STATUS, tr("Download renderer %1 completed.").arg(renderer));
-
-    return result;
 }
 
 // Update parts archive from LDSearch directories
@@ -5082,14 +4809,6 @@ void Gui::createActions()
     lpub->actions.insert(exportBmpAct->objectName(), Action(QStringLiteral("File.Export As.Bitmap Images"), exportBmpAct));
     connect(exportBmpAct, SIGNAL(triggered()), gui, SLOT(exportAsBmpDialog()));
 
-    QAction *exportHtmlAct = new QAction(QIcon(":/resources/html32.png"),tr("&HTML Part List..."), gui);
-    exportHtmlAct->setObjectName("exportHtmlAct.1");
-    exportHtmlAct->setShortcut(QStringLiteral("Alt+6"));
-    exportHtmlAct->setStatusTip(tr("Export your document as an HTML part list"));
-    exportHtmlAct->setEnabled(false);
-    lpub->actions.insert(exportHtmlAct->objectName(), Action(QStringLiteral("File.Export As.HTML Part List"), exportHtmlAct));
-    connect(exportHtmlAct, SIGNAL(triggered()), gui, SLOT(exportAsHtml()));
-
     QAction *exportHtmlStepsAct = new QAction(QIcon(":/resources/htmlsteps32.png"),tr("HT&ML Steps..."), gui);
     exportHtmlStepsAct->setObjectName("exportHtmlStepsAct.1");
     exportHtmlStepsAct->setShortcut(QStringLiteral("Alt+Shift+6"));
@@ -5121,14 +4840,6 @@ void Gui::createActions()
     export3dsAct->setEnabled(false);
     lpub->actions.insert(export3dsAct->objectName(), Action(QStringLiteral("File.Export As.3DStudio Objects"), export3dsAct));
     connect(export3dsAct, SIGNAL(triggered()), gui, SLOT(exportAs3dsDialog()));
-
-    QAction *exportStlAct = new QAction(QIcon(":/resources/stl32.png"),tr("&Stereo Lithography Objects..."), gui);
-    exportStlAct->setObjectName("exportStlAct.1");
-    exportStlAct->setShortcut(QStringLiteral("Alt+2"));
-    exportStlAct->setStatusTip(tr("Export your document as a sequence of Stereo Lithography Objects"));
-    exportStlAct->setEnabled(false);
-    lpub->actions.insert(exportStlAct->objectName(), Action(QStringLiteral("File.Export As.Stereo Lithography Objects"), exportStlAct));
-    connect(exportStlAct, SIGNAL(triggered()), gui, SLOT(exportAsStlDialog()));
 
     QAction *exportPovAct = new QAction(QIcon(":/resources/povray32.png"),tr("&PovRay Scene Files..."), gui);
     exportPovAct->setObjectName("exportPovAct.1");
@@ -5195,14 +4906,6 @@ void Gui::createActions()
     blenderImportAct->setEnabled(false);
     lpub->actions.insert(blenderImportAct->objectName(), Action(QStringLiteral("3DViewer.Blender Import"), blenderImportAct));
     connect(blenderImportAct, SIGNAL(triggered()), gui, SLOT(showRenderDialog()));
-
-    povrayRenderAct = new QAction(QIcon(":/resources/povray32.png"),tr("Render With POVRay..."), gui);
-    povrayRenderAct->setObjectName("povrayRenderAct.4");
-    povrayRenderAct->setShortcut(QStringLiteral("Alt+9"));
-    povrayRenderAct->setStatusTip(tr("Render the current step model using POV-Ray"));
-    povrayRenderAct->setEnabled(false);
-    lpub->actions.insert(povrayRenderAct->objectName(), Action(QStringLiteral("3DViewer.POVRay Render"), povrayRenderAct));
-    connect(povrayRenderAct, SIGNAL(triggered()), gui, SLOT(showRenderDialog()));
 
     QAction *copyFileNameToClipboardAct = new QAction(QIcon(":/resources/copytoclipboard.png"),tr("File Name to Clipboard"), gui);
     copyFileNameToClipboardAct->setObjectName("copyFileNameToClipboardAct.1");
@@ -5884,35 +5587,11 @@ void Gui::createActions()
     lpub->actions.insert(editLdrawIniFileAct->objectName(), Action(QStringLiteral("Configuration.Edit Parameter Files.LDraw INI Search Directories"), editLdrawIniFileAct));
     connect(editLdrawIniFileAct, SIGNAL(triggered()), gui, SLOT(editLdrawIniFile()));
 
-    QAction *editLdgliteIniAct = new QAction(QIcon(":/resources/editldgliteconf.png"),tr("LDGLite INI Configuration File"), gui);
-    editLdgliteIniAct->setObjectName("editLdgliteIniAct.1");
-    editLdgliteIniAct->setStatusTip(tr("Edit LDGLite INI configuration file"));
-    lpub->actions.insert(editLdgliteIniAct->objectName(), Action(QStringLiteral("Configuration.Edit Parameter Files.LDGLite INI Configuration File"), editLdgliteIniAct));
-    connect(editLdgliteIniAct, SIGNAL(triggered()), gui, SLOT(editLdgliteIni()));
-
-    QAction *editNativePOVIniAct = new QAction(QIcon(":/resources/LPub32.png"),tr("Native POV file Generation Configuration File"), gui);
-    editNativePOVIniAct->setObjectName("editNativePOVIniAct.1");
-    editNativePOVIniAct->setStatusTip(tr("Edit Native POV file generation configuration file"));
-    lpub->actions.insert(editNativePOVIniAct->objectName(), Action(QStringLiteral("Configuration.Edit Parameter Files.Native POV File Generation Configuration File"), editNativePOVIniAct));
-    connect(editNativePOVIniAct, SIGNAL(triggered()), gui, SLOT(editNativePovIni()));
-
-    QAction *editLdviewIniAct = new QAction(QIcon(":/resources/editldviewconf.png"),tr("LDView INI Configuration File"), gui);
-    editLdviewIniAct->setObjectName("editLdviewIniAct.1");
-    editLdviewIniAct->setStatusTip(tr("Edit LDView INI configuration file"));
-    lpub->actions.insert(editLdviewIniAct->objectName(), Action(QStringLiteral("Configuration.Edit Parameter Files.LDView INI Configuration File"), editLdviewIniAct));
-    connect(editLdviewIniAct, SIGNAL(triggered()), gui, SLOT(editLdviewIni()));
-
     QAction *editLPub3DIniFileAct = new QAction(QIcon(":/resources/editsetting.png"),tr("%1 Configuration File").arg(VER_PRODUCTNAME_STR), gui);
     editLPub3DIniFileAct->setObjectName("editLPub3DIniFileAct.1");
     editLPub3DIniFileAct->setStatusTip(tr("Edit %1 application configuration settings file").arg(VER_PRODUCTNAME_STR));
     lpub->actions.insert(editLPub3DIniFileAct->objectName(), Action(QStringLiteral("Configuration.Edit Parameter Files.%1 Configuration File").arg(VER_PRODUCTNAME_STR), editLPub3DIniFileAct));
     connect(editLPub3DIniFileAct, SIGNAL(triggered()), gui, SLOT(editLPub3DIniFile()));
-
-    QAction *editLdviewPovIniAct = new QAction(QIcon(":/resources/editldviewconf.png"),tr("LDView POV File Generation Configuration File"), gui);
-    editLdviewPovIniAct->setObjectName("editLdviewPovIniAct.1");
-    editLdviewPovIniAct->setStatusTip(tr("Edit LDView POV file generation configuration file"));
-    lpub->actions.insert(editLdviewPovIniAct->objectName(), Action(QStringLiteral("Configuration.Edit Parameter Files.LDView POV File Generation Configuration File"), editLdviewPovIniAct));
-    connect(editLdviewPovIniAct, SIGNAL(triggered()), gui, SLOT(editLdviewPovIni()));
 
     QAction *editBlenderPreferencesAct = new QAction(QIcon(":/resources/blendericon.png"),tr("Blender Render Preferences"), gui);
     editBlenderPreferencesAct->setObjectName("editBlenderPreferencesAct.1");
@@ -5925,18 +5604,6 @@ void Gui::createActions()
     editBlenderParametersAct->setStatusTip(tr("Add/Edit LDraw Blender LDraw LGEO colours, sloped bricks and lighted bricks, reference"));
     lpub->actions.insert(editBlenderParametersAct->objectName(), Action(QStringLiteral("Configuration.Edit Parameter Files.Blender LDraw Parameters"), editBlenderParametersAct));
     connect(editBlenderParametersAct, SIGNAL(triggered()), gui, SLOT(editBlenderParameters()));
-
-    QAction *editPovrayIniAct = new QAction(QIcon(":/resources/editpovrayconf.png"),tr("POV-Ray INI Configuration File"), gui);
-    editPovrayIniAct->setObjectName("editPovrayIniAct.1");
-    editPovrayIniAct->setStatusTip(tr("Edit Raytracer (POV-Ray) INI configuration file"));
-    lpub->actions.insert(editPovrayIniAct->objectName(), Action(QStringLiteral("Configuration.Edit Parameter Files.POV-Ray INI Configuration File"), editPovrayIniAct));
-    connect(editPovrayIniAct, SIGNAL(triggered()), gui, SLOT(editPovrayIni()));
-
-    QAction *editPovrayConfAct = new QAction(QIcon(":/resources/editpovrayconf.png"),tr("POV-Ray File Access Configuration File"), gui);
-    editPovrayConfAct->setObjectName("editPovrayConfAct.1");
-    editPovrayConfAct->setStatusTip(tr("Edit Raytracer (POV-Ray) file access configuration file"));
-    lpub->actions.insert(editPovrayConfAct->objectName(), Action(QStringLiteral("Configuration.Edit Parameter Files.POV-Ray File Access Configuration File"), editPovrayConfAct));
-    connect(editPovrayConfAct, SIGNAL(triggered()), gui, SLOT(editPovrayConf()));
 
     QAction *editAnnotationStyleAct = new QAction(QIcon(":/resources/editstyleref.png"),tr("Part Annotation Style Reference"), gui);
     editAnnotationStyleAct->setObjectName("editAnnotationStyleAct.1");
@@ -6520,12 +6187,6 @@ void Gui::createActions()
         QAction *refreshSubmodelCacheAction = commonMenus.refreshImageCacheMenu(*contextMenu,name,"refreshSubmodelCacheAction.1","refreshsubmodelcache.png", SubModelType);
         lpub->actions.insert(refreshSubmodelCacheAction->objectName(), Action(QStringLiteral("SharedContext.Reset Step Assembly Image Cache"), refreshSubmodelCacheAction));
 
-        QAction *rendererArgumentsAction = commonMenus.rendererArgumentsMenu(*contextMenu,name);
-        lpub->actions.insert(rendererArgumentsAction->objectName(), Action(QStringLiteral("SharedContext.Add Renderer Arguments"), rendererArgumentsAction));
-
-        QAction *povrayRendererArgumentsAction = commonMenus.rendererArgumentsMenu(*contextMenu,name,"povrayRendererArgumentsAction.1");
-        lpub->actions.insert(povrayRendererArgumentsAction->objectName(), Action(QStringLiteral("SharedContext.Add Povray Renderer Arguments"), povrayRendererArgumentsAction));
-
         QAction *highlightStepAction = commonMenus.highlightStepMenu(*contextMenu,name);
         lpub->actions.insert(highlightStepAction->objectName(), Action(QStringLiteral("SharedContext.Highlight Step"), highlightStepAction));
 
@@ -6717,14 +6378,8 @@ void Gui::enableActions()
   gui->getAct("editExcludedPartsAct.1")->setEnabled(true);
   gui->getAct("editStickerPartsAct.1")->setEnabled(true);
   gui->getAct("editLDrawColourPartsAct.1")->setEnabled(!Preferences::ldrawColourPartsFile.isEmpty());
-  gui->getAct("editLdgliteIniAct.1")->setEnabled(true);
-  gui->getAct("editNativePOVIniAct.1")->setEnabled(true);
-  gui->getAct("editLdviewIniAct.1")->setEnabled(true);
-  gui->getAct("editLdviewPovIniAct.1")->setEnabled(true);
   gui->getAct("editBlenderParametersAct.1")->setEnabled(true);
   gui->getAct("editBlenderPreferencesAct.1")->setEnabled(true);
-  gui->getAct("editPovrayIniAct.1")->setEnabled(true);
-  gui->getAct("editPovrayConfAct.1")->setEnabled(true);
   gui->getAct("editAnnotationStyleAct.1")->setEnabled(true);
   gui->getAct("editUserElementsAct.1")->setEnabled(true);
   gui->getAct("editLD2BLCodesXRefAct.1")->setEnabled(true);
@@ -6762,17 +6417,14 @@ void Gui::enableActions()
   gui->getAct("exportBricklinkAct.1")->setEnabled(true);
   gui->getAct("exportCsvAct.1")->setEnabled(true);
   gui->getAct("exportPovAct.1")->setEnabled(true);
-  gui->getAct("exportStlAct.1")->setEnabled(true);
   gui->getAct("export3dsAct.1")->setEnabled(true);
   gui->getAct("exportObjAct.1")->setEnabled(true);
   gui->getAct("exportColladaAct.1")->setEnabled(true);
-  gui->getAct("exportHtmlAct.1")->setEnabled(true);
   gui->getAct("exportHtmlStepsAct.1")->setEnabled(true);
   gui->getAct("copyFileNameToClipboardAct.1")->setEnabled(true);
   gui->getAct("copyFilePathToClipboardAct.1")->setEnabled(true);
   gui->blenderRenderAct->setEnabled(true);
   gui->blenderImportAct->setEnabled(true);
-  gui->povrayRenderAct->setEnabled(true);
 
   gui->getMenu("setupMenu")->setEnabled(true);
   gui->getMenu("cacheMenu")->setEnabled(true);
@@ -6839,17 +6491,14 @@ void Gui::disableActions()
   gui->getAct("exportBricklinkAct.1")->setEnabled(false);
   gui->getAct("exportCsvAct.1")->setEnabled(false);
   gui->getAct("exportPovAct.1")->setEnabled(false);
-  gui->getAct("exportStlAct.1")->setEnabled(false);
   gui->getAct("export3dsAct.1")->setEnabled(false);
   gui->getAct("exportObjAct.1")->setEnabled(false);
   gui->getAct("exportColladaAct.1")->setEnabled(false);
-  gui->getAct("exportHtmlAct.1")->setEnabled(false);
   gui->getAct("exportHtmlStepsAct.1")->setEnabled(false);
   gui->getAct("copyFileNameToClipboardAct.1")->setEnabled(false);
   gui->getAct("copyFilePathToClipboardAct.1")->setEnabled(false);
   gui->blenderRenderAct->setEnabled(false);
   gui->blenderImportAct->setEnabled(false);
-  gui->povrayRenderAct->setEnabled(false);
 
   gui->setPageLineEdit->setEnabled(false);
 
@@ -6956,12 +6605,10 @@ void Gui::createMenus()
 #endif
     exportMenu->addSeparator();
     exportMenu->addAction(gui->getAct("exportObjAct.1"));
-    exportMenu->addAction(gui->getAct("exportStlAct.1"));
     exportMenu->addAction(gui->getAct("exportPovAct.1"));
     exportMenu->addAction(gui->getAct("exportColladaAct.1"));
     exportMenu->addAction(gui->getAct("export3dsAct.1"));
     exportMenu->addSeparator();
-    exportMenu->addAction(gui->getAct("exportHtmlAct.1"));
     exportMenu->addAction(gui->getAct("exportHtmlStepsAct.1"));
     exportMenu->addAction(gui->getAct("exportBricklinkAct.1"));
     exportMenu->addAction(gui->getAct("exportCsvAct.1"));
@@ -7136,12 +6783,6 @@ void Gui::createMenus()
         editorMenu->addAction(gui->getAct("editBlenderParametersAct.1"));
     if (Preferences::blenderInstalled && !Preferences::blenderLDrawConfigFile.isEmpty())
         editorMenu->addAction(gui->getAct("editBlenderPreferencesAct.1"));
-    editorMenu->addAction(gui->getAct("editNativePOVIniAct.1"));
-    editorMenu->addAction(gui->getAct("editLdgliteIniAct.1"));
-    editorMenu->addAction(gui->getAct("editLdviewIniAct.1"));
-    editorMenu->addAction(gui->getAct("editLdviewPovIniAct.1"));
-    editorMenu->addAction(gui->getAct("editPovrayIniAct.1"));
-    editorMenu->addAction(gui->getAct("editPovrayConfAct.1"));
     editorMenu->addSeparator();
     editorMenu->addAction(gui->getAct("openParameterFileFolderAct.1"));
     editorMenu->addSeparator();
@@ -7303,11 +6944,9 @@ void Gui::createToolBars()
 #endif
     gui->exportToolBar->addSeparator();
     gui->exportToolBar->addAction(gui->getAct("exportObjAct.1"));
-    gui->exportToolBar->addAction(gui->getAct("exportStlAct.1"));
     gui->exportToolBar->addAction(gui->getAct("exportPovAct.1"));
     gui->exportToolBar->addAction(gui->getAct("exportColladaAct.1"));
     gui->exportToolBar->addSeparator();
-    gui->exportToolBar->addAction(gui->getAct("exportHtmlAct.1"));
     gui->exportToolBar->addAction(gui->getAct("exportHtmlStepsAct.1"));
     gui->exportToolBar->addAction(gui->getAct("exportBricklinkAct.1"));
     gui->exportToolBar->addAction(gui->getAct("exportCsvAct.1"));
@@ -7452,12 +7091,6 @@ void Gui::createToolBars()
         editParamsToolBar->addAction(gui->getAct("editBlenderParametersAct.1"));
     if (Preferences::blenderInstalled && !Preferences::blenderLDrawConfigFile.isEmpty())
         editParamsToolBar->addAction(gui->getAct("editBlenderPreferencesAct.1"));
-    editParamsToolBar->addAction(gui->getAct("editNativePOVIniAct.1"));
-    editParamsToolBar->addAction(gui->getAct("editLdgliteIniAct.1"));
-    editParamsToolBar->addAction(gui->getAct("editLdviewIniAct.1"));
-    editParamsToolBar->addAction(gui->getAct("editLdviewPovIniAct.1"));
-    editParamsToolBar->addAction(gui->getAct("editPovrayIniAct.1"));
-    editParamsToolBar->addAction(gui->getAct("editPovrayConfAct.1"));
     editParamsToolBar->addSeparator();
     editParamsToolBar->addAction(gui->getAct("generateCustomColourPartsAct.1"));
     editParamsToolBar->addSeparator();

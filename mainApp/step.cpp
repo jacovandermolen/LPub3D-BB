@@ -343,36 +343,6 @@ int Step::createCsi(
   // populate png name
   pngName = QDir::toNativeSeparators(QString("%1%2%3.png").arg(csiPngFilePath, QDir::separator(), key));
 
-  // image path max length check - warning when approaching and hard stop when exceeded.
-  int imagePathLength = pngName.size();
-  bool imagePathControl = imagePathLength + 5 > LP3D_MAX_IMAGE_RENDER_PATH;
-  if (imagePathControl && Preferences::preferredRenderer == RENDERER_LDVIEW) {
-      QMessageBox::Icon messageIcon = QMessageBox::Warning;
-      Where here(QFileInfo(Gui::getCurFile()).completeBaseName(),1);
-      QString imagePathMessage = QObject::tr("is [%1] characters, which is approaching<br>").arg(imagePathLength);
-      QString imagePathRequest = QObject::tr("Please consider revising your");
-      bool imagePathCritical = imagePathLength > LP3D_MAX_IMAGE_RENDER_PATH;
-      if (imagePathCritical) {
-          messageIcon = QMessageBox::Critical;
-          imagePathMessage = QObject::tr("is [%1] characters, which has exceeded<br>").arg(imagePathLength);
-          imagePathRequest = QObject::tr("Please revise your");
-      }
-      QString const message = QObject::tr("Your complete model file path %1 the maximum "
-                                          "number of characters [%2] supported by %3.<br><br>"
-                                          "%4 LDraw file path and/or model names to avoid "
-                                          "undefined renderer behaviour or switch to the %5 renderer.")
-                                          .arg(imagePathMessage)
-                                          .arg(LP3D_MAX_IMAGE_RENDER_PATH)
-                                          .arg(rendererNames[Preferences::preferredRenderer],
-                                               imagePathRequest,
-                                               rendererNames[RENDERER_NATIVE]);
-      emit gui->parseErrorSig(message, here, Preferences::ParseErrors,
-                              false/*messageOption*/, false/*messageOverride*/, messageIcon,
-                              QObject::tr("Renderer Path Control"),
-                              QObject::tr("renderer image path length warning"));
-      if (imagePathCritical)
-          return HitAbortProcess;
-  }
 
   // Check if png file date modified is older than model file (on the stack) date modified
   csiOutOfDate = false;
@@ -708,42 +678,6 @@ int Step::createCsi(
          meta.LPub.assem.isOrtho        = csiStepMeta.isOrtho;
          meta.LPub.assem.imageSize      = csiStepMeta.imageSize;
          meta.LPub.assem.target         = csiStepMeta.target;
-
-         // set the extra renderer parms
-         meta.LPub.assem.ldviewParms =
-              Render::getRenderer() == RENDERER_LDVIEW ? ldviewParms :
-              Render::getRenderer() == RENDERER_LDGLITE ? ldgliteParms :
-                            /*POV scene file generator*/  ldviewParms ;
-         if (Preferences::preferredRenderer == RENDERER_POVRAY) {
-            meta.LPub.assem.povrayParms = povrayParms;
-
-            if (lightList.size()) {
-                QStringList pl;
-                if (!meta.LPub.assem.ldviewParms.value().isEmpty()) {
-                    static QRegularExpression quotedRx;
-                    quotedRx.setPattern("\"|'");
-                    pl = meta.LPub.assem.ldviewParms.value().split(' ');
-                    for (int i = 0; i < pl.size(); i++) {
-                        if (QString(pl.at(i)).contains(quotedRx))
-                            continue;
-                        else
-                            pl[i] = QString("'%1'").arg(pl.at(i));
-                    }
-                }
-                int i = 0;
-                QString ls = QString("'-PovExporter/PovLights=\"");
-                 LightMeta lm;
-                for (LightData &ld : lightList) {
-                    lm.setValue(ld);
-                    ls.append(QString("%1%2").arg(i ? ";" : "").arg(lm.getPOVLightString()));
-                    i++;
-                }
-                ls.append("\"'");
-                pl.append(ls);
-
-                meta.LPub.assem.ldviewParms.setValue(pl.join(" "));
-            }
-         }
 
          // render the partially assembled model
          QStringList csiKeys = QStringList() << csiKey; // adding just a single key - i.e.nameAndStepKey

@@ -15,7 +15,6 @@
 #include "dialogexportpages.h"
 #include "ui_dialogexportpages.h"
 #include "lpub_preferences.h"
-#include <LDVQt/LDVWidget.h>
 
 #include "lpub.h"
 #include "commonmenus.h"
@@ -88,19 +87,6 @@ DialogExportPages::DialogExportPages(QWidget *parent) :
     ui->displayPageProcessingErrorsChk->setChecked(Preferences::displayPageProcessingErrors);
     connect(ui->displayPageProcessingErrorsChk, SIGNAL(clicked(bool)),
             this,                               SLOT(displayPageProcessingErrors(bool)));
-
-    if ((! Gui::m_previewDialog) &&
-        (Gui::m_exportMode == EXPORT_POVRAY ||
-         Gui::m_exportMode == EXPORT_STL    ||
-         Gui::m_exportMode == EXPORT_3DS_MAX)) {
-        flag = Gui::m_exportMode == EXPORT_POVRAY ? NativePOVIni :
-               Gui::m_exportMode == EXPORT_STL ? NativeSTLIni : Native3DSIni;
-//        flag = Gui::m_exportMode == EXPORT_POVRAY ? NativePOVIni : NativeSTLIni;
-        ui->gropuBoxLDVExport->setTitle(tr("%1 Export Settings")
-                                           .arg(iniFlagNames[IniFlag(flag)]));
-    } else {
-        ui->gropuBoxLDVExport->hide();
-    }
 
     if (! Gui::m_previewDialog && Gui::m_exportMode != EXPORT_PDF) {
         ui->groupBoxMixedPageSizes->hide();
@@ -388,18 +374,6 @@ void DialogExportPages::lineEditPageRangeFocusChanged(bool focus)
     // if line takes focus, set the page range radio button
     if (focus)
         ui->radioButtonPageRange->setChecked(focus);
-}
-
-void DialogExportPages::on_pushButtonExportSettings_clicked()
-{
-    ldvWidget = new LDVWidget(this,IniFlag(flag),true);
-    ldvWidget->showLDVExportOptions();
-}
-
-void DialogExportPages::on_pushButtonExportPreferences_clicked()
-{
-    ldvWidget = new LDVWidget(this,IniFlag(flag),true);
-    ldvWidget->showLDVPreferences();
 }
 
 void DialogExportPages::on_spinPixelRatio_valueChanged(double value)

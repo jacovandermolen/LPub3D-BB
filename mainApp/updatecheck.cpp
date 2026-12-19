@@ -109,21 +109,6 @@ void UpdateCheck::requestDownload(const QString &url, const QString &localPath)
             applyGeneralSettings(DEFS_URL);
             m_updater->setDirectDownload(DEFS_URL,enabled);
             break;
-        case LDViewRendererDownload:
-            DEFS_URL = VER_LDVIEW_ARCHIVE_JSON_URL;
-            applyGeneralSettings(DEFS_URL);
-            m_updater->setDirectDownload(DEFS_URL,enabled);
-            break;
-        case LDGLiteRendererDownload:
-            DEFS_URL = VER_LDGLITE_ARCHIVE_JSON_URL;
-            applyGeneralSettings(DEFS_URL);
-            m_updater->setDirectDownload(DEFS_URL,enabled);
-            break;
-        case POVRayRendererDownload:
-            DEFS_URL = VER_POVRAY_ARCHIVE_JSON_URL;
-            applyGeneralSettings(DEFS_URL);
-            m_updater->setDirectDownload(DEFS_URL,enabled);
-            break;
         }
         m_updater->setCustomProcedure(DEFS_URL,enabled);
         m_updater->setDownloadDir(DEFS_URL,localPath);

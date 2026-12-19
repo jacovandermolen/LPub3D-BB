@@ -105,38 +105,15 @@ DEFINES += OPENSUSE_1320_ARM
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-DEFINES    += VER_LDVIEW=\\\"$$VER_LDVIEW\\\"
-DEFINES    += VER_LDGLITE=\\\"$$VER_LDGLITE\\\"
-DEFINES    += VER_POVRAY=\\\"$$VER_POVRAY\\\"
 !freebsd: \
 DEFINES    += EXPORT_3DS
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-INCLUDEPATH += . ../lclib/common ../lclib/qt ../ldvlib ../waitingspinner ../ldrawini jsonconfig
+INCLUDEPATH += . ../lclib/common ../lclib/qt ../waitingspinner ../ldrawini jsonconfig
 DEPENDPATH  += .
 
-#~~ LDView headers ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-LDV_LDVQT_DIR               = $$absolute_path( ../ldvlib/LDVQt )
-USE_3RD_PARTY_DIST_HDRS {
-    VER_LDVIEW_INCLUDE      = $${THIRD_PARTY_DIST_DIR_PATH}/$$VER_LDVIEW/include
-    VER_LDVIEW_THIRD_PARTY  = $${VER_LDVIEW_INCLUDE}/3rdparty
-    LDV_LDVIEW_RESOURCE_DIR = $${THIRD_PARTY_DIST_DIR_PATH}/$$VER_LDVIEW/resources
-    LDV_EXPORT_RESOURCE_DIR = $${LDV_LDVIEW_RESOURCE_DIR}
-} else {
-    VER_LDVIEW_DIR_PATH     = $${LDV_LDVQT_DIR}/LDView
-    VER_LDVIEW_INCLUDE      = $${VER_LDVIEW_DIR_PATH}/include
-    VER_LDVIEW_THIRD_PARTY  = $${VER_LDVIEW_DIR_PATH}/3rdParty
-    LDV_LDVIEW_RESOURCE_DIR = $${VER_LDVIEW_DIR_PATH}
-    LDV_EXPORT_RESOURCE_DIR = $${VER_LDVIEW_DIR_PATH}/LDExporter
-}
-
-#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-LDV_MESSAGES_INI = ldvMessages.ini
-
-#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 static {                                # everything below takes effect with CONFIG ''= static
     BUILD    = Static
@@ -167,13 +144,11 @@ CONFIG(debug, debug|release) {
         LDRAWINI_LIB = LDrawInid161
         QUAZIP_LIB = QuaZIPd14
         LC_LIB = LCd259
-        LDVQT_LIB = LDVQtd46
         WAITING_SPINNER_LIB = WaitingSpinnerd10
         msys {
             LDRAWINI_LIB = $$lower($$LDRAWINI_LIB)
             QUAZIP_LIB = $$lower(lib$$QUAZIP_LIB)
             LC_LIB = $$lower($$LC_LIB)
-            LDVQT_LIB = $$lower($$LDVQT_LIB)
             WAITING_SPINNER_LIB = $$lower($$WAITING_SPINNER_LIB)
         }
     }
@@ -182,7 +157,6 @@ CONFIG(debug, debug|release) {
         LDRAWINI_LIB = LDrawIni_debug
         QUAZIP_LIB = libQuaZIP_debug
         LC_LIB = LC_debug
-        LDVQT_LIB = LDVQt_debug
         WAITING_SPINNER_LIB = WaitingSpinner_debug
     }
 
@@ -190,7 +164,6 @@ CONFIG(debug, debug|release) {
         LDRAWINI_LIB = ldrawinid
         QUAZIP_LIB = libquazipd
         LC_LIB = lcd
-        LDVQT_LIB = ldvqtd
         WAITING_SPINNER_LIB = waitingspinnerd
 
         # For Linux builds, simplify debug ops by using runtime content in build folders
@@ -198,15 +171,12 @@ CONFIG(debug, debug|release) {
         message("~~~ $${LPUB3D} INFO - DEBUG-MODE RUNTIME PATHS USING BUILD FOLDERS ~~~")
     }
 
-    LDVQT_LIB = $${LDVQT_LIB}$${POSTFIX}
 
     # executable target name
     macx:       TARGET = $$join(TARGET,,,_debug)
     win32:      TARGET = $$join(TARGET,,,d)
     unix:!macx: TARGET = $$join(TARGET,,,d$$VER_MAJOR$$VER_MINOR)
 
-    # enable copy ldvMessages to OUT_PWD/mainApp/extras (except macOS)
-    !macx:DEVL_LDV_MESSAGES_INI = True
 
 } else {
 
@@ -217,13 +187,11 @@ CONFIG(debug, debug|release) {
         LDRAWINI_LIB = LDrawIni161
         QUAZIP_LIB = QuaZIP14
         LC_LIB = LC259
-        LDVQT_LIB = LDVQt46
         WAITING_SPINNER_LIB = WaitingSpinner10
         msys {
             LDRAWINI_LIB = $$lower($$LDRAWINI_LIB)
             QUAZIP_LIB = $$lower(lib$$QUAZIP_LIB)
             LC_LIB = $$lower($$LC_LIB)
-            LDVQT_LIB = $$lower($$LDVQT_LIB)
             WAITING_SPINNER_LIB = $$lower($$WAITING_SPINNER_LIB)
         }
     }
@@ -232,7 +200,6 @@ CONFIG(debug, debug|release) {
         LDRAWINI_LIB = LDrawIni
         QUAZIP_LIB = libQuaZIP
         LC_LIB = LC
-        LDVQT_LIB = LDVQt
         WAITING_SPINNER_LIB = WaitingSpinner
     }
 
@@ -240,11 +207,9 @@ CONFIG(debug, debug|release) {
         LDRAWINI_LIB = ldrawini
         QUAZIP_LIB = libquazip
         LC_LIB = lc
-        LDVQT_LIB = ldvqt
         WAITING_SPINNER_LIB = waitingspinner
     }
 
-    LDVQT_LIB = $${LDVQT_LIB}$${POSTFIX}
 
     # executable target
     !macx:!win32: TARGET = $$join(TARGET,,,$$VER_MAJOR$$VER_MINOR)
@@ -353,26 +318,11 @@ message("~~~ $${LPUB3D} AUTO_RESTART ENVIRONMENT VARIABLE $${AUTO_RESTART_STR} ~
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-# Specify LDView modules develpment or third party header paths
-equals(VER_USE_LDVIEW_DEV,True) {
-    INCLUDEPATH += $${VER_LDVIEW_DEV_REPOSITORY}/3rdParty
-    INCLUDEPATH += $${VER_LDVIEW_DEV_REPOSITORY} $${VER_LDVIEW_DEV_REPOSITORY}/include
-} else {
-    USE_LDV_SYSTEM_LIBS:win32-arm64-msvc|win32-msvc*: \
-    INCLUDEPATH += $$[QT_INSTALL_HEADERS]/QtZlib
-    INCLUDEPATH += $${VER_LDVIEW_THIRD_PARTY}
-    INCLUDEPATH += $${VER_LDVIEW_DIR_PATH} $${VER_LDVIEW_INCLUDE}
-}
-
-#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-# Needed to access ui header from LDVQt
-INCLUDEPATH += $$absolute_path( $$OUT_PWD/../ldvlib/LDVQt/$$DESTDIR/.ui )
 
 # System headers
 INCLUDEPATH += $${SYSTEM_PREFIX_}/include
 
-# 18/11/2024 - Always use local QuaZip for added minizip unzOpen calls to accommodate LDView
+# 18/11/2024 - Always use local QuaZip for added minizip unzOpen calls
 INCLUDEPATH += ../quazip
 
 #~~ includes~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -382,7 +332,7 @@ include(../qsimpleupdater/QSimpleUpdater.pri)
 
 #~~~ libraries~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-# 18/11/2024 - Always use local QuaZip for added minizip unzOpen calls to accommodate LDView
+# 18/11/2024 - Always use local QuaZip for added minizip unzOpen calls
 LIBS += $$absolute_path($$OUT_PWD/../quazip/$${DESTDIR}/$${QUAZIP_LIB}.$${EXT_S})
 #message("~~~ DEBUG_QUAZIP_LIB: $$absolute_path($$OUT_PWD/../quazip/$${DESTDIR}/$${QUAZIP_LIB}.$${EXT_S}) ~~~")
 
@@ -392,25 +342,12 @@ LIBS += -L$$absolute_path($$OUT_PWD/../waitingspinner/$$DESTDIR) -l$$WAITING_SPI
 
 LIBS += -L$$absolute_path($$OUT_PWD/../lclib/$$DESTDIR) -l$$LC_LIB
 
-LIBS += -L$$absolute_path($$OUT_PWD/../ldvlib/LDVQt/$$DESTDIR) -l$$LDVQT_LIB
-
-# Load LDView libraries for LDVQt
-LOAD_LDV_LIBS = True
-include(../ldvlib/LDVQt/LDVQtLibs.pri)
+# zlib for the static quazip and lclib libraries (MSVC uses the zlib bundled with QtCore)
+!win32-arm64-msvc:!win32-msvc*: LIBS += -lz
 
 msys {
-    ldviewosmesa: \
-    OPENGL_LIBS    = $${SYSTEM_PREFIX_}/lib/osmesa.dll.a \
-                     $${SYSTEM_PREFIX_}/lib/opengl32.dll.a \
-                     -L$${SYSTEM_PREFIX_}/lib -lglu32
-    ldviewqt: \
-    OPENGL_LIBS    = $$QMAKE_LIBS_OPENGL
-    else: \
     OPENGL_LIBS    = -L$${SYSTEM_PREFIX_}/lib -lOpenGL32 -lglu32
 } else:win32-arm64-msvc|win32-msvc* {
-    ldviewqt: \
-    OPENGL_LIBS    = $$QMAKE_LIBS_OPENGL
-    else: \
     OPENGL_LIBS   += -lopengl32 -lglu32
 }
 win32: \
@@ -706,7 +643,6 @@ include(otherfiles.pri)
 RESOURCES += \
     ../lclib/lclib.qrc \
     ../lclib/resources/stylesheet/stylesheet.qrc \
-    ../ldvlib/LDVQt/resources.qrc \
     resources/lsynth/lsynth.qrc \
     lpub3d.qrc
 

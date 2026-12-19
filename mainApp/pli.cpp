@@ -3518,17 +3518,6 @@ void PliBackgroundItem::contextMenuEvent(
         QAction *rendererAction        = lpub->getAct("preferredRendererAction.1");
         commonMenus.addAction(rendererAction,menu,name);
 
-        QAction *rendererArgumentsAction       = nullptr;
-        QAction *povrayRendererArgumentsAction = nullptr;
-        bool usingPovray = Preferences::preferredRenderer == RENDERER_POVRAY;
-        if (Preferences::preferredRenderer != RENDERER_NATIVE) {
-            rendererArgumentsAction    = lpub->getAct("rendererArgumentsAction.1");
-            commonMenus.addAction(rendererArgumentsAction,menu,name);
-            if (usingPovray) {
-                povrayRendererArgumentsAction = lpub->getAct("povrayRendererArgumentsAction.1");
-                commonMenus.addAction(povrayRendererArgumentsAction,menu,name);
-            }
-        }
 
         QAction *splitBomAction        = nullptr;
         QAction *deleteBomAction       = nullptr;
@@ -3676,23 +3665,6 @@ void PliBackgroundItem::contextMenuEvent(
             deleteBOM();
         } else if (selectedAction == splitBomAction) {
             insertSplitBOM();
-        }  else if (selectedAction == rendererArgumentsAction) {
-            const QString rendererLabel = QObject::tr("Add %1 Arguments")
-                                                     .arg(usingPovray ? QObject::tr("POV Generation"):
-                                                                        QObject::tr("%1 Renderer").arg(rendererNames[Render::getRenderer()]));
-            StringMeta rendererArguments =
-                    Render::getRenderer() == RENDERER_LDVIEW ? pli->pliMeta.ldviewParms :
-                    Render::getRenderer() == RENDERER_LDGLITE ? pli->pliMeta.ldgliteParms :
-                                  /*POV scene file generator*/  pli->pliMeta.ldviewParms ;
-            setRendererArguments(top,
-                                 bottom,
-                                 rendererLabel,
-                                 &rendererArguments);
-        } else if (selectedAction == povrayRendererArgumentsAction) {
-            setRendererArguments(top,
-                                 bottom,
-                                 rendererNames[Render::getRenderer()],
-                                 &pli->pliMeta.povrayParms);
         } else if (selectedAction == refreshPartsCacheAction) {
             if (pli->step)
                 clearStepCache(pli->step,Options::SMI);

@@ -50,21 +50,17 @@ public:
   Render(){}
   virtual ~Render() {}
   static int             getRenderer();
-  static bool            useLDViewSCall();
-  static bool            useLDViewSList();
+  // LDView single call rendering was removed with LDView; the remaining
+  // dead branches that test this will be cleaned up in a later pass.
+  static bool            useLDViewSCall() { return false; }
   static int             rendererTimeout();
   static int             getDistanceRendererIndex();
   static void            setRenderer(int);
   static bool            clipImage(QString const &);
   static QString const   getRotstepMeta(RotStepMeta &, bool isKey = false);
-  static QString const   getPovrayRenderQuality(int quality = -1);
-  static int             executeLDViewProcess(QStringList &, QStringList &, Options::Mt);
   static QString const   fixupDirname(const QString &);
   static QString const   getRenderImageFile(int);
   static QString const   getRenderModelFile(int, bool = true);
-  static float           getPovrayRenderCameraDistance(const QString &cdKeys);
-  static void            showLdvExportSettings(int mode);
-  static void            showLdvLDrawPreferences(int mode);
   static bool            RenderNativeImage(const NativeOptions *);
   static bool            NativeExport(const NativeOptions *);
   static float           ViewerCameraDistance(Meta &meta, float);
@@ -79,16 +75,6 @@ public:
                                       QString &hs, QString &hsd, QString &hp, QString &hpd,
                                       QString &hb, QString &hbd, QString &hd, QString &hdd);
 
-  static bool            createSnapshotsList(const QStringList &, const QString &);
-  static void            addArgument(QStringList &_arguments,
-                                     const QString &_newArg,
-                                     const QString &_argChk = QString(),
-                                     const int povGenerator = 0,/*0=POV-Ray,1=POVGenerator*/
-                                     const int additionalArgs = 1,
-                                     const bool quoteNewArg = false);
-  static bool            doLDVCommand(const QStringList &args,
-                                      int exportMode = -1 /*EXPORT_NONE*/,
-                                      int = 6 /*NumIniFiles*/);
   static bool            isSingleSubfile(const QStringList &partLines);
   static int             createNativeModelFile(QStringList &rotatedParts,
                                      bool doFadeStep,
@@ -148,36 +134,6 @@ protected:
   friend class Step;
 };
 
-class POVRay : public Render
-{
-public:
-  POVRay() {}
-  virtual ~POVRay() {}
-  virtual int renderCsi(const QString &,  const QStringList &, const QStringList &, const QString &, Meta &, int = 0);
-  virtual int renderPli(                  const QStringList &, const QString &, Meta &, int, int);
-  virtual float cameraDistance(Meta &meta, float);
-};
-
-class LDGLite : public Render
-{
-public:
-  LDGLite() {}
-  virtual ~LDGLite() {}
-  virtual int renderCsi(const QString &,  const QStringList &, const QStringList &,const QString &, Meta &, int = 0);
-  virtual int renderPli(                  const QStringList &, const QString &, Meta &, int, int);
-  virtual float cameraDistance(Meta &meta, float);
-};
-
-class LDView : public Render
-{
-public:
-  LDView() {}
-  virtual ~LDView() {}
-  virtual int renderCsi(const QString &,  const QStringList &, const QStringList &, const QString &, Meta &, int = 0);
-  virtual int renderPli(                  const QStringList &, const QString &, Meta &, int, int);
-  virtual float cameraDistance(Meta &meta, float);
-};
-
 class Native : public Render
 {
 public:
@@ -194,9 +150,6 @@ inline void removeEmptyStrings(QStringList &l)
 }
 
 extern Render *renderer;
-extern LDGLite ldglite;
-extern LDView  ldview;
-extern POVRay  povray;
 extern Native  native;
 
 #endif

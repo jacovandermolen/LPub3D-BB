@@ -21,9 +21,6 @@
 
 enum updateType{
     SoftwareUpdate = 0,                 //0
-    LDViewRendererDownload,
-    LDGLiteRendererDownload,
-    POVRayRendererDownload,
     LDrawOfficialLibraryDownload,       //1    UI menu initiated download
     LDrawUnofficialLibraryDownload,     //2    UI menu initiated download
     LDrawOfficialLibraryDirectDownload, //3    System load prompt initiated download

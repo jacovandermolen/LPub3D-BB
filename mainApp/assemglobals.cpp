@@ -180,44 +180,6 @@ GlobalAssemDialog::GlobalAssemDialog(
   vlayout = new QVBoxLayout(nullptr);
   widget->setLayout(vlayout);
 
-  StringMeta *parmsMeta = nullptr;
-  StringMeta *parmsPovMeta = nullptr;
-  StringMeta *envVarsMeta = nullptr;
-  bool showParmsBox = true;
-  switch (Preferences::preferredRenderer) {
-    case RENDERER_LDVIEW:
-    envVarsMeta = &assemMeta->ldviewEnvVars;
-    parmsMeta = &assemMeta->ldviewParms;
-    break;
-    case RENDERER_LDGLITE:
-    envVarsMeta = &assemMeta->ldgliteEnvVars;
-    parmsMeta = &assemMeta->ldgliteParms;
-    break;
-    case RENDERER_POVRAY:
-    envVarsMeta = &assemMeta->povrayEnvVars;
-    parmsPovMeta = &assemMeta->povrayParms;
-    parmsMeta = &assemMeta->ldviewParms;
-    break;
-    default:
-    showParmsBox = false;
-  }
-  if (showParmsBox) {
-    QString const renderer = rendererNames[Preferences::preferredRenderer];
-    QString const title = tr("Assembly Additional %1 Renderer Parameters").arg(renderer);
-    box = new QGroupBox(title);
-    vlayout->addWidget(box);
-    child = new RendererParamsGui(title,envVarsMeta,parmsMeta,parmsPovMeta,Preferences::preferredRenderer,box);
-    child->setToolTip(tr("Set your Assembly %1 renderer parameters and environment variables.").arg(renderer));
-    data->children.append(child);
-  }
-  if (Preferences::preferredRenderer != RENDERER_POVRAY) {
-    QString const title = tr("Additional Render with POVRay Parameters");
-    box = new QGroupBox(title);
-    vlayout->addWidget(box);
-    child = new RendererParamsGui(title,&assemMeta->povrayEnvVars,&assemMeta->povrayParms,nullptr,RENDERER_POVRAY,box);
-    child->setToolTip(tr("Set your Render with %1 parameters and environment variables.").arg(rendererNames[RENDERER_POVRAY]));
-    data->children.append(child);
-  }
 
   QString const title = tr("Additional Render with Blender Parameters");
   box = new QGroupBox(title);

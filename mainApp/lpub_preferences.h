@@ -93,15 +93,8 @@ class Preferences
     static bool getPreferences();
     static bool getShowMessagePreference(MsgKey = ParseErrors);
     static void setLPub3DLoaded();
-    static void setLDGLiteIniParams();
     static void setDistribution();
     static void updateViewerInterfaceColors();
-    static void updateLDVExportIniFile(UpdateFlag);
-    static void updateLDViewIniFile(UpdateFlag);
-    static void updateLDViewPOVIniFile(UpdateFlag);
-    static void updatePOVRayConfFile(UpdateFlag);
-    static void updatePOVRayIniFile(UpdateFlag);
-    static void updatePOVRayConfigFiles();
     static bool isBlender28OrLater();
 
     static void removeBuildModFormatPreference(bool);
@@ -110,7 +103,6 @@ class Preferences
     static void recountPartsPreference(bool);
     static void setLPub3DAltLibPreferences(const QString &);
     static bool checkLDrawLibrary(const QString &);
-    static bool setLDViewExtraSearchDirs(const QString &);
     static bool copyRecursively(const QString &,const QString &);
 
     static void setSystemTheme();

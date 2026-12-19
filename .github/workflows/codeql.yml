@@ -5,22 +5,10 @@
 #
 name: quality # used for badge label
 
+# Upstream pipeline (third-party renderers, deploy). Disabled for LPub3D-BB;
+# run manually only. See windows-build.yml for the current build.
 on:
-  push:
-    branches:
-      - 'master'
-    tags-ignore:
-      - 'continuous'
-    paths-ignore:
-      - 'builds/**'
-      - 'mainApp/docs/**'
-      - 'mainApp/extras/**'
-      - 'mainApp/resources/**'
-      - 'lclib/docs/**'
-      - 'lclib/resources/**'
-      - 'ldvlib/LDVQt/resources/**'
-      - 'qsimpleupdater/doc/**'
-      - 'qsimpleupdater/etc/**'
+  workflow_dispatch:
 
 jobs:
   analyze:

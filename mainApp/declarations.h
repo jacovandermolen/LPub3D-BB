@@ -26,9 +26,6 @@
 class Gui;
 extern Gui *gui;
 
-class LDVWidget;
-extern LDVWidget *ldvWidget;
-
 struct ActionAttributes
 {
     const char* ID;
@@ -110,7 +107,7 @@ struct LoadStatus {
 };
 
 enum RemoveLPubFormatType { RLPF_NONE = -1, RLPF_DOCUMENT, RLPF_SUBMODEL, RLPF_PAGE, RLPF_STEP, RLPF_CALLOUT, RLPF_BOM };
-enum RendererType { RENDERER_INVALID = -1, RENDERER_NATIVE, RENDERER_LDVIEW, RENDERER_LDGLITE, RENDERER_POVRAY, RENDERER_BLENDER, NUM_RENDERERS };
+enum RendererType { RENDERER_INVALID = -1, RENDERER_NATIVE, RENDERER_BLENDER, NUM_RENDERERS };
 enum PartType { FADE_PART, HIGHLIGHT_PART, NORMAL_PART, NUM_PART_TYPES };
 enum PliType { PART, SUBMODEL, BOM, NUM_PLI_TYPES };
 enum NativeRenderType { NATIVE_VIEW, NATIVE_IMAGE, NATIVE_EXPORT };

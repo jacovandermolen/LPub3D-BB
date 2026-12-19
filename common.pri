@@ -29,7 +29,7 @@ isEmpty(HOST_VERSION) {
     else:msys:HOST_VERSION   = $$system(VER=$(echo $(uname -a) | grep -oP \"\b\d{4}-\d{2}-\d{2}\b\") && echo ${MSYSTEM}_${VER//-/.})
 }
 # host
-if (equals(TEMPLATE, subdirs)|equals(COMMON, LDViewGlobal)) {
+if (equals(TEMPLATE, subdirs)) {
     HOST     = $${BUILD_TARGET}
     macx: \
     HOST     = $${HOST} $${HOST_VERSION}
@@ -59,46 +59,9 @@ greaterThan(QT_MAJOR_VERSION, 5) {
     QT += core5compat
 }
 
-#~~ Qt/OSMesa/WGL library identifiers ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#~~ OpenGL build identifier ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-ldviewqt {
-    BUILD           = QT
-    POSTFIX         = -qt$${QT_MAJOR_VERSION}
-    CONFIG         += CUI_QT
-    equals(TARGET, LDVQt): \
-    DEFINES        += _QT
-    equals(COMMON, LDViewGlobal) {
-        CONFIG     += qt
-        QT         += core
-        contains(DEFINES, _OSMESA): \
-        DEFINES    -= _OSMESA
-        DEFINES    += _QT
-    }
-} else:ldviewwgl {
-    BUILD           = WGL
-    POSTFIX         = -wgl
-    CONFIG         += CUI_WGL
-    equals(COMMON, LDViewGlobal) {
-        QT         -= core
-        contains(DEFINES, _OSMESA): \
-        DEFINES    -= _OSMESA
-        contains(DEFINES, _QT): \
-        DEFINES    -= _QT
-        DEFINES    += _LP3D_CUI_WGL
-    }
-} else:!win32-arm64-msvc:!win32-msvc* {
-    BUILD           = OSMesa
-    POSTFIX         = -osmesa
-    CONFIG         += OSMesa
-    equals(TARGET, LDVQt): \
-    DEFINES        += _OSMESA
-    equals(COMMON, LDViewGlobal) {
-        QT         -= core
-        contains(DEFINES, _QT): \
-        DEFINES    -= _QT
-        DEFINES    += _OSMESA
-    }
-}
+BUILD               = QT
 
 #~~ paths ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -111,12 +74,6 @@ win32 {
     else: \
     SYSTEM_PREFIX_  = $${PREFIX}/usr/local
 }
-
-#~~ renderer versions ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-VER_LDVIEW          = ldview-4.6
-VER_LDGLITE         = ldglite-1.3
-VER_POVRAY          = lpub3d_trace_cui-3.8
 
 #~~~~ third party distro folder ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -154,69 +111,9 @@ isEmpty(THIRD_PARTY_DIST_DIR_PATH) {
     } else {
         DIST_DIR_UNSPECIFIED_MSG = "ERROR - THIRD_PARTY_DIST_DIR_PATH WAS NOT SPECIFIED!"
         THIRD_PARTY_DIST_DIR_PATH="undefined"
-        if (equals(TARGET, LC)|equals(TARGET, LDVQt)): \
+        if (equals(TARGET, LC)): \
         DIST_DIR_NOT_FOUND_MSG = THIRD_PARTY_DIST_DIR_PATH FOR $$upper(TARGET) WAS NOT FOUND!
         3RD_DIR_SOURCE = UNDEFINED_3RD_PARTY_DIR
-    }
-}
-
-!BUILD_LDV_LIBS {
-    unix|msys: \
-    LIB_LDVIEW  = libTCFoundation$${POSTFIX}.a
-    else:win32-arm64-msvc|win32-msvc*: \
-    LIB_LDVIEW  = TCFoundation.lib
-    LIB_LDVIEW_PATH = $$clean_path( $${THIRD_PARTY_DIST_DIR_PATH}/$${VER_LDVIEW}/lib/$${QT_ARCH}/$${LIB_LDVIEW} )
-    !exists($${LIB_LDVIEW_PATH}) {
-        CONFIG += BUILD_LDV_LIBS
-        NO_LDVIEW_DIST_LIBS = True
-        contains(TEMPLATE, subdirs): \
-        LDVIEW_DIST_LIBS_MSG = $$upper($${VER_LDVIEW}) LDV LIBRARIES BUILT FROM SOURCE
-    }
-}
-
-BUILD_LDV_LIBS {
-    USE_LDV_3RD_PARTY_LIBS:USE_LDV_SYSTEM_LIBS {
-        CONFIG -= USE_LDV_SYSTEM_LIBS
-        contains(TEMPLATE, subdirs): \
-        USE_LDV_LIBRARIES_MSG = NOTICE 'USE_LDV_3RD_PARTY_LIBS' and 'USE_LDV_SYSTEM_LIBS' Specified. Using 'USE_LDV_3RD_PARTY_LIBS'
-    }
-
-    # Always build tinyxml, libgl2ps for MSVC and lib3ds except for MSVC
-    USE_LDV_3RD_PARTY_LIBS {
-        CONFIG += BUILD_3DS
-        CONFIG += BUILD_TINYXML
-        !USE_SYSTEM_JPEG: \
-        CONFIG += BUILD_JPEG
-        !USE_SYSTEM_PNG: \
-        CONFIG += BUILD_PNG
-        !USE_SYSTEM_GL2PS: \
-        CONFIG += BUILD_GL2PS
-        !USE_SYSTEM_MINIZIP: \
-        CONFIG += BUILD_MINIZIP
-        !USE_SYSTEM_ZLIB: \
-        CONFIG += BUILD_ZLIB
-    } else {
-        CONFIG += BUILD_TINYXML
-        win32-arm64-msvc|win32-msvc*: \
-        CONFIG += BUILD_GL2PS
-        else: \
-        CONFIG += BUILD_3DS
-    }
-
-    # Set Qt when build LDV libs and neither Qt nor WGL was specified
-    !ldviewqt:!ldviewwgl {
-        BUILD           = QT
-        POSTFIX         = -qt$${QT_MAJOR_VERSION}
-        CONFIG         += CUI_QT
-        equals(TARGET, LDVQt): \
-        DEFINES        += _QT
-        equals(COMMON, LDViewGlobal) {
-            CONFIG     += qt
-            QT         += core
-            contains(DEFINES, _OSMESA): \
-            DEFINES    -= _OSMESA
-            DEFINES    += _QT
-        }
     }
 }
 
@@ -235,75 +132,6 @@ win32-arm64-msvc|win32-msvc* {
     EXT_D = dylib
     else: \
     EXT_D = so
-}
-
-#~~ LDVQt development repo ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-CONFIG(debug, debug|release) {
-    VER_USE_LDVIEW_DEV = False
-    BUILD_LDV_LIBS {
-        # Do nothing
-    } else {
-        # These lines requires a git extract of ldview at the same location as the lpub3d git extract,
-        # they also define the ldview git extract folder name - you can set as you like
-        VER_LDVIEW_DEV = $$(LDVIEW_DEV)
-        isEmpty(VER_LDVIEW_DEV) {
-            mingw:ide_qtcreator: \
-            VER_LDVIEW_DEV = undefined
-            else:unix|msys: \
-            VER_LDVIEW_DEV = ldview
-            else:win32-arm64-msvc|win32-msvc*: \
-            VER_LDVIEW_DEV = ldview
-        }
-        # This line defines the path of the ldview git extract relative to this project file
-        VER_LDVIEW_DEV_REPOSITORY = $$clean_path( $$absolute_path( $${PWD}/../$${VER_LDVIEW_DEV} ) )
-        exists($$VER_LDVIEW_DEV_REPOSITORY) {
-            VER_USE_LDVIEW_DEV = True
-            equals(TARGET, LPub3D): \
-            LDVIEW_DEV_REPO_MSG = LINK LDVQt USING LDVIEW DEVELOPMENT REPOSITORY
-            equals(TARGET, LDVQt) {
-                LDVIEW_DEV_REPO_MSG = BUILD LDVQt USING LDVIEW DEVELOPMENT REPOSITORY
-                LDVIEW_DEV_HDRS_MSG = ADD LDVIEW HEADERS TO INCLUDEPATH: $${VER_LDVIEW_DEV_REPOSITORY}
-            }
-        } else {
-            equals(TARGET, LPub3D): \
-            LDVIEW_DEV_REPO_MSG = NOTICE - COULD NOT LOAD LDVIEW DEV FROM: $${VER_LDVIEW_DEV_REPOSITORY}
-        }
-    }
-}
-
-#~~ LDVQt 3rdParty libs ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-contains(LIB_ARCH, 64) {
-    win32-arm64-msvc: \
-    LDVLIB_ARCH = /ARM64
-    else: \
-    LDVLIB_ARCH = /x64
-}
-equals(VER_USE_LDVIEW_DEV,True) {
-    VER_LDVIEW_3RD_LIBS = $$clean_path( $${VER_LDVIEW_DEV_REPOSITORY}/lib$${LDVLIB_ARCH} )
-} else:BUILD_LDV_LIBS {
-    VER_LDVIEW_3RD_LIBS = $$clean_path( $${PWD}/ldvlib/LDVQt/LDView/lib$${LDVLIB_ARCH} )
-} else {
-    VER_LDVIEW_3RD_LIBS = $$clean_path( ldvlib/LDVQt/LDView/lib$${LDVLIB_ARCH} )
-}
-
-#~~ LDVQt MSVC 3rdParty libs suffix ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-win32-arm64-msvc|win32-msvc* {
-    BUILD_WORKER_VERSION = $$(LP3D_VSVERSION)
-    isEmpty(BUILD_WORKER_VERSION): BUILD_WORKER_VERSION = 2019
-    lessThan(BUILD_WORKER_VERSION, 2019) {
-        VSVER=vs2015
-    } else {
-        contains(QT_ARCH, i386): VSVER=vs2017
-        else:win32-arm64-msvc: VSVER=vs2022
-        else: VSVER=vs2019
-    }
-    equals(TARGET, LDVQt) {
-        VS_BUILD_WORKER_MSG = BUILD WORKER: Visual Studio $${BUILD_WORKER_VERSION}
-        VS_LIBRARY_VER_MSG = $$upper($${QT_ARCH}) MSVS LIBRARY VERSION: $${VSVER}
-    }
 }
 
 #~~ LDraw path and archive library ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -345,7 +173,7 @@ equals(TARGET, LPub3D) {
 
 # USE CPP 11
 contains(USE_CPP11,NO) {
-    if (equals(TARGET, LPub3D)|equals(TARGET, LC)|equals(TARGET, LDVQt)): \
+    if (equals(TARGET, LPub3D)|equals(TARGET, LC)): \
         CPP11_MSG = DO NOT USE CPP11 SPECIFIED
 } else {
     DEFINES += USE_CPP11
@@ -357,7 +185,7 @@ equals(QT_MAJOR_VERSION, 5) {
     win32-arm64-msvc|win32-msvc* {
         QMAKE_CXXFLAGS += /std:c++17
     } else:unix|msys {
-        if (equals(TARGET, LPub3D)|equals(TARGET, LC)|equals(TARGET, LDVQt)) {
+        if (equals(TARGET, LPub3D)|equals(TARGET, LC)) {
             system("g++ --help -v 2>/dev/null| grep -q std=c++17"): \
                 CPP17_MSG = C++17 LANGUAGE FEATURE FOUND
         }
@@ -374,7 +202,7 @@ equals(QT_MAJOR_VERSION, 6) {
     win32-arm64-msvc|win32-msvc* {
         QMAKE_CXXFLAGS += /std:c++17
     } else:unix|msys {
-        if (equals(TARGET, LPub3D)|equals(TARGET, LC)|equals(TARGET, LDVQt)) {
+        if (equals(TARGET, LPub3D)|equals(TARGET, LC)) {
             system("g++ --help -v 2>/dev/null| grep -q std=c++17"): \
                 CPP17_MSG = C++17 LANGUAGE FEATURE FOUND
         }
@@ -450,9 +278,6 @@ QMAKE_CFLAGS_WARN_ON += \
 QMAKE_CXXFLAGS_WARN_ON += \
     -Wno-class-memaccess  \
     -Wno-type-limits
-CUI_WGL: \
-QMAKE_CFLAGS_WARN_ON += \
-    -Wno-missing-field-initializers
 msys {
 QMAKE_CFLAGS_WARN_ON += \
     -Wno-attributes \

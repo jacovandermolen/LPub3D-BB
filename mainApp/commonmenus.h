@@ -555,10 +555,6 @@ public:
                 QMenu   &menu,
           const QString &name = "");
 
-  QAction *rendererArgumentsMenu(
-                QMenu   &menu,
-          const QString &name = "",
-          const QString &objectName = "");
 
   QAction *sortMenu(
                 QMenu   &menu,

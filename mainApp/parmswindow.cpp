@@ -711,10 +711,6 @@ void ParmsWindow::closeEvent(QCloseEvent *event)
 
   if (_fileModified) {
 
-      // load LDGLite settings if modified
-      QFileInfo fileInfo(fileName);
-      if ((Render::getRenderer() == RENDERER_LDGLITE) && (fileInfo.fileName() == QString(VER_LDGLITE_INI_FILE)))
-          Preferences::setLDGLiteIniParams();
 
       // is there anything loaded - to take advantage of our change?
       bool fileLoaded = !Gui::getCurFile().isEmpty();

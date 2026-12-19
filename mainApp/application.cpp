@@ -1406,7 +1406,6 @@ void Application::shutdown()
     delete availableVersions;
     availableVersions = nullptr;
 
-    ldvWidget = nullptr;
 }
 
 void Application::initializeSurfaceFormat(int argc, char* argv[], lcCommandLineOptions &Options)
