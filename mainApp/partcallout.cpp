@@ -55,6 +55,7 @@
 #include "step.h"
 #include "ranges.h"
 #include "metaitem.h"
+#include "buildmodarrow.h"
 #include "lpub_preferences.h"
 #include "version.h"
 
@@ -204,7 +205,7 @@ void Gui::createPartCallout()
 
     QList<int> lineNumbers;
     for (const std::unique_ptr<lcPiece> &Piece : ActiveModel->GetPieces()) {
-        if (!Piece->IsSelected())
+        if (!Piece->IsSelected() || isBuildModArrowPiece(Piece->GetID()))
             continue;
         int lineNumber = 0;
         if (!getSelectedLine(modelIndex, Piece->GetLineTypeIndex(), VIEWER_SEL, lineNumber)) {
@@ -323,8 +324,17 @@ void Gui::createPartCallout()
     }
     if (!openFile(fileName))
         return;
-    Gui::displayPageNum = goToPage;
+    // Build page 1 first (resets the build mod states), then jump forward to
+    // the page we were on; the jump registers the build mods of the pages in
+    // between. Displaying that page directly fails with build mods.
+    Gui::displayPageNum = 1 + Gui::pa;
+    Gui::pageDirection = PAGE_NEXT;
     Gui::displayPage();
+    if (goToPage > Gui::displayPageNum && !Gui::abortProcess()) {
+        Gui::displayPageNum = goToPage;
+        Gui::pageDirection = PAGE_JUMP_FORWARD;
+        Gui::displayPage();
+    }
 
     /* Add the pointer - the default tip is found by rendering the step */
 

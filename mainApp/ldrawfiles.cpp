@@ -1104,9 +1104,45 @@ QVector<int> LDrawFile::getSubmodelIndexes(const QString &fileName)
 // The Line Type Index is the position of the type 1 line in the parsed subfile written to temp
 // This function returns the position (Relative Type Index) of the type 1 line in the subfile content
 int LDrawFile::getLineTypeRelativeIndex(int submodelIndx, int lineTypeIndx) {
-    QMap<QString, LDrawSubFile>::iterator f = _subFiles.find(getSubmodelName(submodelIndx));
-    if (f != _subFiles.end() && f.value()._lineTypeIndexes.size() > lineTypeIndx) {
-        return f.value()._lineTypeIndexes.at(lineTypeIndx);
+    const QString modelName = getSubmodelName(submodelIndx);
+    QMap<QString, LDrawSubFile>::iterator f = _subFiles.find(modelName);
+    if (f != _subFiles.end())
+        return viewerPieceLineNumber(modelName, f.value()._lineTypeIndexes, lineTypeIndx);
+    return -1;
+}
+
+// The Visual Editor (LeoCAD) numbers only its pieces: type 1 lines. The
+// _lineTypeIndexes / step lineTypeIndexes also hold type 2-5 lines (e.g. the
+// geometry of build mod arrows) and some metas, which would shift the
+// selection to the wrong line. These two functions count type 1 lines only.
+bool LDrawFile::isViewerPieceLine(const QString &modelName, int lineNumber)
+{
+    if (lineNumber < 0)
+        return false;
+    const QString line = readLine(modelName, lineNumber).trimmed();
+    return line.startsWith(QLatin1Char('1')) && line.size() > 1 && line.at(1).isSpace();
+}
+
+int LDrawFile::viewerPieceLineNumber(const QString &modelName, const QVector<int> &lineNumbers, int pieceIndex)
+{
+    if (pieceIndex < 0)
+        return -1;
+    int count = -1;
+    for (int lineNumber : lineNumbers)
+        if (isViewerPieceLine(modelName, lineNumber) && ++count == pieceIndex)
+            return lineNumber;
+    return -1;
+}
+
+int LDrawFile::viewerPieceIndex(const QString &modelName, const QVector<int> &lineNumbers, int lineNumber)
+{
+    int count = -1;
+    for (int ln : lineNumbers) {
+        if (!isViewerPieceLine(modelName, ln))
+            continue;
+        ++count;
+        if (ln == lineNumber)
+            return count;
     }
     return -1;
 }
@@ -1131,12 +1167,10 @@ void LDrawFile::setLineTypeRelativeIndexes(int submodelIndx, QVector<int> &relat
 
 // This function returns the submodel Line Type Index
 int LDrawFile::getLineTypeIndex(int submodelIndx, int relativeTypeIndx) {
-    QMap<QString, LDrawSubFile>::iterator f = _subFiles.find(getSubmodelName(submodelIndx));
-    if (f != _subFiles.end() && f.value()._lineTypeIndexes.size()) {
-        for (int i = 0; i < f.value()._lineTypeIndexes.size(); ++i)
-            if (f.value()._lineTypeIndexes.at(i) == relativeTypeIndx)
-                return i;
-    }
+    const QString modelName = getSubmodelName(submodelIndx);
+    QMap<QString, LDrawSubFile>::iterator f = _subFiles.find(modelName);
+    if (f != _subFiles.end())
+        return viewerPieceIndex(modelName, f.value()._lineTypeIndexes, relativeTypeIndx);
     return -1;
 }
 
