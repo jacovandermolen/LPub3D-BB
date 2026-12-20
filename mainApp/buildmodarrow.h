@@ -175,4 +175,21 @@ void hideBuildModArrowsOfOtherSteps(QStringList &csiParts,
                                     int firstLine,
                                     int lastLine);
 
+// Visual Editor: arrows are shown there as pieces that can be moved and rotated.
+struct BuildModArrowPiece
+{
+    QString id;           // piece file name
+    float   numbers[12];  // LDraw type 1 position and matrix (viewer coordinates)
+};
+
+bool isBuildModArrowPiece(const QString &id);
+
+// Replaces the arrow lines of the step in the rotated viewer content by pieces.
+void addBuildModArrowPieces(Step *step, const QString &viewerStepKey,
+                            const QStringList &csiParts, QStringList &rotatedParts);
+
+// Writes the moved arrow pieces back to the model file; returns the number of arrows saved.
+int saveBuildModArrowPieces(Step *step, const QString &viewerStepKey,
+                            const QList<BuildModArrowPiece> &pieces);
+
 #endif // BUILDMODARROW_H

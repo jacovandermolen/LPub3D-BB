@@ -42,6 +42,7 @@
 #include "resolution.h"
 #include "dependencies.h"
 #include "paths.h"
+#include "buildmodarrow.h"
 #include "ldrawfiles.h"
 #include "lc_application.h"
 
@@ -551,6 +552,8 @@ int Step::createCsi(
           if (!rotStepMeta.isPopulated())
               keyPart2.append(QString("_0_0_0_REL"));
           QString stepKey = QString("%1;%3").arg(keyPart1, keyPart2);
+          // build mod arrows as movable pieces in the Visual Editor
+          addBuildModArrowPieces(this, viewerStepKey, csiParts, rotatedParts);
           lpub->ldrawFile.insertViewerStep(viewerStepKey,rotatedParts,rotatedPartsNH,csiParts,csiLdrFile,pngName,stepKey/*keyPart2*/,multiStep,calledOut,Options::CSI);
       }
 
