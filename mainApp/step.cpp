@@ -1213,16 +1213,12 @@ bool Step::loadTheViewer() {
 }
 
 int Step::getLineTypeRelativeIndex(int lineTypeIndx) {
-    if (lineTypeIndexes.size() > lineTypeIndx)
-        return lineTypeIndexes.at(lineTypeIndx);
-    return -1;
+    // lineTypeIndx counts Visual Editor pieces (type 1 lines) only
+    return lpub->ldrawFile.viewerPieceLineNumber(top.modelName, lineTypeIndexes, lineTypeIndx);
 }
 
 int Step::getLineTypeIndex(int relativeTypeIndx) {
-    for (int i = 0; i < lineTypeIndexes.size(); ++i)
-        if (lineTypeIndexes.at(i) == relativeTypeIndx)
-            return i;
-    return -1;
+    return lpub->ldrawFile.viewerPieceIndex(top.modelName, lineTypeIndexes, relativeTypeIndx);
 }
 
 void Step::getStepLocation(Where &top, Where &bottom) {

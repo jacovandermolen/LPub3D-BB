@@ -668,6 +668,9 @@ class LDrawFile {
 
     int         getLineTypeIndex(int submodelIndx, int relativeTypeIndx);
     int         getLineTypeRelativeIndex(int submodelIndx, int lineTypeIndx);
+    bool        isViewerPieceLine(const QString &modelName, int lineNumber);
+    int         viewerPieceLineNumber(const QString &modelName, const QVector<int> &lineNumbers, int pieceIndex);
+    int         viewerPieceIndex(const QString &modelName, const QVector<int> &lineNumbers, int lineNumber);
     int         getLineTypeRelativeIndexCount(int submodelIndx);
     void        setLineTypeRelativeIndex(int submodelIndx, int relativeTypeIndx); // not used
     void        setLineTypeRelativeIndexes(int submodelIndx, QVector<int> &relativeTypeIndxes);
