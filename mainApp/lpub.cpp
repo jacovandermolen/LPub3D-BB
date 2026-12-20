@@ -448,6 +448,17 @@ void Gui::cyclePageDisplay(const int inputPageNum, bool silent/*true*/, bool fil
   bool cycleEachPage  = (fileReload || cyclePages || saveCycleEachPage || Preferences::buildModEnabled);
   bool atStartOfPages = (Gui::displayPageNum == 1 + Gui::pa && goToPageNum == 1 + Gui::pa);
 
+  // Redraw of the page on display (e.g. after an edit) with build modifications enabled:
+  // rebuild only this page instead of cycling through every page from the first page.
+  // An edit before the displayed page still cycles from the first page (see noteBuildModEdit).
+  const bool redrawDisplayedPage = Preferences::buildModEnabled && !fileReload && !cyclePages &&
+                                   !saveCycleEachPage && !atStartOfPages &&
+                                   !gui->buildModEditBeforeDisplayedPage &&
+                                   goToPageNum == Gui::displayPageNum;
+  gui->buildModEditBeforeDisplayedPage = false;
+  if (redrawDisplayedPage)
+    cycleEachPage = false;
+
   auto setDirection = [&] (PageDirection &move)
   {
     int movement = goToPageNum - Gui::displayPageNum;
@@ -490,7 +501,7 @@ void Gui::cyclePageDisplay(const int inputPageNum, bool silent/*true*/, bool fil
         cycleEachPage = Preferences::editorCyclePagesOnUpdate;
     }
 
-    if (showCycleDialog && !atStartOfPages && !cycleEachPage) {
+    if (showCycleDialog && !atStartOfPages && !cycleEachPage && !redrawDisplayedPage) {
       const QString directionName[] = {
         tr("Update"),        // move =  0
         tr("Next"),          // move =  1
