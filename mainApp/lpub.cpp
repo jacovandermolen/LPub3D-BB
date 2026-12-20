@@ -550,12 +550,24 @@ void Gui::cyclePageDisplay(const int inputPageNum, bool silent/*true*/, bool fil
   }
 
   if (cycleEachPage && !atStartOfPages) {
+    const int requestedPageNum = goToPageNum;
     if (!Gui::m_lastDisplayedPage)
       goToPageNum = saveCycleDisplayPageNum;
     Gui::displayPageNum = 1 + Gui::pa;
     if (move == PAGE_NO_DIRECTION)
       setDirection(move);
-    if (move > PAGE_NEXT) {
+    if (move > PAGE_NEXT && requestedPageNum == saveCycleDisplayPageNum) {
+      // redraw after an edit before the displayed page: rebuild the first page to reset
+      // the build mod states, then jump forward to the displayed page. The jump forward
+      // sets the build mod states of the pages in between without building those pages.
+      Gui::pageDirection = PAGE_NEXT;
+      Gui::displayPage();
+      if (requestedPageNum > Gui::displayPageNum && !Gui::abortProcess()) {
+        Gui::displayPageNum = requestedPageNum;
+        Gui::pageDirection = PAGE_JUMP_FORWARD;
+        Gui::displayPage();
+      }
+    } else if (move > PAGE_NEXT) {
       cycleDisplay();
       gui->enableActions();
     } else {
