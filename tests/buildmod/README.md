@@ -9,6 +9,7 @@ Small models that use only parts from LeoCAD's built-in library
 | `bm_late.ldr` | Brick floats from step 2 to step 4 and only drops into place in step 5. Uses `BUILD_MOD_ENABLED TRUE`. |
 | `bm_multistep.ldr` | Build mod inside a `MULTI_STEP` group, removed after the group. |
 | `bm_submodel.mpd` | Build mod inside a submodel. |
+| `bm_arrow.ldr` | Build mod with two 3D arrows (`!LPUB ARROW`): a red one shows the blue brick sliding into a tunnel, a black one passes straight through the tunnel. The arrows are hidden where bricks are in front of them, show only in step 2 and are gone after `BUILD_MOD REMOVE`. They are not listed in the parts list. |
 | `bm_bufexchg.ldr` | Classic MLCad `BUFEXCHG` + `GHOST`; the ghost copy is drawn but not counted in the parts list. |
 
 Expected result: in each floating step the parts list shows the part once

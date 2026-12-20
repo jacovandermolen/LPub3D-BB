@@ -3894,6 +3894,7 @@ public:
   InsertMeta           insert;
   StringMeta           include;
   NoStepMeta           nostep;
+  RcMeta               arrow;     // ARROW BEGIN/END around build mod arrow geometry
   FadeStepsMeta        fadeSteps;
   HighlightStepMeta    highlightStep;
   PreferredRendererMeta preferredRenderer;

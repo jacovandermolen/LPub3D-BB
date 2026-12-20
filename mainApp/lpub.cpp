@@ -547,8 +547,14 @@ void Gui::cyclePageDisplay(const int inputPageNum, bool silent/*true*/, bool fil
     if (move > PAGE_NEXT) {
       cycleDisplay();
       gui->enableActions();
-    } else
+    } else {
       Gui::displayPage();
+      // one page forward (e.g. an edit on page 2): show the first page, then the requested page
+      if (move == PAGE_NEXT && goToPageNum > Gui::displayPageNum) {
+        Gui::displayPageNum = goToPageNum;
+        Gui::displayPage();
+      }
+    }
   } else {
     Gui::displayPageNum = goToPageNum;
     Gui::displayPage();
