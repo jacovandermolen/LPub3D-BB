@@ -32,6 +32,7 @@
  ***************************************************************************/
 
 #include "lpub.h"
+#include "buildmodarrow.h"
 #include <QtWidgets>
 #include <QGraphicsItem>
 #include <QString>
@@ -2557,7 +2558,10 @@ int Gui::drawPage(
                     if (buildModActionMeta.action())
                         step->buildModActionMeta = buildModActionMeta;
 
-                    configuredCsiParts = step->configureModelStep(opts.csiParts, topOfStep);
+                    QStringList stepCsiParts = opts.csiParts;
+                    hideBuildModArrowsOfOtherSteps(stepCsiParts, opts.lineTypeIndexes, topOfStep.modelName,
+                                                   topOfStep.lineNumber, opts.current.lineNumber);
+                    configuredCsiParts = step->configureModelStep(stepCsiParts, topOfStep);
 
                     returnValue = static_cast<TraverseRc>(step->createCsi(opts.isMirrored ? addLine : "1 color 0 0 0 1 0 0 0 1 0 0 0 1 foo.ldr",
                                                                           configuredCsiParts,
@@ -2646,7 +2650,10 @@ int Gui::drawPage(
                             if (buildModActionMeta.action())
                                 step->buildModActionMeta = buildModActionMeta;
 
-                            configuredCsiParts = step->configureModelStep(opts.csiParts, topOfStep);
+                            QStringList stepCsiParts = opts.csiParts;
+                            hideBuildModArrowsOfOtherSteps(stepCsiParts, opts.lineTypeIndexes, topOfStep.modelName,
+                                                           topOfStep.lineNumber, opts.current.lineNumber);
+                            configuredCsiParts = step->configureModelStep(stepCsiParts, topOfStep);
 
                             returnValue = static_cast<TraverseRc>(step->createCsi(opts.isMirrored ? addLine : QLatin1String("1 color 0 0 0 1 0 0 0 1 0 0 0 1 foo.ldr"),
                                                                                   configuredCsiParts,

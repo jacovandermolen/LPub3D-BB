@@ -408,6 +408,54 @@ bool averagePosition(const BuildModRange &range, int first, int last, QVector3D 
 
 } // namespace
 
+void hideBuildModArrowsOfOtherSteps(QStringList &csiParts,
+                                    const QVector<int> &lineTypeIndexes,
+                                    const QString &modelName,
+                                    int firstLine,
+                                    int lastLine)
+{
+    auto isGeometry = [](const QString &line) {
+        const QString t = line.trimmed();
+        return !t.isEmpty() && t.at(0) >= QLatin1Char('2') && t.at(0) <= QLatin1Char('5');
+    };
+
+    // quick exit: no geometry lines from earlier steps
+    bool candidates = false;
+    for (int i = 0; i < csiParts.size() && i < lineTypeIndexes.size() && !candidates; ++i)
+        candidates = lineTypeIndexes.at(i) < firstLine && isGeometry(csiParts.at(i));
+    if (!candidates)
+        return;
+
+    // line ranges of the arrow blocks before this step
+    QVector<QPair<int, int> > blocks;
+    int begin = -1;
+    for (int i = 0; i < firstLine; ++i) {
+        const QString line = gui->readLine(Where(modelName, i));
+        if (BuildModArrow::isBeginLine(line)) {
+            begin = i;
+        } else if (begin >= 0 && BuildModArrow::isEndLine(line)) {
+            blocks.append(qMakePair(begin, i));
+            begin = -1;
+        }
+    }
+    if (blocks.isEmpty())
+        return;
+
+    for (int i = 0; i < csiParts.size() && i < lineTypeIndexes.size(); ++i) {
+        const int lineNumber = lineTypeIndexes.at(i);
+        if (lineNumber >= firstLine && lineNumber <= lastLine)
+            continue;
+        if (!isGeometry(csiParts.at(i)))
+            continue;
+        for (const QPair<int, int> &block : blocks) {
+            if (lineNumber > block.first && lineNumber < block.second) {
+                csiParts[i] = QStringLiteral("0");
+                break;
+            }
+        }
+    }
+}
+
 bool stepHasBuildMod(Step *step)
 {
     return Preferences::buildModEnabled && findBuildMod(step).valid();
