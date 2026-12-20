@@ -1,0 +1,68 @@
+0 Build mods on many pages (incremental redraw test)
+0 Name: bm_many_pages.ldr
+0 Author: LPub3D-BB tests
+0 !LPUB BUILD_MOD_ENABLED TRUE
+0 // step 1
+1 4 -40 0 40 1 0 0 0 1 0 0 0 1 3003.dat
+0 // marker1
+0 STEP
+0 // step 2
+1 14 0 0 40 1 0 0 0 1 0 0 0 1 3003.dat
+0 // marker2
+0 STEP
+0 // step 3
+0 !LPUB BUILD_MOD BEGIN "modA"
+1 1 40 -120 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 !LPUB BUILD_MOD END_MOD
+1 1 40 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 !LPUB BUILD_MOD END
+0 STEP
+0 // step 4
+1 15 80 0 40 1 0 0 0 1 0 0 0 1 3003.dat
+0 // marker4
+0 STEP
+0 // step 5
+1 1 -80 -24 40 1 0 0 0 1 0 0 0 1 3003.dat
+0 // marker5
+0 STEP
+0 // step 6
+0 !LPUB BUILD_MOD REMOVE "modA"
+1 0 -40 -24 40 1 0 0 0 1 0 0 0 1 3003.dat
+0 // marker6
+0 STEP
+0 // step 7
+1 7 0 -24 40 1 0 0 0 1 0 0 0 1 3003.dat
+0 // marker7
+0 STEP
+0 // step 8
+1 25 40 -24 40 1 0 0 0 1 0 0 0 1 3003.dat
+0 // marker8
+0 STEP
+0 // step 9
+0 !LPUB BUILD_MOD BEGIN "modB"
+1 4 80 -144 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 !LPUB BUILD_MOD END_MOD
+1 4 80 -24 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 !LPUB BUILD_MOD END
+0 STEP
+0 // step 10
+1 10 -80 -48 40 1 0 0 0 1 0 0 0 1 3003.dat
+0 // marker10
+0 STEP
+0 // step 11
+1 11 -40 -48 40 1 0 0 0 1 0 0 0 1 3003.dat
+0 // marker11
+0 STEP
+0 // step 12
+0 !LPUB BUILD_MOD REMOVE "modB"
+1 70 0 -48 40 1 0 0 0 1 0 0 0 1 3003.dat
+0 // marker12
+0 STEP
+0 // step 13
+1 19 40 -48 40 1 0 0 0 1 0 0 0 1 3003.dat
+0 // marker13
+0 STEP
+0 // step 14
+1 28 80 -48 40 1 0 0 0 1 0 0 0 1 3003.dat
+0 // marker14
+0 STEP

@@ -1123,6 +1123,7 @@ public:
   void appendLine (const Where &here, const QString &line, QUndoCommand *parent = nullptr);
   void replaceLine(const Where &here, const QString &line, QUndoCommand *parent = nullptr);
   void deleteLine (const Where &here, QUndoCommand *parent = nullptr);
+  void noteBuildModEdit(const Where &here, bool insert = false);
   void beginMacro (QString name);
   void endMacro();
 
@@ -1738,6 +1739,7 @@ private:
 
   QString                exportedFile;           // the print preview produced pdf file
   QString                buildModClearStepKey;   // the step key indicating the step to start build mod clear actions
+  bool                   buildModEditBeforeDisplayedPage = false; // an edit touched a step before the displayed page
   QString                buildModificationKey;   // populated at buildMod change and cleared at buildMod create
   QStringList            programEntries;         // list of 'open with' programs populated on startup
 

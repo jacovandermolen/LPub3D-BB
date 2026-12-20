@@ -28,9 +28,37 @@ QString Gui::topLevelFile()
   return lpub->ldrawFile.topLevelFile();
 }
 
+/*
+ * With build modifications enabled, an edit normally only needs the
+ * displayed page to be rebuilt. An edit in a step before the displayed
+ * page can change line numbers and build mod states the displayed page
+ * depends on, so then all pages are cycled from the first page again.
+ */
+void Gui::noteBuildModEdit(const Where &here, bool insert)
+{
+  if (!Preferences::buildModEnabled || buildModEditBeforeDisplayedPage)
+    return;
+
+  const int pageIndex = Gui::displayPageNum - 1;
+  if (pageIndex < 0 || pageIndex >= Gui::topOfPages.size()) {
+    buildModEditBeforeDisplayedPage = true;
+    return;
+  }
+
+  // an inserted line goes before 'here', so it belongs to the step of the line above
+  const Where &topOfPage = Gui::topOfPages.at(pageIndex);
+  const int editLine = insert && here.lineNumber > 0 ? here.lineNumber - 1 : here.lineNumber;
+  const int pageStepIndex = lpub->ldrawFile.getStepIndex(topOfPage.modelName, topOfPage.lineNumber);
+  const int editStepIndex = lpub->ldrawFile.getStepIndex(here.modelName, editLine);
+
+  if (pageStepIndex < 0 || editStepIndex < 0 || editStepIndex < pageStepIndex)
+    buildModEditBeforeDisplayedPage = true;
+}
+
 void Gui::insertLine(const Where &here, const QString &line, QUndoCommand *parent)
 {
   if (lpub->ldrawFile.contains(here.modelName)) {
+    noteBuildModEdit(here, true/*insert*/);
     undoStack->push(new InsertLineCommand(&lpub->ldrawFile,here,line,parent));
   }
 }
@@ -38,6 +66,7 @@ void Gui::insertLine(const Where &here, const QString &line, QUndoCommand *paren
 void Gui::appendLine(const Where &here, const QString &line, QUndoCommand *parent)
 {
   if (lpub->ldrawFile.contains(here.modelName)) {
+    noteBuildModEdit(here);
     undoStack->push(new AppendLineCommand(&lpub->ldrawFile,here,line,parent));
   }
 }
@@ -47,6 +76,7 @@ void Gui::replaceLine(const Where &here, const QString &line, QUndoCommand *pare
   if (lpub->ldrawFile.contains(here.modelName) &&
       here.lineNumber < lpub->ldrawFile.size(here.modelName)) {
 
+    noteBuildModEdit(here);
     undoStack->push(new ReplaceLineCommand(&lpub->ldrawFile,here,line,parent));
   }
 }
@@ -55,6 +85,7 @@ void Gui::deleteLine(const Where &here, QUndoCommand *parent)
 {
   if (lpub->ldrawFile.contains(here.modelName) &&
       here.lineNumber < lpub->ldrawFile.size(here.modelName)) {
+    noteBuildModEdit(here);
     undoStack->push(new DeleteLineCommand(&lpub->ldrawFile,here,parent));
   }
 }

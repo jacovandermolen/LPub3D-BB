@@ -13,6 +13,7 @@ Small models that use only parts from LeoCAD's built-in library
 | `bm_arrow_late.ldr` | Like `bm_late.ldr` with an arrow: the arrow shows only in step 2, where the build mod starts; in steps 3 and 4 the brick still floats without arrow. |
 | `bm_arrow_push.ldr` | Brick put halfway into a tunnel in step 2 (with arrow), still halfway in step 3 (no arrow), pushed in place in step 4 with a push arrow placed right after `BUILD_MOD REMOVE`. |
 | `bm_bufexchg.ldr` | Classic MLCad `BUFEXCHG` + `GHOST`; the ghost copy is drawn but not counted in the parts list. |
+| `bm_many_pages.ldr` | 14 pages, build mod "modA" (steps 3-5) and "modB" (steps 9-11). Go to page 10 and change something on that page (e.g. via the Build Mod Arrows dialog): only page 10 is redrawn, not pages 1 to 10 again. A change on an earlier page still redraws from page 1. |
 
 Expected result: in each floating step the parts list shows the part once
 (1x); in the later step the part sits in its final place and is not listed
