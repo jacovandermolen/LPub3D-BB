@@ -85,6 +85,17 @@ private:
 // Opens the arrow dialog for the build modification in step and writes the result to the model file.
 void editBuildModArrows(Step *step, QWidget *parent = nullptr);
 
+// Arrows are only shown in the step that holds them. A build mod can keep
+// its parts floating over several steps; in the later steps the arrow lines
+// that are still in csiParts are replaced by an empty comment line, so the
+// list keeps its size and stays aligned with lineTypeIndexes (line numbers)
+// and the fade/highlight step positions.
+void hideBuildModArrowsOfOtherSteps(QStringList &csiParts,
+                                    const QVector<int> &lineTypeIndexes,
+                                    const QString &modelName,
+                                    int firstLine,
+                                    int lastLine);
+
 // True when the step contains a BUILD_MOD BEGIN line.
 bool stepHasBuildMod(Step *step);
 
