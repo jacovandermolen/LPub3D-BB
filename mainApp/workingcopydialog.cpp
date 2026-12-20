@@ -56,9 +56,9 @@ const DefaultMeta defaultMetas[] = {
   { "0 !LPUB PAGE ORIENTATION GLOBAL LANDSCAPE",             "^\\s*0\\s+!?LPUB\\s+PAGE\\s+ORIENTATION\\b" },
   { "0 !LPUB STUD_STYLE GLOBAL HIGH_CONTRAST",               "^\\s*0\\s+!?LPUB\\s+STUD_STYLE\\b" },
   { "0 !LPUB ASSEM CAMERA_ORTHOGRAPHIC GLOBAL TRUE",            "^\\s*0\\s+!?LPUB\\s+ASSEM\\s+CAMERA_ORTHOGRAPHIC\\b" },
+  // BOM and SUBMODEL_DISPLAY have no CAMERA_ORTHOGRAPHIC meta; their default
+  // camera follows the orthographic projection preference.
   { "0 !LPUB PLI CAMERA_ORTHOGRAPHIC GLOBAL TRUE",              "^\\s*0\\s+!?LPUB\\s+PLI\\s+CAMERA_ORTHOGRAPHIC\\b" },
-  { "0 !LPUB BOM CAMERA_ORTHOGRAPHIC GLOBAL TRUE",              "^\\s*0\\s+!?LPUB\\s+BOM\\s+CAMERA_ORTHOGRAPHIC\\b" },
-  { "0 !LPUB SUBMODEL_DISPLAY CAMERA_ORTHOGRAPHIC GLOBAL TRUE", "^\\s*0\\s+!?LPUB\\s+SUBMODEL_DISPLAY\\s+CAMERA_ORTHOGRAPHIC\\b" },
 };
 
 /* True for lines that belong to the LDraw header of a model. */
