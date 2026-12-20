@@ -404,6 +404,7 @@ HEADERS += \
     commonmenus.h \
     csiannotation.h \
     csiitem.h \
+    buildmodarrow.h \
     declarations.h \
     dependencies.h \
     dialogexportpages.h \
@@ -526,6 +527,7 @@ SOURCES += \
     commonmenus.cpp \
     csiannotation.cpp \
     csiitem.cpp \
+    buildmodarrow.cpp \
     dependencies.cpp \
     dialogexportpages.cpp \
     dividerdialog.cpp \

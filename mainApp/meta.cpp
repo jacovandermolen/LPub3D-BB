@@ -6922,6 +6922,7 @@ void LPubMeta::init(BranchMeta *parent, QString name)
   insert                   .init(this,"INSERT");
   include                  .init(this,"INCLUDE", IncludeRc);
   nostep                   .init(this,"NOSTEP", NoStepRc);
+  arrow                    .init(this,"ARROW");
   fadeSteps                .init(this,"FADE_STEPS");
   highlightStep            .init(this,"HIGHLIGHT_STEP");
   preferredRenderer        .init(this,"PREFERRED_RENDERER");
