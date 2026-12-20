@@ -305,6 +305,12 @@ void Gui::create3DActions()
     lpub->actions.insert(CreateBuildModAct->objectName(), Action(QStringLiteral("3DViewer.Tools.Build Modification.Create Build Modification"), CreateBuildModAct));
     connect(CreateBuildModAct, SIGNAL(triggered()), this, SLOT(createBuildModification()));
 
+    CreatePartCalloutAct = new QAction(tr("Create Callout From Selected Parts..."),this);
+    CreatePartCalloutAct->setObjectName("CreatePartCalloutAct.4");
+    CreatePartCalloutAct->setStatusTip(tr("Show the selected part(s) of this step in a callout with a pointer to where they go"));
+    lpub->actions.insert(CreatePartCalloutAct->objectName(), Action(QStringLiteral("3DViewer.Piece.Create Callout From Selected Parts"), CreatePartCalloutAct));
+    connect(CreatePartCalloutAct, SIGNAL(triggered()), this, SLOT(createPartCallout()));
+
     QIcon UpdateBuildModIcon;
     UpdateBuildModIcon.addFile(":/resources/buildmodupdate.png");
     UpdateBuildModIcon.addFile(":/resources/buildmodupdate16.png");
@@ -851,6 +857,9 @@ void Gui::create3DMenus()
      gMainWindow->GetPieceMenu()->addAction(gMainWindow->mActions[LC_PIECE_DELETE]);
      gMainWindow->GetPieceMenu()->addAction(gMainWindow->mActions[LC_PIECE_PAINT_SELECTED]);
      gMainWindow->GetPieceMenu()->addAction(gMainWindow->mActions[LC_PIECE_RESET_PIVOT_POINT]);
+     gMainWindow->GetPieceMenu()->addSeparator();
+     // Piece menu - Part callout
+     gMainWindow->GetPieceMenu()->addAction(CreatePartCalloutAct);
      gMainWindow->GetPieceMenu()->addSeparator();
      // Piece menu - Submodels
      gMainWindow->GetPieceMenu()->addAction(gMainWindow->mActions[LC_PIECE_EDIT_SELECTED_SUBMODEL]);

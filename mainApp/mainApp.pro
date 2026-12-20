@@ -528,6 +528,7 @@ SOURCES += \
     csiannotation.cpp \
     csiitem.cpp \
     buildmodarrow.cpp \
+    partcallout.cpp \
     dependencies.cpp \
     dialogexportpages.cpp \
     dividerdialog.cpp \

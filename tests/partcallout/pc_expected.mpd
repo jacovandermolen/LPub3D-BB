@@ -1,0 +1,29 @@
+0 FILE pc_expected.mpd
+0 Part callout test (result of the conversion)
+0 Name: pc_expected.mpd
+0 Author: LPub3D-BB tests
+0 // Step 1: red base plate of bricks
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+1 4 40 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+0 // Step 2: yellow 2x2 and a green 1x2 shown in a callout
+1 14 0 -24 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 !LPUB CALLOUT BEGIN
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 3004-callout.ldr
+0 !LPUB CALLOUT POINTER CENTER 0 0.683983 0.431653 0 0 0 0 0 0 1
+0 !LPUB CALLOUT END
+0 STEP
+0 // Step 3: blue brick on top
+1 1 20 -48 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+0 NOFILE
+0 FILE 3004-callout.ldr
+0 Callout 3004
+0 Name: 3004-callout.ldr
+0 Author: LPub3D-BB tests
+0 !LDRAW_ORG Unofficial_Model
+0 BFC CERTIFY CCW
+0 !LPUB PLI SHOW FALSE
+1 2 50 -24 0 0 0 1 0 1 0 -1 0 0 3004.dat
+0 STEP
+0 NOFILE
