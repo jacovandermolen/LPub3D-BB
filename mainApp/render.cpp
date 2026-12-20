@@ -1203,11 +1203,12 @@ bool Render::RenderNativeView(const NativeOptions *O, bool RenderImage/*false*/)
             return false;
         }
 
-        bool DoNativeExport = O->ExportMode != EXPORT_NONE &&
-                              O->ExportMode != EXPORT_PDF  &&
-                              O->ExportMode != EXPORT_PNG  &&
-                              O->ExportMode != EXPORT_JPG  &&
-                              O->ExportMode != EXPORT_BMP;
+        // Only object exports (3DS, Collada, Wavefront, POV...) need a native export here.
+        // Page processing (PAGE_PROCESS = 0, e.g. cycling pages after an edit), printing,
+        // image exports and BOM generation do not; treating them as an export made the
+        // CSI render fail with 'export is not supported'.
+        bool DoNativeExport = O->ExportMode >  EXPORT_BMP &&
+                              O->ExportMode != GENERATE_BOM;
         if (DoNativeExport)
         {
             if (!NativeExport(O))

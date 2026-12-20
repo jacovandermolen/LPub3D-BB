@@ -563,7 +563,7 @@ void CsiItem::contextMenuEvent(QGraphicsSceneContextMenuEvent *event)
     QAction *removeBuildModAction      = nullptr;
     QAction *deleteBuildModAction      = nullptr;
     QAction *deleteBuildModActionAction= nullptr;
-    QAction *buildModArrowsAction      = nullptr;
+    QList<QAction *> buildModArrowsActions;
     if (Preferences::buildModEnabled) {
         menu.addSeparator();
         // these trigger the gui slot so nothing is done in selectedAction below
@@ -579,9 +579,10 @@ void CsiItem::contextMenuEvent(QGraphicsSceneContextMenuEvent *event)
         deleteBuildModActionAction     = lpub->getAct("DeleteBuildModActionAct.4");
         commonMenus.addAction(deleteBuildModActionAction,menu);
 
-        if (stepHasBuildMod(step)) {
-            buildModArrowsAction       = menu.addAction(QIcon(":/resources/buildmodupdate.png"), QObject::tr("Build Mod Arrows..."));
-            buildModArrowsAction->setToolTip(QObject::tr("Add, edit or remove 3D arrows that show how the build modification parts move"));
+        for (const QString &label : buildModArrowMenuLabels(step)) {
+            QAction *arrowsAction      = menu.addAction(QIcon(":/resources/buildmodupdate.png"), label);
+            arrowsAction->setToolTip(QObject::tr("Add, edit or remove 3D arrows that show how the build modification parts move"));
+            buildModArrowsActions << arrowsAction;
         }
     }
 
@@ -619,8 +620,8 @@ void CsiItem::contextMenuEvent(QGraphicsSceneContextMenuEvent *event)
 
     if (selectedAction == previewCsiAction) {
           previewCsi(true /*previewCsiAction*/);
-    } else if (buildModArrowsAction && selectedAction == buildModArrowsAction) {
-        editBuildModArrows(step, gui);
+    } else if (buildModArrowsActions.contains(selectedAction)) {
+        editBuildModArrows(step, buildModArrowsActions.indexOf(selectedAction), gui);
     } else if (selectedAction == addPrevStepAction) {
         addPrevMultiStep(topOfSteps,bottomOfSteps);
     } else if (selectedAction == addNextStepAction) {

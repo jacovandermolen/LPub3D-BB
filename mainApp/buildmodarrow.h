@@ -82,8 +82,13 @@ private:
     BuildModArrow mDefaultArrow;
 };
 
-// Opens the arrow dialog for the build modification in step and writes the result to the model file.
-void editBuildModArrows(Step *step, QWidget *parent = nullptr);
+// Menu labels for the arrow places in the step: the moved parts of a build mod
+// (BUILD_MOD BEGIN) and/or the parts going into place (BUILD_MOD REMOVE).
+QStringList buildModArrowMenuLabels(Step *step);
+
+// Opens the arrow dialog for arrow place targetIndex (see buildModArrowMenuLabels)
+// and writes the result to the model file.
+void editBuildModArrows(Step *step, int targetIndex, QWidget *parent = nullptr);
 
 // Arrows are only shown in the step that holds them. A build mod can keep
 // its parts floating over several steps; in the later steps the arrow lines
@@ -95,8 +100,5 @@ void hideBuildModArrowsOfOtherSteps(QStringList &csiParts,
                                     const QString &modelName,
                                     int firstLine,
                                     int lastLine);
-
-// True when the step contains a BUILD_MOD BEGIN line.
-bool stepHasBuildMod(Step *step);
 
 #endif // BUILDMODARROW_H
