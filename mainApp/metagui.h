@@ -1262,53 +1262,6 @@ public slots:
 
 /***********************************************************************
  *
- * RendererParameters
- *
- **********************************************************************/
-
-class RendererParamsMeta;
-class RendererParamsGui : public MetaGui
-{
-  Q_OBJECT
-public:
-
-    RendererParamsGui(QString const &heading,
-                      StringMeta   *envVarsMeta,
-                      StringMeta   *parmsMeta,
-                      StringMeta   *parmsPovMeta = nullptr,
-                      int           renderer = 0,
-                      QGroupBox    *parent = nullptr);
-  ~RendererParamsGui() {}
-
-  virtual void apply(QString &modelName);
-
-private slots:
-  void lineEditReset();
-
-private:
-  StringMeta  *parmsMeta;
-  StringMeta  *parmsPovMeta;
-  StringMeta  *envVarsMeta;
-  QLineEdit   *parameterEdit;
-  QLineEdit   *parameterPovEdit;
-  QLineEdit   *enviromentEdit;
-  QAction     *resetParameterEditAct;
-  QAction     *resetParameterPovEditAct;
-  QAction     *resetEnviromentEditAct;
-  QString      defaultParams;
-  QString      defaultPovParams;
-  QString      defaultEnvVars;
-  bool         parametersModified;
-  bool         parametersPovModified;
-  bool         enviromentModified;
-  bool         useLDViewPovGen;
-
-public slots:
-  void editChange(QString const &);
-};
-
-/***********************************************************************
- *
  * Separator/Divider
  *
  **********************************************************************/
@@ -1417,15 +1370,9 @@ private:
   PreferredRendererMeta *meta;
 
   QComboBox    *combo;
-  QCheckBox    *ldvSingleCallBox;
-  QCheckBox    *ldvSnapshotListBox;
-  QGroupBox    *povFileGeneratorGrpBox;
-  QRadioButton *nativeButton;
-  QRadioButton *ldvButton;
 
 public slots:
   void valueChanged(int state);
-  void buttonChanged(bool checked);
 };
 
 /***********************************************************************
@@ -2282,93 +2229,6 @@ public slots:
 
 private:
   QListWidgetItem *activeBuildModItem;
-};
-
-/***********************************************************************
- *
- * POVRay renderer
- *
- **********************************************************************/
-
-class POVRayRenderDialogGui : public QWidget
-{
-  Q_OBJECT
-public:
-  explicit POVRayRenderDialogGui(QWidget *parent = nullptr)
-      : QWidget(parent) {}
-  ~POVRayRenderDialogGui() {}
-
-  void getRenderSettings(QStringList &csiKeyList,
-                         int       &width,
-                         int       &height,
-                         int       &quality,
-                         bool      &alpha);
-  static int numSettings();
-
-public slots:
-  void setLookAtTargetAndRotate();
-  void setLdvExportSettings();
-  void setLdvLDrawPreferences();
-  void resetSettings();
-  void textChanged(const QString &value);
-
-private slots:
-  void enableReset(QString const &);
-  void editReset();
-
-private:
-  struct PovraySettings {
-      QString label;
-      QString tooltip;
-  };
-
-  enum POVRayRenLabelType
-  {
-    LBL_ALPHA,               // 0  QCheckBox
-    LBL_ASPECT,              // 1  QCheckBox
-    LBL_WIDTH,               // 2  QLineEdit
-    LBL_HEIGHT,              // 3  QLineEdit
-    LBL_LATITUDE,            // 4  QLineEdit
-    LBL_LONGITUDE,           // 5  QLineEdit
-    LBL_RESOLUTION,          // 6  QLineEdit
-    LBL_SCALE,               // 7  QLineEdit
-    LBL_QUALITY,             // 8  QComboBox
-    LBL_TARGET_AND_ROTATE,   // 9  QToolButton
-    LBL_LDV_EXPORT_SETTINGS, // 10 QToolButton
-    LBL_LDV_LDRAW_SETTINGS,  // 11 QToolButton
-
-    NUM_SETTINGS
-  };
-
-  enum POVRayRenControlType
-  {                                          // Index
-    WIDTH_EDIT,                              // 0
-    ALPHA_BOX  = WIDTH_EDIT,                 // 0
-    TARGET_BTN = WIDTH_EDIT,                 // 0
-    HEIGHT_EDIT,                             // 1
-    ASPECT_BOX = HEIGHT_EDIT,                // 1
-    LDV_EXPORT_SETTINGS_BTN = HEIGHT_EDIT,   // 1
-    LATITUDE_EDIT,                           // 2
-    LDV_LDRAW_SETTINGS_BTN  = LATITUDE_EDIT, // 2
-    LONGITUDE_EDIT,                          // 3
-    RESOLUTION_EDIT,                         // 4
-    SCALE_EDIT                               // 5
-  };
-
-  static PovraySettings povraySettings [];
-
-  QComboBox *qualityCombo;
-  QList<QLabel *> settingLabelList;
-  QList<QCheckBox *> checkBoxList;
-  QList<QLineEdit *> lineEditList;
-  QList<QAction *> resetEditActList;
-  QList<QToolButton *> toolButtonList;
-
-  QStringList mCsiKeyList, editedCsiKeyList;
-
-  int mWidth;
-  int mHeight;
-  int mQuality;
 };
 
 #endif

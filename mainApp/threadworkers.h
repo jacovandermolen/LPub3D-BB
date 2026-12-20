@@ -142,7 +142,6 @@ public slots:
 
      void processLDSearchDirParts();
 
-     void populateLdgLiteSearchDirs();
 
      void requestEndThreadNow();
 

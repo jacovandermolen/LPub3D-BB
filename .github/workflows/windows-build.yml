@@ -1,0 +1,76 @@
+# Simple Windows build for LPub3D-BB (Native renderer only).
+# Builds a 64-bit release with Qt 6.9.2 + MSVC 2022 and uploads a zip
+# that can be unpacked and run directly (no installer yet).
+name: windows-build
+
+on:
+  push:
+    branches:
+      - 'master'
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows:
+    name: Windows x64 (Qt 6.9.2, MSVC 2022)
+    runs-on: windows-2022
+    timeout-minutes: 120
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # gitversion.pri reads the git history
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.9.2'
+          host: 'windows'
+          target: 'desktop'
+          arch: 'win64_msvc2022_64'
+          modules: 'qt5compat'
+          cache: true
+
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure (qmake)
+        shell: cmd
+        run: |
+          mkdir build
+          cd build
+          qmake ..\LPub3D.pro CONFIG+=release CONFIG-=debug_and_release CONFIG+=disable_update_check
+
+      - name: Build (nmake)
+        shell: cmd
+        env:
+          CL: /MP
+        run: |
+          cd build
+          nmake
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Path build\mainApp -Recurse -Filter *.exe | Select-Object -First 1
+          if (-not $exe) { throw "No executable was built" }
+          Write-Host "Built $($exe.FullName)"
+          $dist = "dist\LPub3D-BB"
+          New-Item -ItemType Directory -Force -Path $dist | Out-Null
+          Copy-Item $exe.FullName $dist
+          Copy-Item -Recurse mainApp\extras "$dist\extras"
+          Copy-Item mainApp\docs\COPYING.txt $dist
+          windeployqt --release --no-translations --compiler-runtime "$dist\$($exe.Name)"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LPub3D-BB-windows-x64
+          path: dist\LPub3D-BB
+          retention-days: 30

@@ -8,13 +8,9 @@
 #
 name: builds # used for badge label
 
+# Upstream pipeline (third-party renderers, deploy). Disabled for LPub3D-BB;
+# run manually only. See windows-build.yml for the current build.
 on:
-  push:
-    branches:
-      - 'master'
-    tags:
-      - 'v*'
-      - '!continuous'
   workflow_dispatch:
 
 jobs:

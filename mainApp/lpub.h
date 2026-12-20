@@ -1116,7 +1116,6 @@ public:
 
   void writeSmiContent(QStringList *content, const QString &fileName);
   QStringList getModelFileContent(QStringList *content, const QString &fileName);
-  bool installRenderer(const int which);
 
   QString topLevelFile();
   QString readLine(const Where &here);
@@ -1578,7 +1577,6 @@ public slots:
   bool loadFile(const QString &file, bool console);
   void openWith(const QString &filePath);
 
-  void showRenderDialog();
 
   void TogglePdfExportPreview();
   void TogglePrintToFilePreview();
@@ -1889,13 +1887,6 @@ private slots:
     void editLPub3DIniFile();
     void editExcludedParts();
     void editStickerParts();
-    void editLdgliteIni();
-    void editNativePovIni();
-    void editLdviewIni();
-    void editLdviewPovIni();
-    void editBlenderParameters();
-    void editPovrayIni();
-    void editPovrayConf();
     void editLD2BLCodesXRef();
     void editLD2BLColorsXRef();
     void editLD2RBCodesXRef();
@@ -1979,7 +1970,6 @@ private slots:
     bool saveImport(const QString& FileName, Project *Importer);
 
     void exportAs(const QString &);
-    void exportAsHtml();
     void exportAsHtmlSteps();
     void exportAsCsv();
     void exportAsBricklinkXML();
@@ -1989,7 +1979,6 @@ private slots:
     void exportAsPngDialog();
     void exportAsJpgDialog();
     void exportAsBmpDialog();
-    void exportAsStlDialog();
     void exportAsPovDialog();
     void exportAs3dsDialog();
     void exportAsColladaDialog();
@@ -2114,9 +2103,6 @@ private:
   QAction *undoAct;
   QAction *redoAct;
 
-  QAction *blenderRenderAct;
-  QAction *blenderImportAct;
-  QAction *povrayRenderAct;
 
   QAction *SnapshotAct;
   QAction *CreateBuildModAct;

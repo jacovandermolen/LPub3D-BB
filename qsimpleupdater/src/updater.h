@@ -123,6 +123,7 @@ public slots:
     void setModuleRevision (const QString& revision);
     void setPromptedDownload (const bool& enabled);
     void setDirectDownload (const bool& enabled);
+    void setFixedDownload (const QString& downloadUrl, const QString& fileName, const QString& openUrl);
     void setDownloadDir (const QString& path);
     void setChangelogOnly  (const bool& enabled);
     void retrieveAvailableVersions();
@@ -175,6 +176,9 @@ private:
     QString m_availableVersions;
     QStringList m_distroItems;
     bool m_directDownload;
+    QString m_fixedDownloadUrl;
+    QString m_fixedFileName;
+    QString m_fixedOpenUrl;
     bool m_promptedDownload;
     bool m_versionsRequest;
     bool m_changeLogOnly;

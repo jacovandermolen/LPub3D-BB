@@ -788,9 +788,6 @@ void Gui::create3DMenus()
      ViewerMenu = menuBar()->addMenu(tr("&Visual Editor"));
 #ifndef LC_DISABLE_RENDER_DIALOG
      // Render menu
-     ViewerMenu->addAction(blenderRenderAct);
-     ViewerMenu->addAction(blenderImportAct);
-     ViewerMenu->addAction(povrayRenderAct);
      ViewerMenu->addSeparator();
 #endif
      // Save Image menu
@@ -922,9 +919,6 @@ void Gui::create3DToolBars()
      * This toolbar is displayed under the LPub3D Visual Editor top-level menu item
      */
     exportToolBar->addSeparator();
-    exportToolBar->addAction(blenderRenderAct);
-    exportToolBar->addAction(blenderImportAct);
-    exportToolBar->addAction(povrayRenderAct);
     exportToolBar->addSeparator();
     exportToolBar->addAction(gMainWindow->mActions[LC_FILE_SAVE_IMAGE]);
     exportToolBar->addAction(gMainWindow->mActions[LC_FILE_EXPORT_3DS]);
@@ -1042,9 +1036,6 @@ void Gui::enable3DActions(bool enable)
     LightGroupAct->setEnabled(enable);
     ViewpointGroupAct->setEnabled(enable);
 
-    blenderRenderAct->setEnabled(enable);
-    blenderImportAct->setEnabled(enable);
-    povrayRenderAct->setEnabled(enable);
     ViewerExportMenu->setEnabled(enable);
 
     ResetViewerImageAct->setEnabled(enable &&
@@ -2161,14 +2152,6 @@ bool Gui::loadBanner(const int &type, const QString &bannerPath)
             bannerData << "1 320 16.4534 -4.0043 -41.447 0.891007 -0.411364 -0.192061 0 0.42305 -0.906106 0.45399 0.807347 0.37694 3070bptd.dat";
             bannerData << "1 320 34.2736 -4.0043 -32.3671 0.891007 -0.411364 -0.192061 0 0.42305 -0.906106 0.45399 0.807347 0.37694 3070bpts.dat";
             break;
-        case EXPORT_STL:
-            banner = "STL";
-            description = tr("Export Stereolithography Standard Tessellation Language (%1)").arg(banner);
-            bannerData << "1 320 -1.3668 -4.0043 -50.5269 0.891007 -0.411364 -0.192061 0 0.42305 -0.906106 0.45399 0.807347 0.37694 3070bpts.dat";
-            bannerData << "1 320 16.4534 -4.0043 -41.447 0.891007 -0.411364 -0.192061 0 0.42305 -0.906106 0.45399 0.807347 0.37694 3070bptt.dat";
-            bannerData << "1 320 34.2736 -4.0043 -32.3671 0.891007 -0.411364 -0.192061 0 0.42305 -0.906106 0.45399 0.807347 0.37694 3070bptl.dat";
-            break;
-        case POVRAY_RENDER:
         case EXPORT_POVRAY:
             banner = "POV";
             description = tr("Export POV-Ray Scene Description (%1)").arg(banner);
@@ -2205,17 +2188,6 @@ bool Gui::loadBanner(const int &type, const QString &bannerPath)
             bannerData << "1 462 16.4534 -4.0043 -41.447 0.891007 -0.411364 -0.192061 0 0.42305 -0.906106 0.45399 0.807347 0.37694 3070bptr.dat";
             bannerData << "1 462 34.2736 -4.0043 -32.3671 0.891007 -0.411364 -0.192061 0 0.42305 -0.906106 0.45399 0.807347 0.37694 3070bpta.dat";
             bannerData << "1 462 52.0937 -4.0043 -23.2873 0.891007 -0.411364 -0.192061 0 0.42305 -0.906106 0.45399 0.807347 0.37694 3070bptw.dat";
-            break;
-        case BLENDER_RENDER:
-            banner = "Blender";
-            description = tr("Render Image (%1)").arg(banner);
-            bannerData << "1 462 -37.0071 -4.0043 -68.6865 0.891007 -0.411364 -0.192061 0 0.42305 -0.906106 0.45399 0.807347 0.37694 3070bptb.dat";
-            bannerData << "1 462 -19.1869 -4.0043 -59.6067 0.891007 -0.411364 -0.192061 0 0.42305 -0.906106 0.45399 0.807347 0.37694 3070bptl.dat";
-            bannerData << "1 462 -1.3668 -4.0043 -50.5269 0.891007 -0.411364 -0.192061 0 0.42305 -0.906106 0.45399 0.807347 0.37694 3070bpte.dat";
-            bannerData << "1 462 16.4534 -4.0043 -41.447 0.891007 -0.411364 -0.192061 0 0.42305 -0.906106 0.45399 0.807347 0.37694 3070bptn.dat";
-            bannerData << "1 462 34.2736 -4.0043 -32.3671 0.891007 -0.411364 -0.192061 0 0.42305 -0.906106 0.45399 0.807347 0.37694 3070bptd.dat";
-            bannerData << "1 462 52.0937 -4.0043 -23.2873 0.891007 -0.411364 -0.192061 0 0.42305 -0.906106 0.45399 0.807347 0.37694 3070bpte.dat";
-            bannerData << "1 462 69.9138 -4.0043 -14.2077 0.891007 -0.411364 -0.192061 0 0.42305 -0.906106 0.45399 0.807347 0.37694 3070bptr.dat";
             break;
         default:
             banner = "PDF";
@@ -5660,8 +5632,6 @@ float MetaDefaults::getCameraFOV()
 {
     return (Preferences::preferredRenderer == RENDERER_NATIVE ?
             gApplication ? lcGetPreferences().mCFoV : CAMERA_FOV_NATIVE_DEFAULT :
-            Preferences::preferredRenderer == RENDERER_LDVIEW && Preferences::perspectiveProjection ?
-            CAMERA_FOV_LDVIEW_P_DEFAULT :
             CAMERA_FOV_DEFAULT);
 }
 
@@ -5676,8 +5646,6 @@ float MetaDefaults::getFOVMaxRange()
 {
     return (Preferences::preferredRenderer == RENDERER_NATIVE ?
             CAMERA_FOV_NATIVE_MAX_DEFAULT :
-            Preferences::preferredRenderer == RENDERER_LDVIEW && Preferences::perspectiveProjection ?
-            CAMERA_FOV_LDVIEW_P_MAX_DEFAULT :
             CAMERA_FOV_MAX_DEFAULT);
 }
 
@@ -5703,11 +5671,7 @@ QString MetaDefaults::getPreferredRenderer(int which)
         : which;
     const QString rendererNames[NUM_RENDERERS] =
     {
-        QLatin1String("Native"),  // RENDERER_NATIVE
-        QLatin1String("LDView"),  // RENDERER_LDVIEW
-        QLatin1String("LDGLite"), // RENDERER_LDGLITE
-        QLatin1String("POVRay"),  // RENDERER_POVRAY
-        QLatin1String("Blender")  // RENDERER_BLENDER
+        QLatin1String("Native")   // RENDERER_NATIVE
     };
     return rendererNames[preferredRenderer];
 }

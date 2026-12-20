@@ -1091,152 +1091,6 @@ void ConstrainGui::apply(QString &modelName)
 
 /***********************************************************************
  *
- * RendererParams
- *
- **********************************************************************/
-
-RendererParamsGui::RendererParamsGui(const QString &heading,
-                                     StringMeta    *_envVarsMeta,
-                                     StringMeta    *_parmsMeta,
-                                     StringMeta    *_parmsPovMeta,
-                                     int            renderer,
-                                     QGroupBox     *parent)
-{
-  useLDViewPovGen = renderer == RENDERER_POVRAY && !Preferences::useNativePovGenerator;
-  parmsMeta = _parmsMeta;
-  defaultParams = parmsMeta->value();
-  if (useLDViewPovGen) {
-    parmsPovMeta = _parmsPovMeta;
-    defaultPovParams = parmsPovMeta->value();
-  }
-  envVarsMeta = _envVarsMeta;
-  defaultEnvVars = _envVarsMeta->value();
-
-  QGridLayout *grid;
-
-  grid = new QGridLayout(parent);
-
-  WT_Type wtType = renderer == RENDERER_BLENDER
-    ? WT_GUI_RENDERER_PARAMETERS_BLENDER
-    : _parmsPovMeta == nullptr   /* document renderer = empty string, image renderer = nullptr */
-        ? WT_GUI_RENDERER_PARAMETERS_POVRAY
-        : WT_GUI_RENDERER_PARAMETERS;
-  if (parent) {
-    parent->setLayout(grid);
-    parent->setWhatsThis(lpubWT(wtType, parent->title()));
-  } else {
-    setLayout(grid);
-    setWhatsThis(lpubWT(wtType, heading.isEmpty() ? tr("Renderer Parameters") : heading));
-  }
-
-  int row = 0;
-
-  QLabel *label = new QLabel(tr("Parameters"), this);
-  grid->addWidget(label,row,0);
-
-  parameterEdit = new QLineEdit(parent);
-  parameterEdit->setText(parmsMeta->value());
-  parameterEdit->setToolTip(tr("Set additional %1 image generation parameters").arg(rendererNames[renderer]));
-  resetParameterEditAct = parameterEdit->addAction(QIcon(":/resources/resetaction.png"), QLineEdit::TrailingPosition);
-  resetParameterEditAct->setText(tr("Reset"));
-  resetParameterEditAct->setEnabled(false);
-  connect(resetParameterEditAct, SIGNAL(    triggered()),
-          this,                    SLOT(lineEditReset()));
-  connect(parameterEdit,SIGNAL(textEdited(const QString&)),
-          this,           SLOT(editChange(const QString&)));
-  grid->addWidget(parameterEdit,row,1,1,3);
-
-  if (useLDViewPovGen) {
-      label = new QLabel(tr("POV Gen Parameters"), this);
-      grid->addWidget(label,++row,0);
-
-      parameterPovEdit = new QLineEdit(parent);
-      parameterPovEdit->setText(parmsPovMeta->value());
-      parameterEdit->setToolTip(tr("Set addtional LDView parameters for POV file generation"));
-      resetParameterPovEditAct = parameterPovEdit->addAction(QIcon(":/resources/resetaction.png"), QLineEdit::TrailingPosition);
-      resetParameterPovEditAct->setText(tr("Reset"));
-      resetParameterPovEditAct->setEnabled(false);
-      connect(resetParameterPovEditAct, SIGNAL(    triggered()),
-              this,                       SLOT(lineEditReset()));
-      connect(parameterPovEdit,SIGNAL(textEdited(const QString&)),
-              this,              SLOT(editChange(const QString&)));
-      grid->addWidget(parameterPovEdit,row,1,1,3);
-  }
-
-  label = new QLabel(tr("Environment"), this);
-  grid->addWidget(label,++row,0);
-
-  enviromentEdit = new QLineEdit(parent);
-  enviromentEdit->setText(envVarsMeta->value());
-  enviromentEdit->setToolTip(tr("Set additional %1 image generation environment variables").arg(rendererNames[renderer]));
-  resetEnviromentEditAct = enviromentEdit->addAction(QIcon(":/resources/resetaction.png"), QLineEdit::TrailingPosition);
-  resetEnviromentEditAct->setText(tr("Reset"));
-  resetEnviromentEditAct->setEnabled(false);
-  connect(resetEnviromentEditAct, SIGNAL(    triggered()),
-          this,                     SLOT(lineEditReset()));
-  connect(enviromentEdit,SIGNAL(textEdited(const QString&)),
-          this,            SLOT(editChange(const QString&)));
-  grid->addWidget(enviromentEdit,row,1,1,3);
-
-  parametersModified = false;
-  parametersPovModified = false;
-  enviromentModified = false;
-}
-
-void RendererParamsGui::editChange(const QString &string)
-{
-  if (sender() == parameterEdit) {
-    parmsMeta->setValue(string);
-    parametersModified = string != defaultParams;
-    resetParameterEditAct->setEnabled(parametersModified);
-  } else
-  if (sender() == parameterPovEdit) {
-    parmsPovMeta->setValue(string);
-    parametersPovModified = string != defaultPovParams;
-    resetParameterPovEditAct->setEnabled(parametersPovModified);
-  } else
-  if (sender() == enviromentEdit) {
-    envVarsMeta->setValue(string);
-    enviromentModified = string != defaultEnvVars;
-    resetEnviromentEditAct->setEnabled(enviromentModified);
-  }
-  modified = parametersPovModified || parametersModified || enviromentModified;
-}
-
-void RendererParamsGui::lineEditReset()
-{
-  if (sender() == resetParameterEditAct) {
-    resetParameterEditAct->setEnabled(false);
-    if (parameterEdit)
-      parameterEdit->setText(defaultParams);
-  } else
-  if (sender() == resetParameterPovEditAct) {
-    resetParameterPovEditAct->setEnabled(false);
-    if (parameterPovEdit)
-      parameterPovEdit->setText(defaultPovParams);
-  } else
-  if (sender() == resetEnviromentEditAct) {
-    resetEnviromentEditAct->setEnabled(false);
-    if (enviromentEdit)
-      enviromentEdit->setText(defaultEnvVars);
-  }
-}
-
-void RendererParamsGui::apply(QString &modelName)
-{
-  if (modified) {
-    MetaItem mi;
-    if (parametersModified)
-        mi.setGlobalMeta(modelName,parmsMeta);
-    if (parametersPovModified)
-        mi.setGlobalMeta(modelName,parmsPovMeta);
-    if (enviromentModified)
-        mi.setGlobalMeta(modelName,envVarsMeta);
-  }
-}
-
-/***********************************************************************
- *
  * Stud Style
  *
  **********************************************************************/
@@ -2665,33 +2519,9 @@ HighlightStepGui::HighlightStepGui(
 
   grid->addWidget(colorButton,3,1,1,2);
 
-  // optional line width row
-
-  if (Preferences::preferredRenderer == RENDERER_LDGLITE) {
-    QLabel *lineWidthLabel = new QLabel(tr("Line Width"));
-    grid->addWidget(lineWidthLabel,4,0);
-
-    lineWidthSpin = new QSpinBox(parent);
-    lineWidthSpin->setRange(0,10);
-    lineWidthSpin->setValue(data);
-
-    connect(lineWidthSpin,SIGNAL(valueChanged(int)),
-            this,         SLOT(  lineWidthChanged(int)));
-
-    grid->addWidget(lineWidthSpin,4,1);
-
-    button = new QPushButton(parent);
-    button->setIcon(QIcon(":/resources/resetaction.png"));
-    button->setIconSize(QSize(16,16));
-    button->setStyleSheet("QPushButton { background-color: rgba(255,255,255,0);border: 0px; }");
-    button->setToolTip(tr("Reset"));
-    button->setEnabled(false);
-    connect(lineWidthSpin, SIGNAL(valueChanged(int)),
-            this,            SLOT( enableReset(int)));
-    connect(button,        SIGNAL(  clicked(bool)),
-            this,            SLOT(spinReset(bool)));
-    grid->addWidget(button,4,2);
-  }
+  // line width is only used by the removed LDGLite renderer
+  lineWidthSpin = nullptr;
+  button = nullptr;
 
   if (parent) {
     parent->setLayout(grid);
@@ -2714,12 +2544,14 @@ HighlightStepGui::HighlightStepGui(
 
 void HighlightStepGui::enableReset(int value)
 {
-  button->setEnabled(value != data);
+  if (button)
+    button->setEnabled(value != data);
 }
 
 void HighlightStepGui::spinReset(bool)
 {
-  button->setEnabled(false);
+  if (button)
+    button->setEnabled(false);
   if (lineWidthSpin) {
     lineWidthSpin->setValue(data);
     lineWidthSpin->setFocus();
@@ -2754,7 +2586,7 @@ void HighlightStepGui::valueChanged(bool checked)
       setupCheck->setChecked(!checked);
     setupCheck->setEnabled(!checked);
     colorButton->setEnabled(checked);
-    if (Preferences::preferredRenderer == RENDERER_LDGLITE)
+    if (lineWidthSpin)
       lineWidthSpin->setEnabled(checked);
     highlightModified = meta->enable.value() != checked;
     if (!modified)
@@ -5113,100 +4945,30 @@ PreferredRendererGui::PreferredRendererGui(
 
   combo = new QComboBox(parent);
   combo->addItem(rendererNames[RENDERER_NATIVE]);
-  if (Preferences::ldgliteInstalled)
-    combo->addItem(rendererNames[RENDERER_LDGLITE]);
-  if (Preferences::ldviewInstalled)
-    combo->addItem(rendererNames[RENDERER_LDVIEW]);
-  if (Preferences::povRayInstalled)
-    combo->addItem(rendererNames[RENDERER_POVRAY]);
-  combo->setCurrentIndex(int(combo->findText(rendererNames[meta->value().renderer])));
+  combo->setCurrentIndex(0);
+  combo->setEnabled(false); // Native is the only renderer
+  combo->setToolTip(tr("The built-in Native renderer is used for all images"));
 
   connect(combo,SIGNAL(currentIndexChanged(int)),
           this,   SLOT(       valueChanged(int)));
 
-  grid->addWidget(combo,0,0,2,1);
-
-  ldvSingleCallBox = new QCheckBox("Use LDView Single Call",parent);
-  ldvSingleCallBox->setToolTip("Process a page's part or assembly images in a single renderer call");
-  ldvSingleCallBox->setChecked(meta->value().useLDVSingleCall);
-  ldvSingleCallBox->setEnabled(meta->value().renderer == RENDERER_LDVIEW);
-
-  connect(ldvSingleCallBox,SIGNAL(stateChanged(int)),
-          this,              SLOT(valueChanged(int)));
-
-  grid->addWidget(ldvSingleCallBox,0,1);
-
-  ldvSnapshotListBox = new QCheckBox("Use LDView Snapshot List",parent);
-  ldvSnapshotListBox->setToolTip("Capture Single Call ldraw image-generation files in a single list file");
-  ldvSnapshotListBox->setChecked(meta->value().useLDVSnapShotList);
-  ldvSnapshotListBox->setEnabled(meta->value().renderer == RENDERER_LDVIEW && meta->value().useLDVSingleCall);
-
-  connect(ldvSnapshotListBox,SIGNAL(stateChanged(int)),
-          this,                SLOT(valueChanged(int)));
-
-  grid->addWidget(ldvSnapshotListBox,1,1);
-
-  povFileGeneratorGrpBox = new QGroupBox("POV File Generation Renderer",parent);
-  povFileGeneratorGrpBox->setEnabled(meta->value().renderer == RENDERER_POVRAY);
-  povFileGeneratorGrpBox->setLayout(hLayout);
-
-  grid->addWidget(povFileGeneratorGrpBox,2,0,1,2);
-
-  nativeButton = new QRadioButton("Native",povFileGeneratorGrpBox);
-  nativeButton->setChecked(meta->value().useNativeGenerator);
-
-  connect(nativeButton,SIGNAL(clicked(bool)),
-          this,        SLOT(buttonChanged(bool)));
-
-  hLayout->addWidget(nativeButton);
-
-  ldvButton = new QRadioButton("LDView",povFileGeneratorGrpBox);
-  ldvButton->setChecked(!meta->value().useNativeGenerator);
-
-  connect(ldvButton,SIGNAL(clicked(bool)),
-          this,     SLOT(buttonChanged(bool)));
-
-  hLayout->addWidget(ldvButton);
-
-  ldvSingleCallBox->setEnabled(meta->value().renderer == RENDERER_LDVIEW);
-  ldvSnapshotListBox->setEnabled(ldvSingleCallBox->isChecked());
-  povFileGeneratorGrpBox->setEnabled(meta->value().renderer == RENDERER_POVRAY);
+  grid->addWidget(combo,0,0,1,1);
+  Q_UNUSED(hLayout)
 }
 
 void PreferredRendererGui::valueChanged(int state)
 {
-  bool checked = state == Qt::Checked;
+  Q_UNUSED(state)
   RendererData data = meta->value();
   if (sender() == combo) {
     const QString pick = combo->currentText();
-    ldvSingleCallBox->setEnabled(pick == rendererNames[RENDERER_LDVIEW]);
-    povFileGeneratorGrpBox->setEnabled(pick == rendererNames[RENDERER_POVRAY]);
     if (!modified)
       modified = data.renderer != rendererMap[pick];
     data.renderer = rendererMap[pick];
     emit rendererChanged(data.renderer);
-  } else if (sender() == ldvSnapshotListBox) {
-    if (!modified)
-      modified = data.useLDVSnapShotList != checked;
-    data.useLDVSnapShotList = checked;
-  } else if (sender() == ldvSingleCallBox) {
-    ldvSnapshotListBox->setEnabled(checked);
-    if (!modified)
-      modified = data.useLDVSingleCall != checked;
-    data.useLDVSingleCall = checked;
   }
   meta->setValue(data);
   emit settingsChanged(modified);
-}
-
-void PreferredRendererGui::buttonChanged(bool checked)
-{
-    RendererData data = meta->value();
-    if (!modified)
-      modified = data.useNativeGenerator != checked;
-    data.useNativeGenerator = checked;
-    meta->setValue(data);
-    emit settingsChanged(modified);
 }
 
 void PreferredRendererGui::apply(QString &topLevelFile)
@@ -8852,295 +8614,5 @@ void BuildModDialogGui::getBuildMod(QStringList & buildModKeys, int action) {
     if (dialog->exec() == QDialog::Accepted) {
         if (activeBuildModItem)
             buildModKeys.append(activeBuildModItem->text());
-    }
-}
-
-
-/***********************************************************************
- *
- * POVRay renderer
- *
- **********************************************************************/
-/*
-    K_STEPNUMBER = 0,  // 0  not used
-    K_IMAGEWIDTH,      // 1  not used
-    K_RESOLUTION,      // 2
-    K_RESOLUTIONTYPE,  // 3
-    K_MODELSCALE,      // 4
-    K_FOV,             // 5  not used
-    K_LATITUDE,        // 6
-    K_LONGITUDE,       // 7
-    K_TARGETX,         // 8
-    K_TARGETY,         // 9
-    K_TARGETZ,         // 10
-    K_ROTSX,           // 11
-    K_ROTSY,           // 12
-    K_ROTSZ,           // 13
-    K_ROTSTYPE         // 14
-*/
-
-POVRayRenderDialogGui::PovraySettings POVRayRenderDialogGui::povraySettings[] = {
-/* 0  LBL_ALPHA                0   QCheckBox   */ {QObject::tr("Transparent Background   "), QObject::tr("Specify whether to render a background")},
-/* 1  LBL_ASPECT               1   QCheckBox   */ {QObject::tr("Maintain Aspect Ratio    "), QObject::tr("Specify whether maintain a one to one image aspect ratio")},
-/* 2  LBL_WIDTH                2/0 QLineEdit   */ {QObject::tr("Width                    "), QObject::tr("Specify the image width in pixels")},
-/* 3  LBL_HEIGHT               3/1 QLineEdit   */ {QObject::tr("Height                   "), QObject::tr("Specify the image height in pixels")},
-/* 4  LBL_LATITUDE             4/2 QLineEdit   */ {QObject::tr("Camera Anlge - Latitude  "), QObject::tr("Set the longitudinal camera angle for the rendered image")},
-/* 5  LBL_LONGITUDE            5/3 QLineEdit   */ {QObject::tr("Camera Anlge - Longitude "), QObject::tr("Set the latitudinal camera angle for the rendered image")},
-/* 6  LBL_RESOLUTION           6/4 QLineEdit   */ {QObject::tr("Resolution               "), QObject::tr("Specify the resolution in pixels per inch")},
-/* 7  LBL_SCALE                7/5 QLineEdit   */ {QObject::tr("Scale                    "), QObject::tr("Specify the output image scale")},
-
-/* 8  LBL_QUALITY              8   QComboBox   */ {QObject::tr("Quality                  "), QObject::tr("Select the POV-Ray render level of quality")},
-
-/* 9  LBL_TARGET_AND_ROTATE    9/0 QToolButton */ {QObject::tr("LookAt Target and Rotstep"), QObject::tr("Specify the target 'Look At' position and/or apply ROTSTEP angles")},
-/* 10 LBL_LDV_EXPORT_SETTINGS 10/1 QToolButton */ {QObject::tr("Export Settings          "), QObject::tr("Specify LDView POV-Ray export settings")},
-/* 11 LBL_LDV_LDRAW_SETTINGS  11/2 QToolButton */ {QObject::tr("LDraw Preferences        "), QObject::tr("Specify LDView LDraw preferences")}
-};
-
-void POVRayRenderDialogGui::getRenderSettings(
-        QStringList &csiKeyList,
-        int         &width,
-        int         &height,
-        int         &quality,
-        bool        &alpha)
-{
-    QDialog *dialog = new QDialog(nullptr);
-
-    dialog->setWindowTitle(tr("POV-Ray Render Settings"));
-
-    dialog->setWhatsThis(lpubWT(WT_DIALOG_POVRAY_RENDER_SETTINGS,dialog->windowTitle()));
-
-    QFormLayout *form = new QFormLayout(dialog);
-    QGroupBox *settingsBox = new QGroupBox(tr("Select Rendered Image Settings"),dialog);
-    form->addWidget(settingsBox);
-    QFormLayout *settingsSubform = new QFormLayout(settingsBox);
-
-    mWidth      = width;
-    mHeight     = height;
-    mQuality    = quality;
-    mCsiKeyList = csiKeyList;
-    editedCsiKeyList = csiKeyList;
-
-    for(int i = 0; i < numSettings(); ++i) {
-
-        QLabel *label = new QLabel(dialog);
-        label->setText(povraySettings[i].label);
-        label->setToolTip(povraySettings[i].tooltip);
-        settingLabelList << label;
-
-        if (i < LBL_WIDTH) {
-            QCheckBox *checkBox = new QCheckBox(dialog);
-            checkBox->setChecked(true);
-            checkBox->setToolTip(povraySettings[i].tooltip);
-            checkBoxList << checkBox;
-            settingsSubform->addRow(label,checkBox);
-        } else if (i < LBL_QUALITY) {
-            QLineEdit *lineEdit = new QLineEdit(dialog);
-            lineEdit->setText(
-                        i == LBL_WIDTH      ? QString::number(mWidth) :
-                        i == LBL_HEIGHT     ? QString::number(mHeight) :
-                        i == LBL_LATITUDE   ? csiKeyList.at(K_LATITUDE) :
-                        i == LBL_LONGITUDE  ? csiKeyList.at(K_LONGITUDE) :
-                        i == LBL_RESOLUTION ? csiKeyList.at(K_RESOLUTION) :
-                                              csiKeyList.at(K_MODELSCALE));
-            if (i < LBL_LATITUDE) {      // width, height
-                connect(lineEdit,SIGNAL(textChanged(const QString&)),
-                        this,    SLOT  (textChanged(const QString&)));
-                lineEdit->setValidator(new QIntValidator(16, RENDER_IMAGE_MAX_SIZE));
-            }
-            else if (i < LBL_RESOLUTION) // latitued, longitude
-                lineEdit->setValidator(new QIntValidator(1, 360));
-            else if (i < LBL_SCALE)      // resolution
-                lineEdit->setValidator(new QIntValidator(50, INT_MAX));
-            else                         // scale
-                lineEdit->setValidator(new QDoubleValidator(0.1,1000.0,1));
-            lineEdit->setToolTip(povraySettings[i].tooltip);
-            lineEditList << lineEdit;
-            connect(lineEdit, SIGNAL( textEdited(const QString&)),
-                    this,     SLOT(  enableReset(const QString&)));
-            QAction *resetEditAct = lineEdit->addAction(QIcon(":/resources/resetaction.png"), QLineEdit::TrailingPosition);
-            resetEditAct->setText(tr("Reset"));
-            resetEditAct->setEnabled(false);
-            resetEditActList << resetEditAct;
-            connect(resetEditAct, SIGNAL(triggered()),
-                    this,         SLOT(  editReset()));
-            settingsSubform->addRow(label,lineEdit);
-        } else if (i < LBL_TARGET_AND_ROTATE) {
-            QString items = QString("High|Medium|Low");
-            qualityCombo = new QComboBox(dialog);
-            qualityCombo->setCurrentIndex(mQuality);
-            qualityCombo->addItems(items.split("|"));
-            qualityCombo->setToolTip(povraySettings[i].tooltip);
-            settingsSubform->addRow(label,qualityCombo);
-        } else {
-            QToolButton *toolButton = new QToolButton(dialog);
-            toolButton->setText(tr("..."));
-            if (i == LBL_TARGET_AND_ROTATE)
-                connect(toolButton,SIGNAL(clicked()),
-                              this,SLOT  (setLookAtTargetAndRotate()));
-            else if (i == LBL_LDV_EXPORT_SETTINGS)
-                connect(toolButton,SIGNAL(clicked()),
-                              this,SLOT  (setLdvExportSettings()));
-            else if (i == LBL_LDV_LDRAW_SETTINGS)
-                connect(toolButton,SIGNAL(clicked()),
-                              this,SLOT  (setLdvLDrawPreferences()));
-            toolButton->setToolTip(povraySettings[i].tooltip);
-            toolButtonList << toolButton;
-            settingsSubform->addRow(label,toolButton);
-        }
-    }
-
-    if (!settingsSubform->rowCount())
-        settingsSubform = nullptr;
-
-    QDialogButtonBox buttonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel,
-                               Qt::Horizontal, dialog);
-    form->addRow(&buttonBox);
-    QObject::connect(&buttonBox, SIGNAL(accepted()), dialog, SLOT(accept()));
-    QObject::connect(&buttonBox, SIGNAL(rejected()), dialog, SLOT(reject()));
-
-    QPushButton *resetButton = new QPushButton(tr("Reset"));
-    buttonBox.addButton(resetButton,QDialogButtonBox::ActionRole);
-    QObject::connect(resetButton,SIGNAL(clicked()), this,SLOT(resetSettings()));
-
-    if (dialog->exec() == QDialog::Accepted) {
-        quality = qualityCombo->currentIndex();
-        alpha   = checkBoxList[ALPHA_BOX]->isChecked();
-        width   = lineEditList.at(WIDTH_EDIT)->text().toInt();
-        height  = lineEditList.at(HEIGHT_EDIT)->text().toInt();
-        editedCsiKeyList[K_LATITUDE]   = lineEditList.at(LATITUDE_EDIT)->text();
-        editedCsiKeyList[K_LONGITUDE]  = lineEditList.at(LONGITUDE_EDIT)->text();
-        editedCsiKeyList[K_RESOLUTION] = lineEditList.at(RESOLUTION_EDIT)->text();
-        editedCsiKeyList[K_MODELSCALE] = lineEditList.at(SCALE_EDIT)->text();
-        csiKeyList = editedCsiKeyList;
-    }
-}
-
-void POVRayRenderDialogGui::enableReset(const QString &displayText)
-{
-    if (sender() == lineEditList[WIDTH_EDIT])
-        resetEditActList[WIDTH_EDIT]->setEnabled(displayText != QString::number(mWidth));
-    else
-    if (sender() == lineEditList[HEIGHT_EDIT])
-        resetEditActList[HEIGHT_EDIT]->setEnabled(displayText != QString::number(mHeight));
-    else
-    if (sender() == lineEditList[LATITUDE_EDIT])
-        resetEditActList[LATITUDE_EDIT]->setEnabled(displayText != mCsiKeyList.at(K_LATITUDE));
-    else
-    if (sender() == lineEditList[LONGITUDE_EDIT])
-        resetEditActList[LONGITUDE_EDIT]->setEnabled(displayText != mCsiKeyList.at(K_LONGITUDE));
-    else
-    if (sender() == lineEditList[RESOLUTION_EDIT])
-        resetEditActList[RESOLUTION_EDIT]->setEnabled(displayText !=mCsiKeyList.at(K_RESOLUTION));
-    else
-    if (sender() == lineEditList[SCALE_EDIT])
-        resetEditActList[SCALE_EDIT]->setEnabled(displayText != mCsiKeyList.at(K_MODELSCALE));
-}
-
-void POVRayRenderDialogGui::editReset()
-{
-    if (sender() == resetEditActList[WIDTH_EDIT]) {
-        resetEditActList[WIDTH_EDIT]->setEnabled(false);
-        if (lineEditList[WIDTH_EDIT])
-            lineEditList[WIDTH_EDIT]->setText(QString::number(mWidth));
-    }
-    else
-    if (sender() == resetEditActList[HEIGHT_EDIT]) {
-        resetEditActList[HEIGHT_EDIT]->setEnabled(false);
-        if (lineEditList[HEIGHT_EDIT])
-            lineEditList[HEIGHT_EDIT]->setText(QString::number(mHeight));
-    }
-    else
-    if (sender() == resetEditActList[LATITUDE_EDIT]) {
-        resetEditActList[LATITUDE_EDIT]->setEnabled(false);
-        if (lineEditList[LATITUDE_EDIT])
-            lineEditList[LATITUDE_EDIT]->setText(mCsiKeyList.at(K_LATITUDE));
-    }
-    else
-    if (sender() == resetEditActList[LONGITUDE_EDIT]) {
-        resetEditActList[LONGITUDE_EDIT]->setEnabled(false);
-        if (lineEditList[LONGITUDE_EDIT])
-            lineEditList[LONGITUDE_EDIT]->setText(mCsiKeyList.at(K_LONGITUDE));
-    }
-    else
-    if (sender() == resetEditActList[RESOLUTION_EDIT]) {
-        resetEditActList[RESOLUTION_EDIT]->setEnabled(false);
-        if (lineEditList[RESOLUTION_EDIT])
-            lineEditList[RESOLUTION_EDIT]->setText(mCsiKeyList.at(K_RESOLUTION));
-    }
-    else
-    if (sender() == resetEditActList[SCALE_EDIT]) {
-        resetEditActList[SCALE_EDIT]->setEnabled(false);
-        if (lineEditList[SCALE_EDIT])
-            lineEditList[SCALE_EDIT]->setText(mCsiKeyList.at(K_MODELSCALE));
-    }
-}
-
-int POVRayRenderDialogGui::numSettings() {
-    int size = 0;
-    if (!povraySettings[0].label.isEmpty())
-        size = sizeof(povraySettings)/sizeof(povraySettings[0]);
-    return size;
-}
-
-void POVRayRenderDialogGui::setLookAtTargetAndRotate()
-{
-    TargetRotateDialogGui dialog;
-    dialog.getTargetAndRotateValues(editedCsiKeyList);
-}
-
-void POVRayRenderDialogGui::setLdvLDrawPreferences()
-{
-    Render::showLdvLDrawPreferences(POVRayRender);
-}
-
-void POVRayRenderDialogGui::setLdvExportSettings()
-{
-    Render::showLdvExportSettings(POVRayRender);
-}
-
-void POVRayRenderDialogGui::resetSettings()
-{
-    const QVector<QString> resetValues = { QString::number(mWidth),
-                                           QString::number(mHeight),
-                                           mCsiKeyList.at(K_LATITUDE),
-                                           mCsiKeyList.at(K_LONGITUDE),
-                                           mCsiKeyList.at(K_RESOLUTION),
-                                           mCsiKeyList.at(K_MODELSCALE) };
-    for(int i = 0; i < numSettings(); ++i) {
-        if (i < LBL_WIDTH) {                        // alpha, aspect
-            for(int j = 0; j < checkBoxList.size(); ++j)
-                checkBoxList[j]->setChecked(true);
-            i += checkBoxList.size();
-        } else if (i < LBL_QUALITY) {               //width, height, latitude, longitude, resolution, scale
-            for(int j = 0; j < lineEditList.size(); ++j)
-                lineEditList[j]->setText(resetValues.at(j));
-            i += lineEditList.size();
-        } else if (i == LBL_TARGET_AND_ROTATE) {    // quality
-            qualityCombo->setCurrentIndex(mQuality);
-        } else if (i > LBL_TARGET_AND_ROTATE)
-            break;
-    }
-    editedCsiKeyList = mCsiKeyList;
-}
-
-void POVRayRenderDialogGui::textChanged(const QString &value)
-{
-    /* original height x new width / original width = new height */
-    int mNewValue = value.toInt();
-    if (checkBoxList.at(ASPECT_BOX)->isChecked()) {
-        if (sender() == lineEditList.at(WIDTH_EDIT)) {
-            disconnect(lineEditList.at(HEIGHT_EDIT),SIGNAL(textChanged(const QString&)),
-                       this,                        SLOT  (textChanged(const QString&)));
-            lineEditList.at(HEIGHT_EDIT)->setText(QString::number(qRound(double(mHeight * mNewValue / mWidth))));
-            connect(lineEditList.at(HEIGHT_EDIT),SIGNAL(textChanged(const QString&)),
-                  this,                          SLOT  (textChanged(const QString&)));
-        } else
-        if (sender() == lineEditList.at(HEIGHT_EDIT)) {
-            disconnect(lineEditList.at(WIDTH_EDIT),SIGNAL(textChanged(const QString&)),
-                       this,                       SLOT  (textChanged(const QString&)));
-            lineEditList.at(WIDTH_EDIT)->setText(QString::number(qRound(double(mNewValue * mWidth / mHeight))));
-            connect(lineEditList.at(WIDTH_EDIT),SIGNAL(textChanged(const QString&)),
-                    this,                       SLOT  (textChanged(const QString&)));
-        }
     }
 }

@@ -47,8 +47,6 @@ public:
 
 private slots:
   void on_lineEditPageRange_textChanged(const QString &arg1);
-  void on_pushButtonExportSettings_clicked();
-  void on_pushButtonExportPreferences_clicked();
   void on_spinPixelRatio_valueChanged(double arg1);
   void lineEditPageRangeFocusChanged(bool);
   void displayPageProcessingErrors(bool);
@@ -62,7 +60,6 @@ private:
   bool allPagesInRange;
   int rangeMin;
   int rangeMax;
-  int flag;
 };
 
 class FocusWatcher : public QObject

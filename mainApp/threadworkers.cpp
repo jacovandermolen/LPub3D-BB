@@ -167,29 +167,20 @@ void PartWorker::ldsearchDirPreferences() {
 
       // If fade step enabled but custom directories not defined in ldSearchDirs, add custom directories
       if ((doFadeStep() || doHighlightStep()) && !customDirsIncluded) {
-          // We must force the custom directories for LDView as they are needed by ldview ini files
-          if (Preferences::preferredRenderer == RENDERER_LDVIEW) {
-              Preferences::ldSearchDirs << _customPartDir;
-              emit gui->messageSig(LOG_INFO, tr("Add custom part directory: %1").arg(_customPartDir));
-              Preferences::ldSearchDirs << _customPrimDir;
-              emit gui->messageSig(LOG_INFO, tr("Add custom primitive directory %1").arg(_customPrimDir));
-              customDirsIncluded = true;
+          if (QDir(_customPartDir).entryInfoList(QDir::Files|QDir::NoSymLinks).count() > 0) {
+            Preferences::ldSearchDirs << _customPartDir;
+            customDirsIncluded = true;
+            emit gui->messageSig(LOG_INFO, tr("Add custom part directory: %1").arg(_customPartDir));
           } else {
-              if (QDir(_customPartDir).entryInfoList(QDir::Files|QDir::NoSymLinks).count() > 0) {
-                Preferences::ldSearchDirs << _customPartDir;
-                customDirsIncluded = true;
-                emit gui->messageSig(LOG_INFO, tr("Add custom part directory: %1").arg(_customPartDir));
-              } else {
-                emit gui->messageSig(LOG_INFO, tr("Custom part directory is empty and will be ignored: %1").arg(_customPartDir));
-              }
-              if (QDir(_customPrimDir).entryInfoList(QDir::Files|QDir::NoSymLinks).count() > 0) {
-                Preferences::ldSearchDirs << _customPrimDir;
-                customDirsIncluded = true;
-                emit gui->messageSig(LOG_INFO, tr("Add custom primitive directory: %1").arg(_customPrimDir));
-              } else {
-                emit gui->messageSig(LOG_INFO, tr("Custom primitive directory is empty and will be ignored: %1").arg(_customPrimDir));
-              }
+            emit gui->messageSig(LOG_INFO, tr("Custom part directory is empty and will be ignored: %1").arg(_customPartDir));
           }
+          if (QDir(_customPrimDir).entryInfoList(QDir::Files|QDir::NoSymLinks).count() > 0) {
+            Preferences::ldSearchDirs << _customPrimDir;
+            customDirsIncluded = true;
+            emit gui->messageSig(LOG_INFO, tr("Add custom primitive directory: %1").arg(_customPrimDir));
+          } else {
+            emit gui->messageSig(LOG_INFO, tr("Custom primitive directory is empty and will be ignored: %1").arg(_customPrimDir));
+            }
           // update the registry if custom directory included
           if (customDirsIncluded) {
               Settings.setValue(QString("%1/%2").arg(SETTINGS,_ldSearchDirsKey), Preferences::ldSearchDirs);
@@ -413,60 +404,6 @@ bool PartWorker::loadLDrawSearchDirs() {
   return true;
 }
 
-/* Add qualified search directories to LDSEARCHDIRS string
-   This is used to pass search directories to ldglite.
-   This function will only execute if the preferred renderer is LDGLite
-   and there are more than 0 search directories in Preferences::ldgliteSearchDirs.
-*/
-void PartWorker::populateLdgLiteSearchDirs() {
-    if (Preferences::preferredRenderer == RENDERER_LDGLITE && !Preferences::ldSearchDirs.isEmpty()) {
-
-        emit Application::instance()->splashMsgSig(tr("85% - LDGlite Search directories loading..."));
-//#ifdef QT_DEBUG_MODE
-//        logDebug() << "SEARCH DIRECTORIES TO PROCESS" << Preferences::ldSearchDirs ;
-//#endif
-        emit gui->messageSig(LOG_INFO, tr("LDGlite Search Directories..."));
-
-        // Define excluded directories
-        QStringList ldgliteExcludedDirs = _excludedSearchDirs;
-        if (Preferences::usingDefaultLibrary) {
-            ldgliteExcludedDirs << QDir::toNativeSeparators(QString("%1/%2").arg(Preferences::ldrawLibPath, "models"))
-                                << QDir::toNativeSeparators(QString("%1/%2").arg(Preferences::ldrawLibPath, "unofficial"))
-                                << QDir::toNativeSeparators(QString("%1/%2").arg(Preferences::ldrawLibPath, "unofficial/lsynth"));
-        }
-        // Clear directories
-        Preferences::ldgliteSearchDirs.clear();
-        int count = 0;                    // set delimiter from 2nd entry
-        // Recurse ldraw search directories
-        for (QString &ldgliteSearchDir : Preferences::ldSearchDirs) {
-            // Exclude invalid directories
-            bool excludeSearchDir = false;
-            // Skip over customDirs if fade or highlight step
-            if (!(doFadeStep() || doHighlightStep()) &&
-                !(ldgliteSearchDir.toLower() == QString(_customPartDir).toLower() ||
-                  ldgliteSearchDir.toLower() == QString(_customPrimDir).toLower())) {
-                for (QString &excludedDir : ldgliteExcludedDirs) {
-                    if ((excludeSearchDir =
-                         ldgliteSearchDir.toLower() == excludedDir.toLower())) {
-                        break;
-                    }
-                }
-            }
-            if (!excludeSearchDir) {
-                // check if empty
-                if (QDir(ldgliteSearchDir).entryInfoList(QDir::Files|QDir::NoSymLinks).count() > 0) {
-                    count++;
-                    count > 1 ? Preferences::ldgliteSearchDirs.append(QString("|%1").arg(ldgliteSearchDir)):
-                                Preferences::ldgliteSearchDirs.append(ldgliteSearchDir);
-                    emit gui->messageSig(LOG_INFO, tr("Add ldglite search directory: %1").arg(ldgliteSearchDir));
-                }else {
-                    emit gui->messageSig(LOG_NOTICE, tr("Ldglite search directory is empty and will be ignored: %1").arg(ldgliteSearchDir));
-                }
-            }
-        }
-    }
-}
-
 /*
  * Add customPartDir and customPrim dir to ldSearchDirs
  * when fade or highlight step is enabled
@@ -515,20 +452,6 @@ void PartWorker::updateLDSearchDirs(bool archive /*false*/, bool custom /*false*
     QSettings Settings;
     Settings.setValue(QString("%1/%2").arg(SETTINGS,_ldSearchDirsKey), Preferences::ldSearchDirs);
 
-    // Update LDView extra search directories
-    QString const couldNotUpdate = tr("Could not update %1. Missing [ExtraSearchDirs] section.");
-    Preferences::setMessageLogging(DEFAULT_LOG_LEVEL);
-    if (Preferences::ldviewInstalled && !Preferences::setLDViewExtraSearchDirs(Preferences::ldviewIni))
-       emit gui->messageSig(LOG_ERROR, couldNotUpdate.arg(Preferences::ldviewIni));
-    if (Preferences::ldviewInstalled && Preferences::povRayInstalled && !Preferences::setLDViewExtraSearchDirs(Preferences::ldviewPOVIni))
-       emit gui->messageSig(LOG_ERROR, couldNotUpdate.arg(Preferences::ldviewPOVIni));
-    if (Preferences::povRayInstalled && !Preferences::setLDViewExtraSearchDirs(Preferences::nativeExportIni))
-       emit gui->messageSig(LOG_ERROR, couldNotUpdate.arg(Preferences::nativeExportIni));
-    Preferences::setMessageLogging();
-
-    // Update LDGLite extra search directories
-    if (Preferences::ldgliteInstalled && Preferences::preferredRenderer == RENDERER_LDGLITE)
-       populateLdgLiteSearchDirs();
 
     // Archive search directory parts
     if (archive) {
@@ -750,7 +673,6 @@ void PartWorker::processCustomColourParts(PartType partType, bool overwrite, boo
 
       if (_customParts > 0 && customPartsDirs.size() > 0) {
           // transfer to ldSearchDirs
-          bool updateLDGLiteSearchDirs = false;
           for (QString &customPartDir : customPartsDirs) {
               bool customDirsIncluded = false;
               QString const customDir = QDir::toNativeSeparators(customPartDir.toLower());
@@ -761,7 +683,7 @@ void PartWorker::processCustomColourParts(PartType partType, bool overwrite, boo
                       break;
                   customDirsIncluded = (searchDir == customDir);
               }
-              // If not included add custom directories and update registry and LDView and LDGLite extra search directories
+              // If not included add custom directories and update registry
               if (!customDirsIncluded) {
                   Preferences::ldSearchDirs << QDir::toNativeSeparators(customPartDir);
 #ifdef QT_DEBUG_MODE
@@ -770,20 +692,8 @@ void PartWorker::processCustomColourParts(PartType partType, bool overwrite, boo
                   QSettings Settings;
                   Settings.setValue(QString("%1/%2").arg(SETTINGS,_ldSearchDirsKey), Preferences::ldSearchDirs);
 
-                  QString const couldNotUpdate = tr("Could not update %1. Missing [ExtraSearchDirs] section.");
-                  Preferences::setMessageLogging(DEFAULT_LOG_LEVEL);
-                  if (Preferences::ldviewInstalled && !Preferences::setLDViewExtraSearchDirs(Preferences::ldviewIni))
-                      emit gui->messageSig(LOG_ERROR, couldNotUpdate.arg(Preferences::ldviewIni));
-                  if (Preferences::ldviewInstalled && Preferences::povRayInstalled && !Preferences::setLDViewExtraSearchDirs(Preferences::ldviewPOVIni))
-                      emit gui->messageSig(LOG_ERROR, couldNotUpdate.arg(Preferences::ldviewPOVIni));
-                  if (Preferences::povRayInstalled && !Preferences::setLDViewExtraSearchDirs(Preferences::nativeExportIni))
-                      emit gui->messageSig(LOG_ERROR, couldNotUpdate.arg(Preferences::nativeExportIni));
-                  Preferences::setMessageLogging();
-                  updateLDGLiteSearchDirs = Preferences::ldgliteInstalled && Preferences::preferredRenderer == RENDERER_LDGLITE;
               }
           }
-          if (updateLDGLiteSearchDirs)
-              populateLdgLiteSearchDirs();
       }
   }
 

@@ -34,9 +34,7 @@
 #include "application.h"
 #include "updatecheck.h"
 #include "commonmenus.h"
-#include "blenderpreferences.h"
 
-#include <LDVQt/LDVWidget.h>
 
 #include "color.h"
 #include "meta.h"
@@ -117,10 +115,7 @@ PreferencesDialog::PreferencesDialog(QWidget* _parent) :
 
   ui.tabGeneral->setWhatsThis(lpubWT(                WT_LPUB3D_PREFERENCES_GENERAL, tr("General")));
   ui.tabRenderers->setWhatsThis(lpubWT(              WT_LPUB3D_PREFERENCES_RENDERERS, tr("Renderers")));
-  ui.LDGLiteTab->setWhatsThis(lpubWT(                WT_LPUB3D_PREFERENCES_LDGLITE, tr("LDGLite")));
-  ui.LDViewTab->setWhatsThis(lpubWT(                 WT_LPUB3D_PREFERENCES_LDVIEW, tr("LDView")));
   ui.NativeTab->setWhatsThis(lpubWT(                 WT_LPUB3D_PREFERENCES_NATIVE, tr("Native")));
-  ui.POVRayTab->setWhatsThis(lpubWT(                 WT_LPUB3D_PREFERENCES_POVRAY, tr("POV-Ray")));
   ui.tabPublishing->setWhatsThis(lpubWT(             WT_LPUB3D_PREFERENCES_PUBLISHING, tr("Publishing")));
   ui.tabLogging->setWhatsThis(lpubWT(                WT_LPUB3D_PREFERENCES_THEME_AND_LOGGING, tr("Theme / Logging")));
   ui.tabShortcuts->setWhatsThis(lpubWT(              WT_LPUB3D_PREFERENCES_KEYBOARD_SHORTCUTS, tr("Keyboard Shortcuts")));
@@ -140,14 +135,7 @@ PreferencesDialog::PreferencesDialog(QWidget* _parent) :
   ui.highlightStepGrpBox->setWhatsThis(lpubWT(       WT_CONTROL_LPUB3D_PREFERENCES_HIGHLIGHT_STEP, ui.highlightStepGrpBox->title()));
   ui.KeyboardShortcutGroup->setWhatsThis(lpubWT(     WT_CONTROL_LPUB3D_PREFERENCES_KEYBOARD_SHORTCUT, ui.KeyboardShortcutGroup->title()));
   ui.KeyboardShortcutTableGroup->setWhatsThis(lpubWT(WT_CONTROL_LPUB3D_PREFERENCES_KEYBOARD_SHORTCUT_TABLE, ui.KeyboardShortcutTableGroup->title()));
-  ui.ldgliteGrpBox->setWhatsThis(lpubWT(             WT_CONTROL_LPUB3D_PREFERENCES_LDGLITE, ui.ldgliteGrpBox->title()));
-  ui.ldgliteInstallGrpBox->setWhatsThis(lpubWT(      WT_CONTROL_LPUB3D_PREFERENCES_LDGLITE_INSTALL, ui.ldgliteInstallGrpBox->title()));
   ui.ldrawLibPathGrpBox->setWhatsThis(lpubWT(        WT_CONTROL_LPUB3D_PREFERENCES_LDRAW_LIB_PATH, ui.ldrawLibPathGrpBox->title()));
-  ui.ldviewGrpBox->setWhatsThis(lpubWT(              WT_CONTROL_LPUB3D_PREFERENCES_LDVIEW, ui.ldviewGrpBox->title()));
-  ui.ldviewInstallGrpBox->setWhatsThis(lpubWT(       WT_CONTROL_LPUB3D_PREFERENCES_LDVIEW_INSTALL, ui.ldviewInstallGrpBox->title()));
-  ui.ldvPOVSettingsGrpBox->setWhatsThis(lpubWT(      WT_CONTROL_LPUB3D_PREFERENCES_POVRAY_LDVIEW_POV_GENERATION, ui.ldvPOVSettingsGrpBox->title()));
-  ui.ldvSettingsGrpBox->setWhatsThis(lpubWT(         WT_CONTROL_LPUB3D_PREFERENCES_LDVIEW_SETTINGS, ui.ldvSettingsGrpBox->title()));
-  ui.lgeoGrpBox->setWhatsThis(lpubWT(                WT_CONTROL_LPUB3D_PREFERENCES_POVRAY_LGEO, ui.lgeoGrpBox->title()));
   ui.loggingGrpBox->setWhatsThis(lpubWT(             WT_CONTROL_LPUB3D_PREFERENCES_LOGGING, ui.loggingGrpBox->title()));
   ui.includesGrpBox->setWhatsThis(lpubWT(            WT_CONTROL_LPUB3D_PREFERENCES_LOG_LINE_ATTRIBUTES, ui.includesGrpBox->title()));
   ui.logLevelGrpBox->setWhatsThis(lpubWT(            WT_CONTROL_LPUB3D_PREFERENCES_LOG_LEVEL, ui.logLevelGrpBox->title()));
@@ -159,9 +147,6 @@ PreferencesDialog::PreferencesDialog(QWidget* _parent) :
   ui.messagesGrpBox->setWhatsThis(lpubWT(            WT_CONTROL_LPUB3D_PREFERENCES_MESSAGES, ui.messagesGrpBox->title()));
   ui.pageProcessingContinuousGrpBox->setWhatsThis(lpubWT(WT_CONTROL_LPUB3D_PREFERENCES_PAGE_PROCESSING_CONTINUOUS, ui.pageProcessingContinuousGrpBox->title()));
   ui.pliControlGrpBox->setWhatsThis(lpubWT(          WT_CONTROL_LPUB3D_PREFERENCES_PLI_CONTROL, ui.pliControlGrpBox->title()));
-  ui.povNativeGenGrpBox->setWhatsThis(lpubWT(        WT_CONTROL_LPUB3D_PREFERENCES_POVRAY_NATIVE_POV_GENERATION, ui.povNativeGenGrpBox->title()));
-  ui.povrayGrpBox->setWhatsThis(lpubWT(              WT_CONTROL_LPUB3D_PREFERENCES_POVRAY, ui.povrayGrpBox->title()));
-  ui.povrayInstallGrpBox->setWhatsThis(lpubWT(       WT_CONTROL_LPUB3D_PREFERENCES_POVRAY_INSTALL, ui.povrayInstallGrpBox->title()));
   ui.preferredRendererGrpBox->setWhatsThis(lpubWT(   WT_CONTROL_LPUB3D_PREFERENCES_RENDERERS_AND_PROJECTION, tr("Preferred Renderer")));
   ui.publishDescriptionGrpBox->setWhatsThis(lpubWT(  WT_CONTROL_LPUB3D_PREFERENCES_PUBLISH_DESCRIPTION, ui.publishDescriptionGrpBox->title()));
   ui.publishLogoGrpBox->setWhatsThis(lpubWT(         WT_CONTROL_LPUB3D_PREFERENCES_PUBLISH_LOGO, ui.publishLogoGrpBox->title()));
@@ -174,12 +159,6 @@ PreferencesDialog::PreferencesDialog(QWidget* _parent) :
   ui.viewpointAndProjectionGrpBox->setWhatsThis(lpubWT(WT_CONTROL_LPUB3D_PREFERENCES_VIEWPOINT_AND_PROJECTION, ui.viewpointAndProjectionGrpBox->title())); //LcLib
 
   // hide 3rd party application browse buttons
-  ui.browseLDGLite->hide();
-  ui.browseLDView->hide();
-  ui.browsePOVRAY->hide();
-
-  // setup Blender addon renderer
-  setBlenderAddonPreferences();
 
   /* Themes */
   ui.themeCombo->addItem(THEME_DEFAULT);
@@ -250,12 +229,6 @@ PreferencesDialog::PreferencesDialog(QWidget* _parent) :
   ui.publishLogoGrpBox->setChecked(!ui.publishLogoPath->text().isEmpty());
 
   // set 3rd party application dialogues to read-only
-  ui.ldglitePath->setReadOnly(true);
-  ui.ldglitePath->setPalette(readOnlyPalette);
-  ui.ldviewPath->setReadOnly(true);
-  ui.ldviewPath->setPalette(readOnlyPalette);
-  ui.povrayPath->setReadOnly(true);
-  ui.povrayPath->setPalette(readOnlyPalette);
 
   // set log path to read only
   ui.logPathEdit->setReadOnly(true);
@@ -276,16 +249,6 @@ PreferencesDialog::PreferencesDialog(QWidget* _parent) :
   ui.changeLog_txbr->setOpenExternalLinks(true);
 
   updateChangelog();
-
-  if (ui.povGenNativeRadio->isChecked()) {
-      ui.ldvPOVSettingsGrpBox->setTitle(tr("Native POV File Generation Settings"));
-      ui.ldvPoVFileGenOptBtn->setToolTip(tr("Open LDView POV generation dialogue"));
-      ui.ldvPoVFileGenPrefBtn->setToolTip(tr("Open LDView preferences dialogue"));
-  } else {
-      ui.ldvPoVFileGenOptBtn->setToolTip(tr("Open LDView POV generation dialogue"));
-      ui.ldvPoVFileGenPrefBtn->setToolTip(tr("Open LDView preferences dialogue"));
-      ui.ldvPOVSettingsGrpBox->setTitle(tr("LDView POV File Generation Settings"));
-  }
 
   ui.preferencesTabWidget->setCurrentIndex(0);
 
@@ -350,10 +313,6 @@ PreferencesDialog::PreferencesDialog(QWidget* _parent) :
           this,                               SLOT(cameraPropertyReset()));
   // lcLib
 
-  connect(ui.ldvPoVFileGenOptBtn,           SIGNAL(                    clicked()),
-          this,                               SLOT(ldvPoVFileGenOptBtn_clicked()));
-  connect(ui.ldvPoVFileGenPrefBtn,          SIGNAL(                     clicked()),
-          this,                               SLOT(ldvPoVFileGenPrefBtn_clicked()));
   connect(ui.sceneBackgroundColorButton,    SIGNAL(                clicked()),
           this,                               SLOT(sceneColorButtonClicked()));
   connect(ui.sceneGridColorButton,          SIGNAL(                clicked()),
@@ -394,7 +353,6 @@ void PreferencesDialog::setPreferences()
 
   QString fadeStepsColorTitle  = tr("Use %1 Global Fade Color").arg(Preferences::validLDrawPartsLibrary);
   QString ldrawSearchDirsTitle = tr("LDraw Content Search Directories for %1").arg(Preferences::validLDrawPartsLibrary);
-  bool useLDViewSCall          = (Preferences::enableLDViewSingleCall && Preferences::preferredRenderer == RENDERER_LDVIEW);
 
   showSaveOnRedrawFlag         = Preferences::showSaveOnRedraw;
   showSaveOnUpdateFlag         = Preferences::showSaveOnUpdate;
@@ -405,30 +363,11 @@ void PreferencesDialog::setPreferences()
 #endif
 
   // preferred renderer
-  ui.ldviewPath->setText(                        Preferences::ldviewExe);
-  ui.ldviewGrpBox->setVisible(                   Preferences::ldviewInstalled);
-  ui.ldviewInstallGrpBox->setVisible(           !Preferences::ldviewInstalled);
 
-  ui.ldviewSingleCall_Chk->setChecked(           useLDViewSCall);
-  ui.ldviewSnaphsotsList_Chk->setChecked(        Preferences::enableLDViewSnaphsotList && useLDViewSCall);
-  ui.ldviewSnaphsotsList_Chk->setEnabled(        useLDViewSCall);
 
-  ui.ldglitePath->setText(                       Preferences::ldgliteExe);
-  ui.ldgliteGrpBox->setVisible(                  Preferences::ldgliteInstalled);
-  ui.ldgliteInstallGrpBox->setVisible(          !Preferences::ldgliteInstalled);
 
-  ui.povrayPath->setText(                        Preferences::povrayExe);
-  ui.povrayGrpBox->setVisible(                   Preferences::povRayInstalled);
-  ui.povrayInstallGrpBox->setVisible(           !Preferences::povRayInstalled);
 
-  ui.povrayDisplay_Chk->setChecked(              Preferences::povrayDisplay);
-  ui.povrayAutoCropBox->setChecked(              Preferences::povrayAutoCrop);
-  ui.povrayRenderQualityCombo->setCurrentIndex(  Preferences::povrayRenderQuality);
 
-  ui.lgeoGrpBox->setEnabled(                     Preferences::usingDefaultLibrary);
-  ui.lgeoPath->setText(                          Preferences::lgeoPath);
-  ui.lgeoGrpBox->setChecked(                     Preferences::lgeoPath != "");
-  ui.lgeoStlLibLbl->setText(                     Preferences::lgeoStlLib ? DURAT_LGEO_STL_LIB_INFO : "");
 
   setRenderers();
 
@@ -585,15 +524,7 @@ void PreferencesDialog::setPreferences()
   ui.applyCALocallyRadio->setChecked(applyCALocally);
   ui.applyCARendererRadio->setChecked(! applyCALocally);
 
-  bool renderPOVRay = Preferences::preferredRenderer == RENDERER_POVRAY;
-  ui.povNativeGenGrpBox->setEnabled(renderPOVRay);
-  ui.ldvPOVSettingsGrpBox->setEnabled(renderPOVRay);
-  ui.ldvPoVFileGenOptBtn->setEnabled(renderPOVRay);
-  ui.ldvPoVFileGenPrefBtn->setEnabled(renderPOVRay);
-  ui.povGenNativeRadio->setChecked(Preferences::useNativePovGenerator);
-  ui.povGenLDViewRadio->setChecked(!Preferences::useNativePovGenerator);
 
-  ui.ldvPreferencesBtn->setEnabled(Preferences::preferredRenderer == RENDERER_LDVIEW);
 
   ui.themeCombo->setCurrentText(Preferences::displayTheme);
 
@@ -706,53 +637,8 @@ void PreferencesDialog::lineWidthMaxGranularity()
 
 void PreferencesDialog::setRenderers()
 {
-    bool ldgliteExists = false;
-    bool povRayExists = false;
-    bool ldviewExists = false;
-
-    int povRayIndex = -1;
-    int ldgliteIndex = -1;
-    int ldviewIndex = -1;
-    nativeRendererIndex = -1;
-
-    QFileInfo fileInfo;
-
     ui.preferredRenderer->setMaxCount(0);
-    ui.preferredRenderer->setMaxCount(4);
-
-    if (Preferences::povRayInstalled) {
-      fileInfo.setFile(Preferences::povrayExe);
-      povRayIndex = ui.preferredRenderer->count();
-      povRayExists = fileInfo.exists();
-      povRayExists &= fileInfo.exists();
-      if (povRayExists) {
-          ui.preferredRenderer->addItem(rendererNames[RENDERER_POVRAY]);
-        }
-    } else {
-      connect(ui.povrayInstall, SIGNAL(clicked()), this, SLOT(installRenderer()));
-    }
-
-    if (Preferences::ldgliteInstalled) {
-      fileInfo.setFile(Preferences::ldgliteExe);
-      ldgliteIndex = ui.preferredRenderer->count();
-      ldgliteExists = fileInfo.exists();
-      if (ldgliteExists) {
-        ui.preferredRenderer->addItem(rendererNames[RENDERER_LDGLITE]);
-      }
-    } else {
-      connect(ui.ldgliteInstall, SIGNAL(clicked()), this, SLOT(installRenderer()));
-    }
-
-    if (Preferences::ldviewInstalled) {
-      fileInfo.setFile(Preferences::ldviewExe);
-      ldviewIndex = ui.preferredRenderer->count();
-      ldviewExists = fileInfo.exists();
-      if (ldviewExists) {
-        ui.preferredRenderer->addItem(rendererNames[RENDERER_LDVIEW]);
-      }
-    } else {
-      connect(ui.ldviewInstall, SIGNAL(clicked()), this, SLOT(installRenderer()));
-    }
+    ui.preferredRenderer->setMaxCount(1);
 
     nativeRendererIndex = ui.preferredRenderer->count();
     ui.preferredRenderer->addItem(rendererNames[RENDERER_NATIVE]);
@@ -765,148 +651,14 @@ void PreferencesDialog::setRenderers()
     ui.highlightStepLineWidthSpin->setEnabled(false);
     ui.highlightStepLineWidthSpin->setValue(Preferences::highlightStepLineWidth);
 
-    if (Preferences::preferredRenderer == RENDERER_LDVIEW && ldviewExists) {
-      ui.preferredRenderer->setCurrentIndex(ldviewIndex);
-      ui.preferredRenderer->setEnabled(true);
-      ui.renderersTabWidget->setCurrentWidget(ui.LDViewTab);
-    } else if (Preferences::preferredRenderer == RENDERER_LDGLITE && ldgliteExists) {
-      ui.preferredRenderer->setCurrentIndex(ldgliteIndex);
-      ui.preferredRenderer->setEnabled(true);
-      ui.renderersTabWidget->setCurrentWidget(ui.LDGLiteTab);
-      //ui.highlightStepLineWidthSpin->setVisible(true);
-      //ui.highlightStepLabel->setVisible(true);
-      //ui.highlightStepSpacer->setVisible(true);
-      //ui.highlightStepLineWidthSpin->setEnabled(Preferences::enableHighlightStep);
-      //ui.highlightStepLineWidthSpin->setValue(Preferences::highlightStepLineWidth);
-    }  else if (Preferences::preferredRenderer == RENDERER_POVRAY && povRayExists) {
-      ui.preferredRenderer->setCurrentIndex(povRayIndex);
-      ui.preferredRenderer->setEnabled(true);
-      ui.renderersTabWidget->setCurrentWidget(ui.POVRayTab);
-    } else {
-        ui.renderersTabWidget->setCurrentWidget(ui.NativeTab);
-        if (Preferences::preferredRenderer == RENDERER_NATIVE) {
-          ui.preferredRenderer->setCurrentIndex(nativeRendererIndex);
-          ui.preferredRenderer->setEnabled(true);
-        } else {
-          ui.preferredRenderer->setEnabled(false);
-        }
-    }
+    ui.renderersTabWidget->setCurrentWidget(ui.NativeTab);
+    ui.preferredRenderer->setCurrentIndex(nativeRendererIndex);
+    ui.preferredRenderer->setEnabled(true);
 
     connect(ui.preferredRenderer, SIGNAL(                     currentTextChanged(const QString&)),
             this,                   SLOT(on_preferredRenderer_currentTextChanged(const QString&)));
 
-    //if (Preferences::preferredRenderer != RENDERER_LDGLITE) {
-    //    ui.highlightStepLineWidthSpin->setVisible(false);
-    //    ui.highlightStepLabel->setVisible(false);
-    //    //ui.highlightStepSpacer->setVisible(false);
-    //}
-
     previousRendererIndex = ui.preferredRenderer->currentIndex();
-}
-
-void PreferencesDialog::installRenderer()
-{
-    ui.renderMessageLbl->setText("");
-
-    int which = -1;
-    if (sender() == ui.ldgliteInstall)
-        which = RENDERER_LDGLITE;
-    else if (sender() == ui.ldviewInstall)
-        which = RENDERER_LDVIEW;
-    else if (sender() == ui.povrayInstall)
-        which = RENDERER_POVRAY;
-
-    if (gui->installRenderer(which)) {
-        setRenderers();
-        switch (which)
-        {
-        case RENDERER_LDVIEW:
-            ui.ldviewPath->setText(              Preferences::ldviewExe);
-            ui.ldviewGrpBox->setVisible(         Preferences::ldviewInstalled);
-            ui.ldviewInstallGrpBox->setVisible( !Preferences::ldviewInstalled);
-            break;
-        case RENDERER_LDGLITE:
-            ui.ldglitePath->setText(             Preferences::ldgliteExe);
-            ui.ldgliteGrpBox->setVisible(        Preferences::ldgliteInstalled);
-            ui.ldgliteInstallGrpBox->setVisible(!Preferences::ldgliteInstalled);
-            break;
-        case RENDERER_POVRAY:
-            ui.povrayPath->setText(              Preferences::povrayExe);
-            ui.povrayGrpBox->setVisible(         Preferences::povRayInstalled);
-            ui.povrayInstallGrpBox->setVisible( !Preferences::povRayInstalled);
-            break;
-        default:
-            break;
-        }
-        ui.renderMessageLbl->setText(tr("%1 renderer installed successfully.").arg(rendererNames[which]));
-    }
-}
-
-void PreferencesDialog::setBlenderAddonPreferences()
-{
-    ui.blenderGrpBox->setTitle(tr("Blender LDraw Addon Settings"));
-    blenderAddonPreferences =
-        new BlenderPreferences(
-            RENDER_DEFAULT_WIDTH,
-            RENDER_DEFAULT_HEIGHT,
-            1.0,
-            false,
-            ui.blenderGrpBox);
-
-    QDialogButtonBox *buttonBox;
-    buttonBox = new QDialogButtonBox(this);
-    blenderAddonApplyButton = new QPushButton(tr("Apply"), buttonBox);
-    blenderAddonApplyButton->setToolTip(tr("Apply addon paths and settings preferences"));
-    blenderAddonApplyButton->setEnabled(false);
-    buttonBox->addButton(blenderAddonApplyButton,QDialogButtonBox::ActionRole);
-    connect(blenderAddonApplyButton,SIGNAL(clicked()),this,SLOT(applyBlenderAddonPreferences()));
-
-    blenderAddonPathsButton = new QPushButton(tr("Hide Paths"), buttonBox);
-    blenderAddonPathsButton->setToolTip(tr("Hide addon path preferences dialog"));
-    buttonBox->addButton(blenderAddonPathsButton,QDialogButtonBox::ActionRole);
-    connect(blenderAddonPathsButton,SIGNAL(clicked()),this,SLOT(showBlenderAddonPaths()));
-
-    blenderAddonResetButton = new QPushButton(tr("Reset"), buttonBox);
-    blenderAddonResetButton->setToolTip(tr("Reset addon paths and settings preferences"));
-    blenderAddonResetButton->setEnabled(false);
-    buttonBox->addButton(blenderAddonResetButton,QDialogButtonBox::ActionRole);
-    connect(blenderAddonResetButton,SIGNAL(clicked()),this,SLOT(resetBlenderAddonPreferences()));
-
-    if (!QFileInfo(Preferences::blenderLDrawConfigFile).isReadable() &&
-        !Preferences::blenderImportModule.isEmpty())
-        blenderAddonApplyButton->setEnabled(true);
-
-    connect(blenderAddonPreferences,SIGNAL(settingChangedSig(bool)),this,SLOT(enableBlenderAddonButton(bool)));
-
-    ui.blenderGrpBox->layout()->addWidget(buttonBox);
-}
-
-void PreferencesDialog::showBlenderAddonPaths()
-{
-    QString const display = blenderAddonPathsButton->text().startsWith("Hide") ? tr("Show") : tr("Hide");
-    blenderAddonPathsButton->setText(tr("%1 Paths").arg(display));
-    blenderAddonPathsButton->setToolTip(tr("%1 addon path preferences dialog").arg(display));
-    blenderAddonPreferences->showPathsGroup();
-}
-
-void PreferencesDialog::enableBlenderAddonButton(bool change)
-{
-    blenderAddonApplyButton->setEnabled(change);
-    blenderAddonResetButton->setEnabled(change);
-    blenderAddonPathsButton->setText(tr("Hide Paths"));
-    blenderAddonPathsButton->setToolTip(tr("Hide addon path preferences dialog"));
-}
-
-void PreferencesDialog::applyBlenderAddonPreferences()
-{
-    blenderAddonPreferences->apply(QDialog::Accepted);
-    blenderAddonApplyButton->setEnabled(false);
-}
-
-void PreferencesDialog::resetBlenderAddonPreferences()
-{
-    blenderAddonPreferences->resetSettings();
-    blenderAddonApplyButton->setEnabled(false);
 }
 
 void PreferencesDialog::sceneColorButtonClicked()
@@ -1002,7 +754,6 @@ void PreferencesDialog::on_ldrawLibPathEdit_editingFinished()
             box.exec();
         } else {
             if (Preferences::validLDrawLibrary != Preferences::validLDrawLibraryChange) {
-                ui.lgeoGrpBox->setEnabled(Preferences::validLDrawLibraryChange == LEGO_LIBRARY);
                 QString ldrawTitle = tr("LDraw Library Path For %1® Parts")
                                         .arg(Preferences::validLDrawLibraryChange);
                 ui.ldrawLibPathGrpBox->setTitle(ldrawTitle);
@@ -1020,7 +771,6 @@ void PreferencesDialog::on_browseLDraw_clicked()
     Preferences::ldrawPreferences(true);
     ui.ldrawLibPathEdit->setText(Preferences::ldrawLibPath);
     if (Preferences::validLDrawLibrary != Preferences::validLDrawLibraryChange) {
-        ui.lgeoGrpBox->setEnabled(Preferences::validLDrawLibraryChange == LEGO_LIBRARY);
         QString ldrawTitle = tr("LDraw Library Path For %1® Parts")
                                 .arg(Preferences::validLDrawLibraryChange);
         ui.ldrawLibPathGrpBox->setTitle(ldrawTitle);
@@ -1048,19 +798,6 @@ void PreferencesDialog::on_browseAltLDConfig_clicked()
         ui.altLDConfigPath->setText(result);
         ui.altLDConfigGrpBox->setChecked(true);
     }
-}
-
-void PreferencesDialog::on_browseLGEO_clicked()
-{
-
-    QString result = QFileDialog::getExistingDirectory(this, tr("Locate LGEO Directory"),
-                                                       ui.lgeoPath->text().isEmpty() ? Preferences::ldrawLibPath : ui.lgeoPath->text(),
-                                                       QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
-
-    if (!result.isEmpty()) {
-            ui.lgeoPath->setText(QDir::toNativeSeparators(result));
-            ui.lgeoGrpBox->setChecked(true);
-        }
 }
 
 void PreferencesDialog::on_browsePli_clicked()
@@ -1104,11 +841,6 @@ void PreferencesDialog::on_browsePublishLogo_clicked()
     }
 }
 
-void PreferencesDialog::on_ldviewSingleCall_Chk_clicked(bool checked)
-{
-    ui.ldviewSnaphsotsList_Chk->setEnabled(checked);
-}
-
 void PreferencesDialog::on_includeAllLogAttribBox_clicked(bool checked)
 {
   ui.includeLogLevelBox->setChecked(checked);
@@ -1141,48 +873,6 @@ void PreferencesDialog::on_logLevelGrpBox_clicked(bool checked)
 {
   ui.loggingMessageLbl->hide();
   ui.logLevelsGrpBox->setChecked(!checked);
-}
-
-void PreferencesDialog::on_ldviewGrpBox_clicked(bool checked)
-{
-  if (! checked) {
-      QMessageBox box;
-      box.setIcon (QMessageBox::Information);
-      box.setStandardButtons (QMessageBox::Ok);
-      box.setWindowTitle(tr ("LDView Settings?"));
-      box.setText (tr ("The 'is installed' LDView setting is automatically set at application startup.\n"
-                       "Changes will be reset at next application start? "));
-      emit gui->messageSig(LOG_STATUS,box.text());
-      box.exec();
-    }
-}
-
-void PreferencesDialog::on_ldgliteGrpBox_clicked(bool checked)
-{
-    if (! checked) {
-        QMessageBox box;
-        box.setIcon (QMessageBox::Information);
-        box.setStandardButtons (QMessageBox::Ok);
-        box.setWindowTitle(tr ("LDGLite Settings?"));
-        box.setText (tr ("The 'is installed' LDGLite setting is automatically set at application startup.\n"
-                         "Changes will be reset at next application start? "));
-        emit gui->messageSig(LOG_STATUS,box.text());
-        box.exec();
-    }
-}
-
-void PreferencesDialog::on_povrayGrpBox_clicked(bool checked)
-{
-  if (! checked) {
-      QMessageBox box;
-      box.setIcon (QMessageBox::Information);
-      box.setStandardButtons (QMessageBox::Ok);
-      box.setWindowTitle(tr ("Raytracer (POV-Ray) Settings?"));
-      box.setText (tr ("The 'is installed' Raytracer (POV-Ray) setting is automatically set at application startup.\n"
-                       "Changes will be reset at next application start? "));
-      emit gui->messageSig(LOG_STATUS,box.text());
-      box.exec();
-  }
 }
 
 void PreferencesDialog::on_altLDConfigGrpBox_clicked(bool checked)
@@ -1285,170 +975,32 @@ void PreferencesDialog::on_highlightStepGrpBox_clicked(bool checked)
 
 void PreferencesDialog::on_preferredRenderer_currentTextChanged(const QString &currentText)
 {
-  bool ldviewEnabled  = (currentText == rendererNames[RENDERER_LDVIEW]);
-  bool povrayEnabled  = (currentText == rendererNames[RENDERER_POVRAY]);
-  bool ldgliteEnabled = (currentText == rendererNames[RENDERER_LDGLITE]);
-  bool nativeEnabled  = (currentText == rendererNames[RENDERER_NATIVE]);
-  ui.povNativeGenGrpBox->setEnabled(povrayEnabled);
-  ui.ldvPOVSettingsGrpBox->setEnabled(povrayEnabled);
-  ui.ldvPreferencesBtn->setEnabled(ldviewEnabled);
-  ui.ldvPoVFileGenOptBtn->setEnabled(povrayEnabled);
-  ui.ldvPoVFileGenPrefBtn->setEnabled(povrayEnabled);
-  if (ui.povGenNativeRadio->isChecked())
-    ui.ldvPOVSettingsGrpBox->setTitle(tr("Native POV File Generation Settings"));
-  else
-  if (ui.povGenLDViewRadio->isChecked())
-    ui.ldvPOVSettingsGrpBox->setTitle(tr("LDView POV File Generation Settings"));
-
-  if (ldviewEnabled)
-    ui.renderersTabWidget->setCurrentWidget(ui.LDViewTab);
-  else if (povrayEnabled)
-    ui.renderersTabWidget->setCurrentWidget(ui.POVRayTab);
-  else if (ldgliteEnabled)
-    ui.renderersTabWidget->setCurrentWidget(ui.LDGLiteTab);
-  else if (nativeEnabled)
-    ui.renderersTabWidget->setCurrentWidget(ui.NativeTab);
-
-  if (ldgliteEnabled) {
-    //bool selectLDGLite = true;
-#ifdef Q_OS_WIN
-    Preferences::MsgKey msgKey(Preferences::ConfigurationErrors);
-    Preferences::MsgID msgID = Preferences::MsgID(msgKey,"25968728 0");
-    const QString LDGLite = rendererNames[RENDERER_LDGLITE];
-    const QString Native = rendererNames[RENDERER_NATIVE];
-    bool showMessage = true;
-    for (QString &messageNotShown : Preferences::messagesNotShown)
-        if (messageNotShown.startsWith(msgID.toString())) {
-            showMessage = false;
-            break;
-        }
-    if (showMessage) {
-        QMessageBoxResizable box;
-        box.setWindowIcon(QIcon());
-        box.setIconPixmap (QPixmap(LPUB3D_MESSAGE_ICON));
-        box.setTextFormat (Qt::RichText);
-        box.setWindowTitle(tr ("%1 Renderer Notice").arg(LDGLite));
-        box.setWindowFlags (Qt::Dialog | Qt::CustomizeWindowHint | Qt::WindowTitleHint);
-        box.setStandardButtons (QMessageBox::Ok | QMessageBox::Ignore | QMessageBox::Cancel);
-        box.setDefaultButton   (QMessageBox::Ok);
-        const QString message = tr("<b>%1 functionality is limited on Windows!</b><br><br>"
-                        "LDRAWSEARCH environment variable is no longer passed to %1 "
-                        "which may affect the fade previous step and highlight current "
-                        "step behaviour.<br>"
-                        "If you care about this, consider using the <b>%2</b> Renderer.<br><br>"
-                        "Select <b>OK</b> to set the %2 renderer, <b>Ignore</b> to continue "
-                        "or <b>Cancel</b> to keep the previous renderer.").arg(LDGLite, Native);
-        const QString information = tr("On Windows 11, the %1 renderer is beginning to show its 26 year-old age. "
-                        "Specifically, the LDRAWSEARCH environment variable used to pass part paths "
-                        "may cause %1 to crash with a heap corruption exception 0xC0000374. "
-                        "Fade and highlight instances of fixed-color parts are stored "
-                        "in the custom parts location which must be passed to %1 at image "
-                        "render. Until I implement a solution for %1 to independently detect "
-                        "the custom parts location, the fade and highlight feature using %1 "
-                        "will be limited with regards to rendering fixed-color parts.<br>").arg(LDGLite);
-        box.setText (message);
-        box.setInformativeText (information);
-        QCheckBox *cb = new QCheckBox(tr("Do not show this renderer message again."));
-        box.setCheckBox(cb);
-#if QT_VERSION >= QT_VERSION_CHECK(6,9,0)
-        QObject::connect(cb, &QCheckBox::checkStateChanged, [&](int state) {
-#else
-        QObject::connect(cb, &QCheckBox::stateChanged, [&](int state) {
-#endif
-            if (static_cast<Qt::CheckState>(state) == Qt::CheckState::Checked)
-                Preferences::messagesNotShown.append(msgID.toString() + "|" + message);
-        });
-
-        int selection = box.exec();
-        if (selection == QMessageBox::Ok) {
-            ui.preferredRenderer->setCurrentIndex(nativeRendererIndex);
-            ui.renderersTabWidget->setCurrentWidget(ui.NativeTab);
-        } else if (selection == QMessageBox::Cancel) {
-            if (previousRendererIndex != ui.preferredRenderer->currentIndex()) {
-                ui.preferredRenderer->setCurrentIndex(previousRendererIndex);
-                if (ui.preferredRenderer->currentText() == rendererNames[RENDERER_NATIVE])
-                    ui.renderersTabWidget->setCurrentWidget(ui.NativeTab);
-                else if (ui.preferredRenderer->currentText() == rendererNames[RENDERER_LDVIEW])
-                    ui.renderersTabWidget->setCurrentWidget(ui.LDViewTab);
-                else if (ui.preferredRenderer->currentText() == rendererNames[RENDERER_POVRAY])
-                    ui.renderersTabWidget->setCurrentWidget(ui.POVRayTab);
-            }
-        }
-    }
-#endif
-    //if (selectLDGLite) {
-    //    ui.highlightStepLineWidthSpin->setVisible(true);
-    //    ui.highlightStepLabel->setVisible(true);
-    //    ui.highlightStepLineWidthSpin->setEnabled(Preferences::enableHighlightStep);
-    //}
-
-  } /*else {
-    ui.highlightStepLineWidthSpin->setVisible(false);
-    ui.highlightStepLabel->setVisible(false);
-  } */
+  Q_UNUSED(currentText)
+  ui.renderersTabWidget->setCurrentWidget(ui.NativeTab);
 
   ui.highlightStepLineWidthSpin->setVisible(true);
   ui.highlightStepLabel->setVisible(true);
   ui.highlightStepLineWidthSpin->setEnabled(false);
 
-  bool applyCARenderer = ldviewEnabled && ui.projectionCombo->currentText() == QLatin1String("Perspective");
-  ui.applyCALocallyRadio->setChecked(! applyCARenderer);
-  ui.applyCARendererRadio->setChecked(applyCARenderer);
+  ui.applyCALocallyRadio->setChecked(true);
+  ui.applyCARendererRadio->setChecked(false);
 }
 
 void PreferencesDialog::on_projectionCombo_currentTextChanged(const QString &currentText)
 {
+    Q_UNUSED(currentText)
     if (mSetOptions)
         return;
 
-    bool applyCARenderer = ui.preferredRenderer->currentText() == rendererNames[RENDERER_LDVIEW] &&
-                           currentText == QLatin1String("Perspective");
-    ui.applyCALocallyRadio->setChecked(! applyCARenderer);
-    ui.applyCARendererRadio->setChecked(applyCARenderer);
+    ui.applyCALocallyRadio->setChecked(true);
+    ui.applyCARendererRadio->setChecked(false);
 
     ui.ProjectionCombo->setCurrentIndex(ui.projectionCombo->currentIndex());
 }
 
 void PreferencesDialog::on_applyCALocallyRadio_clicked(bool checked)
 {
-    bool applyCARenderer = ui.preferredRenderer->currentText() == rendererNames[RENDERER_LDVIEW] &&
-                           ui.projectionCombo->currentText() == QLatin1String("Perspective");
-    if (checked && applyCARenderer) {
-      QMessageBox box;
-      box.setIcon (QMessageBox::Warning);
-      box.setStandardButtons (QMessageBox::Yes|QMessageBox::No|QMessageBox::Cancel);
-      box.setWindowTitle(tr ("Perspective Projection"));
-      box.setText (tr ("The preferred renderer is set to %1 and projection is Perspective.<br>"
-                       "This configureaiton requires camera angles to be set by %1.<br>"
-                       "Are you sure you want to change the camera angles settings ?")
-                       .arg(rendererNames[RENDERER_LDVIEW]));
-      box.setDefaultButton(QMessageBox::No);
-      if (box.exec() == QMessageBox::No) {
-          ui.applyCALocallyRadio->setChecked(!checked);
-          ui.applyCARendererRadio->setChecked(checked);
-      } else {
-          ui.applyCALocallyRadio->setChecked(checked);
-          ui.applyCARendererRadio->setChecked(!checked);
-      }
-    }
-}
-
-void PreferencesDialog::on_povGenNativeRadio_clicked(bool checked)
-{
-    if (checked) {
-        ui.ldvPOVSettingsGrpBox->setTitle(tr("Native POV File generation Settings"));
-        ui.ldvPoVFileGenOptBtn->setToolTip(tr("Open Native POV generation dialogue"));
-        ui.ldvPoVFileGenPrefBtn->setToolTip(tr("Open Native preferences dialogue"));
-    }
-}
-
-void PreferencesDialog::on_povGenLDViewRadio_clicked(bool checked)
-{
-    if (checked) {
-        ui.ldvPOVSettingsGrpBox->setTitle(tr("LDView POV File Generation Settings"));
-        ui.ldvPoVFileGenOptBtn->setToolTip(tr("Open LDView POV generation dialogue"));
-        ui.ldvPoVFileGenPrefBtn->setToolTip(tr("Open LDView preferences dialogue"));
-    }
+    Q_UNUSED(checked)
 }
 
 void PreferencesDialog::on_saveOnRedrawChkBox_clicked(bool checked)
@@ -1503,40 +1055,6 @@ void PreferencesDialog::on_themeColorsButton_clicked()
 {
     ThemeColorsDialog *themeColorsDialog = new ThemeColorsDialog();
     editedThemeColors = themeColorsDialog->getEditedThemeColors();
-}
-
-void PreferencesDialog::on_ldvPreferencesBtn_clicked()
-{
-    if (!ldvWidget)
-        ldvWidget = new LDVWidget(this, LDViewIni);
-    else
-        ldvWidget->setIni(LDViewIni);
-
-    ldvWidget->showLDVPreferences();
-}
-
-void PreferencesDialog::ldvPoVFileGenOptBtn_clicked()
-{
-    const IniFlag ldvIni = ui.povGenNativeRadio->isChecked() ? NativePOVIni : LDViewPOVIni;
-
-    if (!ldvWidget)
-        ldvWidget = new LDVWidget(this, ldvIni, true);
-    else
-        ldvWidget->setIni(ldvIni);
-
-    ldvWidget->showLDVExportOptions();
-}
-
-void PreferencesDialog::ldvPoVFileGenPrefBtn_clicked()
-{
-    const IniFlag ldvIni = ui.povGenNativeRadio->isChecked() ? NativePOVIni : LDViewPOVIni;
-
-    if (!ldvWidget)
-        ldvWidget = new LDVWidget(this, ldvIni, true);
-    else
-        ldvWidget->setIni(ldvIni);
-
-    ldvWidget->showLDVPreferences();
 }
 
 void PreferencesDialog::on_loggingGrpBox_clicked(bool checked)
@@ -1994,49 +1512,12 @@ QString const PreferencesDialog::pliControlFile()
   return "";
 }
 
-QString const PreferencesDialog::lgeoPath()
-{
-  if (Preferences::povRayInstalled && ui.lgeoGrpBox->isChecked()) {
-    return ui.lgeoPath->displayText();
-  }
-  return "";
-}
-
-QString const PreferencesDialog::ldviewExe()
-{
-  if (Preferences::ldviewInstalled) {
-    return ui.ldviewPath->displayText();
-  }
-  return "";
-}
-
-QString const PreferencesDialog::ldgliteExe()
-{
-  if (Preferences::ldgliteInstalled) {
-    return ui.ldglitePath->displayText();
-  }
-    return "";
-}
-
-QString const PreferencesDialog::povrayExe()
-{
-  if (Preferences::povRayInstalled) {
-    return ui.povrayPath->displayText();
-  }
-  return "";
-}
-
 int PreferencesDialog::preferredRenderer()
 {
   if (ui.preferredRenderer->isEnabled()) {
     return rendererMap[ui.preferredRenderer->currentText()];
   }
   return RENDERER_INVALID;
-}
-
-bool PreferencesDialog::useNativePovGenerator()
-{
-  return ui.povGenNativeRadio->isChecked();
 }
 
 bool PreferencesDialog::autoUpdateChangeLog()
@@ -2057,21 +1538,6 @@ bool PreferencesDialog::saveOnRedraw()
 bool PreferencesDialog::saveOnUpdate()
 {
   return ui.saveOnUpdateChkBox->isChecked();
-}
-
-bool PreferencesDialog::povrayDisplay()
-{
-  return ui.povrayDisplay_Chk->isChecked();
-}
-
-int PreferencesDialog::povrayRenderQuality()
-{
-  return ui.povrayRenderQualityCombo->currentIndex();
-}
-
-bool PreferencesDialog::povrayAutoCrop()
-{
-  return ui.povrayAutoCropBox->isChecked();
 }
 
 bool PreferencesDialog::loadLastOpenedFile()
@@ -2165,16 +1631,6 @@ bool PreferencesDialog::enableDocumentLogo()
 bool PreferencesDialog::fadeStepsUseColour()
 {
   return ui.fadeStepsUseColourGrpBox->isChecked();
-}
-
-bool PreferencesDialog::enableLDViewSingleCall()
-{
-  return ui.ldviewSingleCall_Chk->isChecked();
-}
-
-bool PreferencesDialog::enableLDViewSnaphsotList()
-{
-  return ui.ldviewSnaphsotsList_Chk->isChecked();
 }
 
 bool  PreferencesDialog::displayAllAttributes()
@@ -2466,48 +1922,6 @@ void PreferencesDialog::accept()
     if (resetSceneColorsFlag)
         emit gui->messageSig(LOG_INFO,tr("Scene Colors have been reset."));
 
-    lpub->getAct("LightGroupAct.4")->setEnabled(!Preferences::blenderImportModule.isEmpty());
-
-    if (!ui.povrayPath->text().isEmpty() && (ui.povrayPath->text() != Preferences::povrayExe)) {
-        fileInfo.setFile(ui.povrayPath->text());
-        bool povRayExists = fileInfo.exists();
-        if (povRayExists)
-        {
-            Preferences::povrayExe = ui.povrayPath->text();
-            ui.preferredRenderer->addItem(rendererNames[RENDERER_POVRAY]);
-        } else {
-            emit gui->messageSig(LOG_ERROR,tr("POV-Ray path entered is not valid: %1").arg(ui.povrayPath->text()));
-        }
-    }
-    if (!ui.ldglitePath->text().isEmpty() && (ui.ldglitePath->text() != Preferences::ldgliteExe)) {
-        fileInfo.setFile(ui.ldglitePath->text());
-        bool ldgliteExists = fileInfo.exists();
-        if (ldgliteExists)
-        {
-            Preferences::ldgliteExe = ui.ldglitePath->text();
-            ui.preferredRenderer->addItem(rendererNames[RENDERER_LDGLITE]);
-        } else {
-            emit gui->messageSig(LOG_ERROR,tr("LDGLite path entered is not valid: %1").arg(ui.ldglitePath->text()));
-        }
-    }
-    if (!ui.ldviewPath->text().isEmpty() && (ui.ldviewPath->text() != Preferences::ldviewExe)) {
-        QString ldviewPath = ui.ldviewPath->text();
-#ifndef Q_OS_LINUX
-        fileInfo.setFile(ldviewPath);
-#else
-        // force use command line-only "ldview" (not RENDERER_LDVIEW) if not using Windows
-        QFileInfo info(ldviewPath);
-        fileInfo.setFile(QString("%1/%2").arg(info.absolutePath()).arg(info.fileName().toLower()));
-#endif
-        bool ldviewExists = fileInfo.exists();
-        if (ldviewExists)
-        {
-            Preferences::ldviewExe = ldviewPath;
-            ui.preferredRenderer->addItem(rendererNames[RENDERER_LDVIEW]);
-        } else {
-            emit gui->messageSig(LOG_ERROR,tr("LDView path entered is not valid: %1").arg(ui.ldviewPath->text()));
-        }
-    }
 
     // LcLib Preferences
     lcQPreferencesAccept();
@@ -2516,9 +1930,6 @@ void PreferencesDialog::accept()
     {
         missingParms = true;
         if (ui.preferredRenderer->count() == 0) {
-            ui.ldglitePath->setPlaceholderText(tr("At lease one renderer must be defined"));
-            ui.ldviewPath->setPlaceholderText(tr("At lease one renderer must be defined"));
-            ui.povrayPath->setPlaceholderText(tr("At lease one renderer must be defined"));
             ui.ldrawLibPathEdit->setPlaceholderText(tr("LDraw path must be defined"));
         }
     }

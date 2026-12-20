@@ -31,7 +31,6 @@
 #include <QErrorMessage>
 #include <algorithm>
 
-#include <LDVQt/LDVWidget.h>
 
 #include "paths.h"
 #include "lpub.h"
@@ -403,7 +402,7 @@ void Gui::consoleCommand(int mode, int* result)
     else if (mode == EXPORT_CSV)
         gui->exportAsCsv();
     else if (mode == EXPORT_HTML_PARTS)
-        gui->exportAsHtml();
+        emit gui->messageSig(LOG_ERROR, tr("HTML part list export is not supported. Use HTML Steps export instead."));
     else if (mode == EXPORT_HTML_STEPS)
         gui->exportAsHtmlSteps();
     else
@@ -437,10 +436,6 @@ void Gui::exportAsJpgDialog() {
 
 void Gui::exportAsBmpDialog() {
   gui->exportAsDialog(EXPORT_BMP);
-}
-
-void Gui::exportAsStlDialog() {
-  gui->exportAsDialog(EXPORT_STL);
 }
 
 void Gui::exportAs3dsDialog() {
@@ -535,10 +530,6 @@ bool Gui::exportAsDialog(ExportMode m)
         emit gui->setExportingSig(true);
         gui->exportAs(".bmp");
       break;
-      case EXPORT_STL:
-        emit gui->setExportingObjectsSig(true);
-        gui->exportAs(".stl");
-      break;
       case EXPORT_3DS_MAX:
         emit gui->setExportingObjectsSig(true);
         gui->exportAs(".3ds");
@@ -594,154 +585,6 @@ void Gui::exportAsHtmlSteps()
 
     lpub->Options = nullptr;
 }
-void Gui::exportAsHtml()
-{
-    Gui::messageList.clear();
-    lpub->Options              = new NativeOptions();
-    lpub->Options->ExportMode  = EXPORT_HTML_PARTS;
-    // Visual Editor only
-    lpub->Options->ImageType   = Options::CSI;
-    if (!Gui::m_saveDirectoryName.isEmpty())
-        lpub->Options->ExportFileName = QDir::toNativeSeparators(Gui::m_saveDirectoryName);
-    else
-        lpub->Options->ExportFileName = QDir::toNativeSeparators(QFileInfo(Gui::curFile).absolutePath());
-    // LDV only
-    lpub->Options->IniFlag            = NativePartList;
-
-    // Capture the model's last CSI
-    emit gui->setExportingObjectsSig(true);
-
-    // Switch to Native Renderer for fast processing
-    Gui::setNativeRenderer();
-
-    // store current display page number
-    Gui::prevDisplayPageNum = Gui::displayPageNum;
-
-    // start at the last page moving backward until we find a valid CSI
-    Meta meta;
-    MetaItem mi;
-    DrawPageFlags dpFlags;
-    Gui::m_partListCSIFile = true;
-    bool modelFound    = false;
-    int pageNum        = Gui::maxPages;
-
-    // start at the bottom of the page's last step
-    Where pagePos = Gui::topOfPages[pageNum];
-    pagePos.lineNumber = gui->subFileSize(pagePos.modelName);
-    pagePos--;     //adjust to start at absolute bottom of file
-    int numLines = gui->subFileSize(pagePos.modelName);
-    static QRegularExpression type15LineRx;
-    type15LineRx.setPattern("^[1-5]\\s.*$");
-
-    // traverse backwards until we find an inserted model or part line
-    for (; pagePos < numLines && pagePos > 0 && ! modelFound; --pagePos) {
-        QString line = readLine(pagePos);
-        if(line.startsWith("0 "))
-         {
-            Rc rc = meta.parse(line,pagePos);
-            switch (rc) {
-              // if STEP_GROUP_END, scan backward to line before STEP_GROUP_BEGIN and adjust page number
-              case StepGroupEndRc:
-                mi.scanBackward(pagePos,StepGroupMask);
-                pageNum--;
-                break;
-              // if STEP, scan backward to bottom of previous STEP and adjust page number
-              case StepRc:
-              case RotStepRc:
-                mi.scanBackward(pagePos,StepMask);
-                pageNum--;
-                break;
-              // if final MODEL or DISPLAY_MODEL
-              case InsertDisplayModelRc:
-              case InsertFinalModelRc:
-                modelFound = true;
-                break;
-              default:
-                break;
-            }
-        }
-        else
-        // if type 1 to 5 line
-        if(line.contains(type15LineRx)) {
-            break;
-        }
-    }
-
-    Gui::displayPageNum = pageNum;
-
-    // setup and export the last CSI on the page
-    gui->KexportScene = LGraphicsScene(gui);
-    gui->KexportView = LGraphicsView(&gui->KexportScene);
-
-    Gui::drawPage(dpFlags);
-    Gui::clearPage();
-
-    Gui::restorePreferredRenderer();
-    emit gui->setExportingSig(false);
-
-    // reset meta
-    meta = Meta();
-
-    // return to whatever page we were viewing before capturing the CSI
-    Gui::m_partListCSIFile = false;
-    Gui::displayPageNum  = Gui::prevDisplayPageNum;
-    Gui::displayPage();
-
-    // create partList key
-    bool noCA = Preferences::applyCALocally || meta.rotStep.value().type.toUpper() == QLatin1String("ABS");
-    float partListModelScale = meta.LPub.bom.modelScale.value();
-    static QRegularExpression rx;
-    rx.setPatternOptions(QRegularExpression::CaseInsensitiveOption);
-    rx.setPattern("(dat|ldr|mpd)$");
-    bool suffix = QFileInfo(Gui::getCurFile()).suffix().contains(rx);
-    QString partListKey = QString("%1_%2_%3_%4_%5_%6_%7.%8")
-                                  .arg(lpub->pageSize(meta.LPub.page, 0))
-                                  .arg(double(resolution()))
-                                  .arg(resolutionType() == DPI ? "DPI" : "DPCM")
-                                  .arg(double(partListModelScale))
-                                  .arg(double(meta.LPub.bom.cameraFoV.value()))
-                                  .arg(noCA ? double(0.0f) : double(meta.LPub.bom.cameraAngles.value(0)))
-                                  .arg(noCA ? double(0.0f) : double(meta.LPub.bom.cameraAngles.value(1)))
-                                  .arg(suffix ? QFileInfo(Gui::getCurFile()).suffix() : "ldr");
-
-    // generate HTML parts list
-    QString ldrBaseFile = QDir::currentPath()+QDir::separator()+Paths::tmpDir+QDir::separator()+QFileInfo(Gui::curFile).completeBaseName();
-    QString partListFile = QDir::toNativeSeparators(ldrBaseFile+"_parts.ldr");
-    if (! Gui::generateBOMPartsFile(partListFile))
-        return;
-
-    // setup snapshot image generation arguments
-    QStringList arguments;
-    QString snapshot    = QDir::toNativeSeparators(ldrBaseFile+"_snapshot.ldr");
-    if (QFileInfo::exists(snapshot)) {
-        // always use LDView settings regardless of preferred renderer
-        noCA = Preferences::applyCALocally || meta.rotStep.value().type.toUpper() == QLatin1String("ABS");
-        // setup camera globe (latitude, longitude) using LDView default camera distance
-        QString cg = QString("-cg%1,%2") .arg(noCA ? double(0.0f) : double(meta.LPub.assem.cameraAngles.value(0)))
-                                         .arg(noCA ? double(0.0f) : double(meta.LPub.assem.cameraAngles.value(1)));
-        arguments << cg;
-        arguments << QString("-Snapshot=\"%1\"").arg(snapshot);
-        if (!Preferences::altLDConfigPath.isEmpty())
-           arguments << QString("-LDConfig=\"%1\"").arg(QDir::toNativeSeparators(Preferences::altLDConfigPath));
-    } else {
-        emit gui->messageSig(LOG_ERROR,QMessageBox::tr("HTML snapshot model file %1 was not found.").arg(snapshot));
-    }
-
-    // setup part list arguments
-    arguments << QString("-LDrawDir=\"%1\"").arg(QDir::toNativeSeparators(Preferences::ldrawLibPath));
-    arguments << QString("-PartlistKey=%1").arg(partListKey);
-    arguments << QString("\"%1\"").arg(partListFile);
-
-    lpub->Options->ExportArgs    = arguments;
-    lpub->Options->InputFileName = partListFile;
-
-    if (! renderer->NativeExport(lpub->Options)) {
-        emit gui->messageSig(LOG_ERROR,QMessageBox::tr("HTML parts list export failed."));
-    }
-
-    lpub->Options = nullptr;
-}
-
 void Gui::exportAsCsv()
 {
     Gui::messageList.clear();
@@ -1486,8 +1329,7 @@ void Gui::exportAs(const QString &_suffix)
       type    = tr("page image");
   }
   else
-  if (suffix == "STL" ||
-      suffix == "3DS" ||
+  if (suffix == "3DS" ||
       suffix == "OBJ") {
       type    = tr("object");
   }
@@ -1518,16 +1360,8 @@ void Gui::exportAs(const QString &_suffix)
 
       Gui::setNativeRenderer();
 
-      if (Gui::m_saveDirectoryName.isEmpty()) {
-          char *exportsDir = LDVWidget::getExportsDir();
-          if (exportsDir) {
-              stripTrailingPathSeparators(exportsDir);
-              Gui::m_saveDirectoryName = exportsDir;
-          } else {
-              Gui::m_saveDirectoryName = directoryName;
-          }
-          delete[] exportsDir;
-      }
+      if (Gui::m_saveDirectoryName.isEmpty())
+          Gui::m_saveDirectoryName = directoryName;
   }
 
   // determine location to output images

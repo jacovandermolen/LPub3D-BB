@@ -25,7 +25,6 @@
 #include <QMessageBox>
 #include <QDate>
 #include <JlCompress.h>
-#include <LDVQt/LDVWidget.h>
 
 #include "lpub_preferences.h"
 #include "ui_preferences.h"
@@ -65,11 +64,7 @@ const QString studStyleNames[StudStyleEnc::StyleCount] =
 
 const QString rendererNames[NUM_RENDERERS] =
 {
-    "Native",  // RENDERER_NATIVE
-    "LDView",  // RENDERER_LDVIEW
-    "LDGLite", // RENDERER_LDGLITE
-    "POVRay",  // RENDERER_POVRAY
-    "Blender"  // RENDERER_BLENDER
+    "Native"   // RENDERER_NATIVE
 };
 
 const QString MsgKeys[Preferences::NumKeys] =
@@ -334,13 +329,6 @@ QString Preferences::dataLocation;
 QString Preferences::systemEditor;
 QString Preferences::currentLibrarySave         = EMPTY_STRING_DEFAULT;
 
-QString Preferences::blenderVersion;
-QString Preferences::blenderAddonVersion;
-QString Preferences::blenderLDrawConfigFile;
-QString Preferences::blenderPreferencesFile;
-QString Preferences::blenderConfigDir;
-QString Preferences::blenderImportModule        = DEFAULT_BLENDER_IMPORT_MODULE;
-QString Preferences::blenderExe;
 
 QStringList Preferences::ldSearchDirs;
 QStringList Preferences::ldgliteParms;
@@ -428,7 +416,6 @@ bool    Preferences::perspectiveProjection      = true;
 bool    Preferences::saveOnRedraw               = true;
 bool    Preferences::saveOnUpdate               = true;
 bool    Preferences::useNativePovGenerator      = true;
-bool    Preferences::blenderAddonVersionCheck   = true;
 
 bool    Preferences::applyCALocally             = true;
 bool    Preferences::modeGUI                    = true;
@@ -446,7 +433,6 @@ bool    Preferences::showConfigurationErrors    = true;
 
 bool    Preferences::showSaveOnRedraw           = true;
 bool    Preferences::showSaveOnUpdate           = true;
-bool    Preferences::blenderIs28OrLater         = true;
 bool    Preferences::finalModelEnabled          = true;
 bool    Preferences::editorHighlightLines       = false;
 bool    Preferences::editorLoadSelectionStep    = true;
@@ -461,7 +447,6 @@ bool    Preferences::darkTheme                  = false;
 bool    Preferences::ldgliteInstalled           = false;
 bool    Preferences::ldviewInstalled            = false;
 bool    Preferences::povRayInstalled            = false;
-bool    Preferences::blenderInstalled           = false;
 
 bool    Preferences::portableDistribution       = false;
 bool    Preferences::lgeoStlLib                 = false;
@@ -2499,9 +2484,6 @@ void Preferences::preferredRendererPreferences(bool persist)
 {
     if (rendererMap.size() == 0) {
         rendererMap[rendererNames[RENDERER_NATIVE]]  = RENDERER_NATIVE;
-        rendererMap[rendererNames[RENDERER_LDVIEW]]  = RENDERER_LDVIEW;
-        rendererMap[rendererNames[RENDERER_LDGLITE]] = RENDERER_LDGLITE;
-        rendererMap[rendererNames[RENDERER_POVRAY]]  = RENDERER_POVRAY;
     }
 
     QSettings Settings;
@@ -2518,17 +2500,10 @@ void Preferences::preferredRendererPreferences(bool persist)
         Settings.setValue(QString("%1/%2").arg(SETTINGS,preferredRendererKey),cValue);
     } else {
         preferredRenderer = rendererMap[Settings.value(QString("%1/%2").arg(SETTINGS,preferredRendererKey)).toString()];
-        bool clearPreferredRenderer = false;
-        if (preferredRenderer == RENDERER_LDGLITE) {
-            clearPreferredRenderer = !ldgliteInstalled;
-        } else if (preferredRenderer == RENDERER_LDVIEW) {
-            clearPreferredRenderer = !ldviewInstalled;
-        } else if (preferredRenderer == RENDERER_POVRAY) {
-            clearPreferredRenderer = !povRayInstalled;
-        }
-        if (clearPreferredRenderer) {
-            preferredRenderer = RENDERER_INVALID;
-            Settings.remove(QString("%1/%2").arg(SETTINGS,preferredRendererKey));
+        // Former LDView, LDGLite and POV-Ray settings fall back to Native
+        if (preferredRenderer != RENDERER_NATIVE) {
+            preferredRenderer = RENDERER_NATIVE;
+            Settings.setValue(QString("%1/%2").arg(SETTINGS,preferredRendererKey),rendererNames[RENDERER_NATIVE]);
         }
     }
 
@@ -2574,21 +2549,11 @@ void Preferences::preferredRendererPreferences(bool persist)
 
     // Apply latitude and longitude camera angles locally
     if ( ! Settings.contains(QString("%1/%2").arg(SETTINGS,"ApplyCALocally"))) {
-        applyCALocally = !(perspectiveProjection && preferredRenderer == RENDERER_LDVIEW);
+        applyCALocally = true;
         QVariant uValue(applyCALocally);
         Settings.setValue(QString("%1/%2").arg(SETTINGS,"ApplyCALocally"),uValue);
     } else {
         applyCALocally = Settings.value(QString("%1/%2").arg(SETTINGS,"ApplyCALocally")).toBool();
-    }
-
-    // set LDView ini
-    if (Preferences::preferredRenderer == RENDERER_POVRAY) {
-        if (Preferences::useNativePovGenerator)
-            LDVWidget::setIniFile(copyString(nativeExportIni.toLatin1().constData()));
-        else
-            LDVWidget::setIniFile(copyString(ldviewPOVIni.toLatin1().constData()));
-    } else if (Preferences::preferredRenderer == RENDERER_LDVIEW) {
-        LDVWidget::setIniFile(copyString(ldviewIni.toLatin1().constData()));
     }
 
     // Inline Native renderer prject content
@@ -2609,7 +2574,7 @@ void Preferences::rendererPreferences()
 
     Preferences::setMessageLogging(DEFAULT_LOG_LEVEL);
 
-    logInfo() << qUtf8Printable(QObject::tr("Image renderers..."));
+    logInfo() << qUtf8Printable(QObject::tr("Image renderer..."));
 #ifdef Q_OS_WIN
     if (Settings.contains(QString("%1/%2").arg(SETTINGS,"RendererApplicationDir"))) {
         lpub3d3rdPartyAppDir = Settings.value(QString("%1/%2").arg(SETTINGS,"RendererApplicationDir")).toString();;
@@ -2617,22 +2582,6 @@ void Preferences::rendererPreferences()
         lpub3d3rdPartyAppDir = QString("%1/3rdParty").arg(lpub3dPath);
     }
 
-    QFileInfo ldgliteInfo(QString("%1/%2/bin/ldglite.exe").arg(lpub3d3rdPartyAppDir, VER_LDGLITE_STR));
-#if defined __i386__ || defined _M_IX86
-    QFileInfo ldviewInfo(QString("%1/%2/bin/LDView.exe").arg(lpub3d3rdPartyAppDir, VER_LDVIEW_STR));
-    QFileInfo povrayInfo(QString("%1/%2/bin/lpub3d_trace_cui32.exe").arg(lpub3d3rdPartyAppDir, VER_POVRAY_STR));
-#elif defined __x86_64__ || defined _M_X64 || defined _M_ARM64 || defined _M_ARM64EC
-    static const bool msys2 =
-    #if defined LP3D_MSYS2
-        true;
-    #else
-        false;
-    #endif
-    static const QString ldviewexe = msys2 ? QString("ldview.exe") : QString("LDView64.exe");
-    static const QString povrayexe = msys2 ? QString("lpub3d_trace_cui.exe") : QString("lpub3d_trace_cui64.exe");
-    QFileInfo ldviewInfo(QString("%1/%2/bin/%3").arg(lpub3d3rdPartyAppDir, VER_LDVIEW_STR, ldviewexe));
-    QFileInfo povrayInfo(QString("%1/%2/bin/%3").arg(lpub3d3rdPartyAppDir, VER_POVRAY_STR, povrayexe));
-#endif
 #elif defined Q_OS_MACOS
     if (Settings.contains(QString("%1/%2").arg(SETTINGS,"RendererApplicationDir"))) {
         lpub3d3rdPartyAppDir = Settings.value(QString("%1/%2").arg(SETTINGS,"RendererApplicationDir")).toString();;
@@ -2640,9 +2589,6 @@ void Preferences::rendererPreferences()
         lpub3d3rdPartyAppDir = QString("%1/%2.app/Contents/3rdParty").arg(lpub3dPath, lpub3dAppName);
     }
 
-    QFileInfo ldgliteInfo(QString("%1/%2/bin/ldglite").arg(lpub3d3rdPartyAppDir, VER_LDGLITE_STR));
-    QFileInfo ldviewInfo(QString("%1/%2/bin/LDView").arg(lpub3d3rdPartyAppDir, VER_LDVIEW_STR));
-    QFileInfo povrayInfo(QString("%1/%2/bin/lpub3d_trace_cui").arg(lpub3d3rdPartyAppDir, VER_POVRAY_STR));
 #else // Q_OS_LINUX
 
 #ifdef DEBUG_MODE_USE_BUILD_FOLDERS
@@ -2664,224 +2610,7 @@ void Preferences::rendererPreferences()
         lpub3d3rdPartyAppExeDir = QString("%1/%2/3rdParty").arg(appDir.absolutePath(), lpub3dAppName);
     }
 #endif // DEBUG_MODE_USE_BUILD_FOLDERS
-    QFileInfo ldgliteInfo(QString("%1/%2/bin/ldglite").arg(lpub3d3rdPartyAppExeDir, VER_LDGLITE_STR));
-    QFileInfo ldviewInfo(QString("%1/%2/bin/ldview").arg(lpub3d3rdPartyAppExeDir, VER_LDVIEW_STR));
-    QFileInfo povrayInfo(QString("%1/%2/bin/lpub3d_trace_cui").arg(lpub3d3rdPartyAppExeDir, VER_POVRAY_STR));
 #endif
-
-    /* 3rd Party application installation status */
-
-    // LDGLite EXE
-    if (ldgliteInfo.exists()) {
-        ldgliteInstalled = true;
-        ldgliteExe = QDir::toNativeSeparators(ldgliteInfo.absoluteFilePath());
-        logInfo() << qUtf8Printable(QObject::tr("LDGLite : %1").arg(ldgliteExe));
-    } else {
-        logNotice() << qUtf8Printable(QObject::tr("LDGLite : %1 not installed").arg(ldgliteInfo.absoluteFilePath()));
-    }
-
-#ifdef Q_OS_MACOS
-    emit Application::instance()->splashMsgSig(QObject::tr("25% - %1 macOS Required Library Check...").arg(VER_PRODUCTNAME_STR));
-    MsgKey msgKey(ConfigurationErrors);
-    MsgID msgID = MsgID(msgKey,"87918723 0");
-    bool showMessage = true;
-
-    const QString missing = QStringLiteral(" - not found.");
-    const QString invalid = QStringLiteral(" - invalid version.");
-    const QString errored = QStringLiteral(" - error encountered.");
-#endif
-
-    if (ldviewInfo.exists()) {
-        ldviewInstalled = true;
-        ldviewExe = QDir::toNativeSeparators(ldviewInfo.absoluteFilePath());
-        logInfo() << qUtf8Printable(QObject::tr("LDView  : %1").arg(ldviewExe));
-
-#ifdef Q_OS_MACOS
-        // Check macOS LDView Libraries
-        if (! Settings.contains(QString("%1/%2").arg(SETTINGS,"LDViewMissingLibs"))) {
-            missingRendererLibs = true;
-            QVariant eValue(missingRendererLibs);
-            Settings.setValue(QString("%1/%2").arg(SETTINGS,"LDViewMissingLibs"),eValue);
-        } else {
-            missingRendererLibs = Settings.value(QString("%1/%2").arg(SETTINGS,"LDViewMissingLibs")).toBool();
-        }
-
-        if (missingRendererLibs) {
-            missingLibs.clear();
-
-            const QStringList Libraries[] =
-            {
-                { QStringLiteral("/opt/X11/lib/libOSMesa.dylib"), LIBXQUARTZ_MACOS_VERSION },
-                { QStringLiteral("/libpng/lib/libpng.dylib"), LIBPNG_MACOS_VERSION },
-                { QStringLiteral("/gl2ps/lib/libgl2ps.dylib"), LIBGL2PS_MACOS_VERSION },
-                { QStringLiteral("/jpeg/lib/libjpeg.dylib"), LIBJPEG_MACOS_VERSION },
-                { QStringLiteral("/tinyxml/lib/libtinyxml.dylib"), LIBXML_MACOS_VERSION },
-                { QStringLiteral("/minizip/lib/libminizip.dylib"), LIBMINIZIP_MACOS_VERSION }
-            };
-            int i = 0;
-            for (const QStringList &library : Libraries) {
-                const QString libPath = i ? homebrewPathPrefix + library.first() : library.first();
-                LibFlag flag = validRendererLib(libPath, library.last());
-                if (flag) missingLibs << libPath + (flag == LibMissing ? missing : flag == LibInvalid ? invalid : errored);
-                i++;
-            }
-
-            missingRendererLibs = missingLibs.size() > 0;
-
-            QVariant eValue(missingRendererLibs);
-            if (!missingRendererLibs) {
-                Settings.setValue(QString("%1/%2").arg(SETTINGS,"LDViewMissingLibs"),eValue);
-            }
-            else
-            {
-                QString const libraryString = QString("%2-%1%2").arg(missingLibs.join("\n -"), (modeGUI ? "<br>" : "\n"));
-                QString const body = QMessageBox::tr ("The following LDView libraries were not validated: %1"
-                                                      "See /Applications/%2.app/Contents/Resources/README_macOS.txt for details.")
-                                                      .arg(libraryString, VER_PRODUCTNAME_STR);
-                if (modeGUI) {
-                    for (const QString &messageNotShown : messagesNotShown)
-                        if (messageNotShown.startsWith(msgID.toString())) {
-                            showMessage = false;
-                            break;
-                        }
-                    if (showMessage) {
-                        QString const header = QMessageBox::tr ("<b>Required LDView libraries were not validated!</b>");
-                        QMessageBoxResizable box;
-                        box.setWindowIcon(QIcon());
-                        box.setIconPixmap (QPixmap(LPUB3D_MESSAGE_ICON));
-                        box.setTextFormat (Qt::RichText);
-                        box.setWindowTitle(QMessageBox::tr ("Missing LDView Libraries"));
-                        box.setWindowFlags (Qt::Dialog | Qt::CustomizeWindowHint | Qt::WindowTitleHint);
-                        box.setStandardButtons (QMessageBox::Close);
-                        box.setText (header);
-                        box.setInformativeText (body);
-
-                        QCheckBox *cb = new QCheckBox(QMessageBox::tr ("Do not show this LDView message again."));
-                        box.setCheckBox(cb);
-                        QObject::connect(cb, &QCheckBox::stateChanged, [&](int state) {
-                            if (static_cast<Qt::CheckState>(state) == Qt::CheckState::Checked)
-                                Preferences::messagesNotShown.append(msgID.toString() + "|" + header);
-                        });
-
-                        if (! lpub3dLoaded && Application::instance()->splash->isVisible())
-                            Application::instance()->splash->hide();
-                        if (box.exec() == QMessageBox::Close) {
-                            if (! lpub3dLoaded && Application::instance()->splash->isHidden())
-                                Application::instance()->splash->show();
-                        }
-                    }
-                } else {
-                    fprintf(stdout,"%s\n",qUtf8Printable(QString(body).replace("\n", " ")));
-                    fflush(stdout);
-#ifdef QT_DEBUG_MODE
-                    logDebug() << qUtf8Printable(QObject::tr("LDView Missing Libs: %1").arg(missingLibs.join("\n -")));
-#endif
-                }
-            }
-        }
-#endif
-    } else {
-        logNotice() << qUtf8Printable(QObject::tr("LDView  : %1 not installed").arg(ldviewInfo.absoluteFilePath()));
-    }
-
-    if (povrayInfo.exists()) {
-        povRayInstalled = true;
-        povrayExe = QDir::toNativeSeparators(povrayInfo.absoluteFilePath());
-        logInfo() << qUtf8Printable(QObject::tr("POVRay  : %1").arg(povrayExe));
-
-#ifdef Q_OS_MACOS
-        // Check POVRay libraries on macOS
-        if (! Settings.contains(QString("%1/%2").arg(SETTINGS,"POVRayMissingLibs"))) {
-            missingRendererLibs = true;
-            QVariant eValue(missingRendererLibs);
-            Settings.setValue(QString("%1/%2").arg(SETTINGS,"POVRayMissingLibs"),eValue);
-        } else {
-            missingRendererLibs = Settings.value(QString("%1/%2").arg(SETTINGS,"POVRayMissingLibs")).toBool();
-        }
-
-        if (missingRendererLibs) {
-            missingLibs.clear();
-
-            const QStringList Libraries[] =
-            {
-                { QStringLiteral("/opt/X11/lib/libX11.dylib"), LIBXQUARTZ_MACOS_VERSION },
-                { QStringLiteral("/libtiff/lib/libtiff.dylib"), LIBTIFF_MACOS_VERSION },
-                { QStringLiteral("/sdl2/lib/libSDL2.dylib"), LIBSDL_MACOS_VERSION },
-                { QStringLiteral("/openexr/lib/libOpenEXR.dylib"), LIBOPENEXR_MACOS_VERSION }, // OpenEXR v3
-                { QStringLiteral("/openexr/lib/libIlmImf.dylib"), LIBOPENEXR_MACOS_VERSION },  // OpenEXR v2
-                { QStringLiteral("/ilmbase/lib/libHalf.dylib"), LIBILMBASE_MACOS_VERSION }     // OpenEXR v2
-            };
-            int i = 0;
-            bool OpenEXRv3 = QFile::exists(homebrewPathPrefix + Libraries[3].first());
-            for (const QStringList &library : Libraries) {
-                if ((OpenEXRv3 && i > 3) || (! OpenEXRv3 && i == 3)) continue;
-                const QString libPath = i ? homebrewPathPrefix + library.first() : library.first();
-                LibFlag flag = validRendererLib(libPath, library.last());
-                if (flag) missingLibs << libPath + (flag == LibMissing ? missing : flag == LibInvalid ? invalid : errored);
-                i++;
-            }
-
-            missingRendererLibs = missingLibs.size() > 0;
-
-            QVariant eValue(missingRendererLibs);
-            if (!missingRendererLibs) {
-                Settings.setValue(QString("%1/%2").arg(SETTINGS,"POVRayMissingLibs"),eValue);
-            }
-            else
-            {
-                QString const libraryString = QString("%2-%1%2").arg(missingLibs.join("\n -"), (modeGUI ? "<br>" : "\n"));
-                QString const body = QMessageBox::tr ("The following required POVRay libraries were not validated: %1"
-                                                      "See /Applications/%2.app/Contents/Resources/README_macOS.txt for details.")
-                        .arg(libraryString, VER_PRODUCTNAME_STR);
-
-                if (modeGUI) {
-                    showMessage = true;
-                    msgID = MsgID(msgKey,"52619720 0");
-                    for (const QString &messageNotShown : messagesNotShown)
-                        if (messageNotShown.startsWith(msgID.toString())) {
-                            showMessage = false;
-                            break;
-                        }
-                    if (showMessage) {
-                        QString const header = QMessageBox::tr ("<b>Required POVRay libraries were not validated!</b>");
-                        QMessageBoxResizable box;
-                        box.setWindowIcon(QIcon());
-                        box.setIconPixmap (QPixmap(LPUB3D_MESSAGE_ICON));
-                        box.setTextFormat (Qt::RichText);
-                        box.setWindowTitle(QMessageBox::tr ("Missing LDView Libraries"));
-                        box.setWindowFlags (Qt::Dialog | Qt::CustomizeWindowHint | Qt::WindowTitleHint);
-                        box.setStandardButtons (QMessageBox::Close);
-                        box.setText (header);
-                        box.setInformativeText (body);
-
-                        QCheckBox *cb = new QCheckBox(QMessageBox::tr ("Do not show this POVRay message again."));
-                        box.setCheckBox(cb);
-                        QObject::connect(cb, &QCheckBox::stateChanged, [&](int state) {
-                            if (static_cast<Qt::CheckState>(state) == Qt::CheckState::Checked)
-                                Preferences::messagesNotShown.append(msgID.toString() + "|" + header);
-                        });
-
-                        if (!lpub3dLoaded && Application::instance()->splash->isVisible())
-                            Application::instance()->splash->hide();
-                        if (box.exec() == QMessageBox::Close) {
-                            if (! lpub3dLoaded && Application::instance()->splash->isHidden())
-                                Application::instance()->splash->show();
-                        }
-                    }
-                } else {
-                    fprintf(stdout,"%s\n",qUtf8Printable(QString(body).replace("\n", " ")));
-                    fflush(stdout);
-#ifdef QT_DEBUG_MODE
-                    logDebug() << qUtf8Printable(QObject::tr("POVRay Missing Libraries: %1").arg(missingLibs.join("\n -")));
-#endif
-                }
-            }
-        }
-        emit Application::instance()->splashMsgSig(QObject::tr("25% - %1 window defaults loading...").arg(VER_PRODUCTNAME_STR));
-#endif
-    } else {
-        logNotice() << qUtf8Printable(QObject::tr("POVRay  : %1 not installed").arg(povrayInfo.absoluteFilePath()));
-    }
 
     // Set valid preferred renderer preferences
     preferredRendererPreferences();
@@ -2900,155 +2629,8 @@ void Preferences::rendererPreferences()
     lpub3d3rdPartyConfigDir = QString("%1/3rdParty").arg(lpubDataPath);
     lpub3dLDVConfigDir      = QString("%1/ldv").arg(lpubDataPath);
 
-    setLDGLiteIniParams();
-    updateLDVExportIniFile(SkipExisting);
-    updateLDViewIniFile(SkipExisting);
-    updateLDViewPOVIniFile(SkipExisting);
-    updatePOVRayConfFile(SkipExisting);
-    updatePOVRayIniFile(SkipExisting);
 
-    // Blender config file path
-    blenderConfigDir = QString("%1/Blender/addons/%2/config").arg(lpub3d3rdPartyConfigDir, BLENDER_RENDER_ADDON_FOLDER);
-
-    // Blender LDraw config file
-    QString const blenderLDrawConfigFileKey("BlenderLDrawConfigFile");
-    if (! Settings.contains(QString("%1/%2").arg(SETTINGS,blenderLDrawConfigFileKey))) {
-        blenderLDrawConfigFile = QDir::toNativeSeparators(QString("%1/%2").arg(blenderConfigDir,VER_BLENDER_ADDON_CONFIG_FILE));
-    } else {
-        blenderLDrawConfigFile = QDir::toNativeSeparators(Settings.value(QString("%1/%2").arg(SETTINGS,blenderLDrawConfigFileKey)).toString());
-    }
-
-    // Document render config file
-    QString const blenderPreferencesFileKey("BlenderPreferencesFile");
-    if (! Settings.contains(QString("%1/%2").arg(SETTINGS,blenderPreferencesFileKey))) {
-        blenderPreferencesFile = QDir::toNativeSeparators(QString("%1/%2").arg(blenderConfigDir,VER_BLENDER_DOCUMENT_CONFIG_FILE));
-    } else {
-        blenderPreferencesFile = QDir::toNativeSeparators(Settings.value(QString("%1/%2").arg(SETTINGS,blenderPreferencesFileKey)).toString());
-    }
-
-    // Blender executable, version
-    QString const blenderExeKey("BlenderExeFile");
-    if ( ! Settings.contains(QString("%1/%2").arg(SETTINGS,blenderExeKey))) {
-        logInfo() << qUtf8Printable(QObject::tr("Blender: %1not configured").arg(blenderExe.isEmpty() ? "" : QString("%1 ").arg(blenderExe)));
-        blenderExe.clear();
-    } else {
-        blenderExe = QDir::toNativeSeparators(Settings.value(QString("%1/%2").arg(SETTINGS,blenderExeKey)).toString());
-        if (QFileInfo::exists(blenderExe)) {
-            // Blender version
-            QString const blenderVersionKey("BlenderVersion");
-            if (Settings.contains(QString("%1/%2").arg(SETTINGS,blenderVersionKey))) {
-                QStringList const &items = Settings.value(QString("%1/%2").arg(SETTINGS,blenderVersionKey)).toString().split("|");
-                if (items.size()) {
-                    blenderVersion = items.first();
-                    blenderInstalled = true;
-                    if (items.size() > 1)
-                        blenderAddonVersion = items.last();
-                    logInfo() << qUtf8Printable(QObject::tr("Blender version: %1%2")
-                                                            .arg(blenderVersion,
-                                                                 blenderAddonVersion.isEmpty()
-                                                                 ? QString()
-                                                                 : QObject::tr(", %1 Blender addon version: %2").arg(VER_PRODUCTNAME_STR, blenderAddonVersion)));
-                }
-                logInfo() << qUtf8Printable(QObject::tr("Blender executable: %1").arg(blenderExe));
-                QFileInfo blendFileInfo(QString("%1/%2").arg(blenderConfigDir, VER_BLENDER_DEFAULT_BLEND_FILE));
-                if ((defaultBlendFile = blendFileInfo.exists())) {
-                    logInfo() << qUtf8Printable(QObject::tr("Blendfile (default): %1").arg(blendFileInfo.absoluteFilePath()));
-                } else {
-                    logNotice() << qUtf8Printable(QObject::tr("Default blendfile does not exist: %1").arg(blendFileInfo.absoluteFilePath()));
-                }
-            } else {
-                logNotice() << qUtf8Printable(QObject::tr("Blender version: Undefined"));
-            }
-        } else {
-            Settings.remove(QString("%1/%2").arg(SETTINGS,blenderExeKey));
-            blenderExe.clear();
-        }
-    }
-
-    // Blender import module
-    QString const blenderImportModuleKey("BlenderImportModule");
-    if (blenderInstalled) {
-        if (Settings.contains(QString("%1/%2").arg(SETTINGS,blenderImportModuleKey)))
-            blenderImportModule = Settings.value(QString("%1/%2").arg(SETTINGS,blenderImportModuleKey)).toString();
-        else
-            Settings.setValue(QString("%1/%2").arg(SETTINGS,blenderImportModuleKey),QVariant(blenderImportModule));
-        logInfo() << qUtf8Printable(QObject::tr("Blender import module: %1").arg(blenderImportModule));
-    } else {
-        if (Settings.contains(QString("%1/%2").arg(SETTINGS,blenderImportModuleKey)))
-            Settings.remove(QString("%1/%2").arg(SETTINGS,blenderImportModuleKey));
-        blenderImportModule.clear();
-    }
-
-    // Blender addon version check
-    QString const blenderAddonVersionCheckKey("BlenderAddonVersionCheck");
-    if ( ! Settings.contains(QString("%1/%2").arg(SETTINGS,blenderAddonVersionCheckKey))) {
-        QVariant eValue(blenderAddonVersionCheck);
-        Settings.setValue(QString("%1/%2").arg(SETTINGS,blenderAddonVersionCheckKey),eValue);
-    } else {
-        blenderAddonVersionCheck = Settings.value(QString("%1/%2").arg(SETTINGS,blenderAddonVersionCheckKey)).toBool();
-    }
-
-    // Populate POVRay Library paths
-    if (!povRayInstalled)
-        return;
-
-    // Display povray image during rendering [experimental]
-    QString const povrayDisplayKey("POVRayDisplay");
-    if ( ! Settings.contains(QString("%1/%2").arg(SETTINGS,povrayDisplayKey))) {
-        QVariant uValue(povrayDisplay);
-        Settings.setValue(QString("%1/%2").arg(SETTINGS,povrayDisplayKey),uValue);
-    } else {
-        povrayDisplay = Settings.value(QString("%1/%2").arg(SETTINGS,povrayDisplayKey)).toBool();
-    }
-
-    // Set POV-Ray render quality
-    QString const povrayRenderQualityKey("PovrayRenderQuality");
-    if ( ! Settings.contains(QString("%1/%2").arg(SETTINGS,povrayRenderQualityKey))) {
-        povrayRenderQuality = POVRAY_RENDER_QUALITY_DEFAULT;
-        Settings.setValue(QString("%1/%2").arg(SETTINGS,povrayRenderQualityKey),povrayRenderQuality);
-    } else {
-        povrayRenderQuality = Settings.value(QString("%1/%2").arg(SETTINGS,povrayRenderQualityKey)).toInt();
-    }
-
-    // Automatically crop POV-Ray rendered images
-    QString const povrayAutoCropKey("PovrayAutoCrop");
-    if ( ! Settings.contains(QString("%1/%2").arg(SETTINGS,povrayAutoCropKey))) {
-        QVariant uValue(povrayAutoCrop);
-        Settings.setValue(QString("%1/%2").arg(SETTINGS,povrayAutoCropKey),uValue);
-    } else {
-        povrayAutoCrop = Settings.value(QString("%1/%2").arg(SETTINGS,povrayAutoCropKey)).toBool();
-    }
-
-    QFileInfo resourceFile;
-    resourceFile.setFile(QString("%1/%2/resources/ini/%3").arg(lpub3d3rdPartyAppDir, VER_POVRAY_STR, VER_POVRAY_INI_FILE));
-    if (resourceFile.exists())
-        povrayIniPath = resourceFile.absolutePath();
-    logInfo() << qUtf8Printable(QObject::tr("POVRay ini path    : %1").arg(povrayIniPath.isEmpty() ? QObject::tr("Not found") : QDir::toNativeSeparators(povrayIniPath)));
-
-    resourceFile.setFile(QString("%1/%2/resources/include/%3").arg(lpub3d3rdPartyAppDir, VER_POVRAY_STR, VER_POVRAY_INC_FILE));
-    if (resourceFile.exists())
-        povrayIncPath = resourceFile.absolutePath();
-    logInfo() << qUtf8Printable(QObject::tr("POVRay include path: %1").arg(povrayIncPath.isEmpty() ? QObject::tr("Not found") : QDir::toNativeSeparators(povrayIncPath)));
-
-    resourceFile.setFile(QString("%1/%2/resources/scenes/%3").arg(lpub3d3rdPartyAppDir, VER_POVRAY_STR, VER_POVRAY_SCENE_FILE));
-    if (resourceFile.exists())
-        povrayScenePath = resourceFile.absolutePath();
-    logInfo() << qUtf8Printable(QObject::tr("POVRay scene path  : %1").arg(povrayScenePath.isEmpty() ? QObject::tr("Not found") : QDir::toNativeSeparators(povrayScenePath)));
-
-    logInfo() << qUtf8Printable(QObject::tr("Renderer is %1%2.")
-                            .arg(rendererNames[preferredRenderer],
-                                 preferredRenderer == RENDERER_POVRAY
-                                 ? QObject::tr(" (POV file generator is %1)")
-                                               .arg(useNativePovGenerator
-                                                    ? rendererNames[RENDERER_NATIVE]
-                                                    : rendererNames[RENDERER_LDVIEW])
-                                 : preferredRenderer == RENDERER_LDVIEW
-                                     ? enableLDViewSingleCall
-                                         ? enableLDViewSnaphsotList
-                                             ? QObject::tr(" (Single Call using Export File List)")
-                                             : QObject::tr(" (Single Call)")
-                                         : ""
-                                     : ""));
+    logInfo() << qUtf8Printable(QObject::tr("Renderer is %1.").arg(rendererNames[preferredRenderer]));
 
     // default camera preferences;
     if ( ! Settings.contains(QString("%1/%2").arg(SETTINGS,"AssemblyCameraLatitude"))) {
@@ -3092,596 +2674,6 @@ void Preferences::rendererPreferences()
     }
 
     Preferences::setMessageLogging();
-}
-
-void Preferences::setLDGLiteIniParams()
-{
-    if (!ldgliteInstalled)
-        return;
-
-    QString inFileName;
-    QFileInfo resourceFile;
-    QFile confFileIn, confFileOut;
-    rx.setPattern("^__NOTE:");
-
-    resourceFile.setFile(QString("%1/%2/config/%3").arg(lpub3d3rdPartyConfigDir, VER_LDGLITE_STR, VER_LDGLITE_INI_FILE));
-    if (!resourceFile.exists()) {
-        logInfo() << qUtf8Printable(QObject::tr("Initializing %1...").arg(resourceFile.absoluteFilePath()));
-        inFileName = QString("%1/%2").arg(dataLocation, resourceFile.fileName());
-        if (!resourceFile.absoluteDir().exists())
-            resourceFile.absoluteDir().mkpath(".");
-        confFileIn.setFileName(QDir::toNativeSeparators(inFileName));;
-        confFileOut.setFileName(QString("%1/%2/config/%3").arg(lpub3d3rdPartyConfigDir, VER_LDGLITE_STR, resourceFile.fileName()));
-        if (confFileIn.open(QIODevice::ReadOnly) && confFileOut.open(QIODevice::WriteOnly | QIODevice::Text)) {
-            QTextStream input(&confFileIn);
-            QTextStream output(&confFileOut);
-            while (!input.atEnd())
-            {
-                QString line = input.readLine();
-                // Remove Template note from used instance
-                if (line.contains(rx)) {
-                    continue;
-                }
-                output << line << lpub_endl;
-            }
-            confFileIn.close();
-            confFileOut.close();
-        } else {
-            QString confFileError;
-            if (!confFileIn.errorString().isEmpty())
-                confFileError.append(QString(" confFileInError: %1").arg(confFileIn.errorString()));
-            if (!confFileOut.errorString().isEmpty())
-                confFileError.append(QString(" confFileOutError: %1").arg(confFileOut.errorString()));
-            logError() << qUtf8Printable(QObject::tr("Could not open ldglite.ini input or output file: %1").arg(confFileError));
-        }
-    }
-    confFileIn.setFileName(resourceFile.absoluteFilePath());
-    if (confFileIn.open(QIODevice::ReadOnly))
-    {
-        ldgliteParms.clear();
-        rx.setPattern("^-.*");
-        QTextStream input(&confFileIn);
-        while (!input.atEnd())
-        {
-            QString line = input.readLine();
-            if (line.contains(rx))
-            {
-                //logDebug() << qUtf8Printable(QObject::tr("Line PARAM: %1").arg(line));
-                ldgliteParms << line;
-            }
-        }
-        confFileIn.close();
-    } else {
-        QString confFileError;
-        if (!confFileIn.errorString().isEmpty())
-            confFileError.append(QString(" confFileInError: %1").arg(confFileIn.errorString()));
-        logError() << qUtf8Printable(QObject::tr("Could not open ldglite.ini input file: %1").arg(confFileError));
-    }
-    if (preferredRenderer == RENDERER_LDGLITE)
-        logInfo() << qUtf8Printable(QObject::tr("LDGLite Parameters :%1").arg((ldgliteParms.isEmpty() ? QObject::tr("No parameters") : ldgliteParms.join(" "))));
-    if (resourceFile.exists())
-        ldgliteIni = resourceFile.absoluteFilePath(); // populate ldglite ini file
-    logInfo() << qUtf8Printable(QObject::tr("LDGLite.ini file   : %1").arg(ldgliteIni.isEmpty() ? QObject::tr("Not found") : QDir::toNativeSeparators(ldgliteIni)));
-}
-
-void Preferences::updateLDVExportIniFile(UpdateFlag updateFlag)
-{
-    QString inFileName;
-    QFileInfo resourceFile;
-    QFile confFileIn, confFileOut, oldFile;
-    QDateTime timeStamp = QDateTime::currentDateTime();
-
-    resourceFile.setFile(QString("%1/%2").arg(lpub3dLDVConfigDir, VER_NATIVE_EXPORT_INI_FILE));
-    if (resourceFile.exists())
-    {
-        if (updateFlag == SkipExisting) {
-            nativeExportIni = resourceFile.absoluteFilePath(); // populate Native Export file file
-            logInfo() << qUtf8Printable(QObject::tr("Native Export file : %1").arg(QDir::toNativeSeparators(nativeExportIni)));
-            return;
-        }
-        logInfo() << qUtf8Printable(QObject::tr("Updating %1...").arg(resourceFile.absoluteFilePath()));
-        inFileName = QString("%1.%2").arg(resourceFile.absoluteFilePath(),timeStamp.toString("ddMMyyhhmmss"));
-        oldFile.setFileName(resourceFile.absoluteFilePath());
-        oldFile.rename(inFileName);
-    } else {
-        logInfo() << qUtf8Printable(QObject::tr("Initializing %1...").arg(resourceFile.absoluteFilePath()));
-        inFileName = QString("%1/%2").arg(dataLocation, resourceFile.fileName());
-        if (!resourceFile.absoluteDir().exists())
-            resourceFile.absoluteDir().mkpath(".");
-    }
-    confFileIn.setFileName(QDir::toNativeSeparators(inFileName));
-    confFileOut.setFileName(QString("%1/%2").arg(lpub3dLDVConfigDir, resourceFile.fileName()));
-    if (confFileIn.open(QIODevice::ReadOnly) && confFileOut.open(QIODevice::WriteOnly | QIODevice::Text))
-    {
-        QTextStream input(&confFileIn);
-        QTextStream output(&confFileOut);
-        while (!input.atEnd())
-        {
-            QString line = input.readLine();
-            // Remove Template note from used instance
-            rx.setPattern("^__NOTE:");
-            if (line.contains(rx)) {
-                continue;
-            }
-            // strip EdgeThickness because set in renderer parameters
-            rx.setPattern("^EdgeThickness=");
-            if (line.contains(rx)) {
-                continue;
-            }
-            //logDebug() << qUtf8Printable(QObject::tr("Line INPUT: %1").arg(line));
-            // set ldraw dir
-            rx.setPattern("^LDrawDir=");
-            if (line.contains(rx))
-            {
-                line.clear();
-                line = QString("LDrawDir=%1").arg(QDir::toNativeSeparators(ldrawLibPath));
-            }
-            // set lgeo paths as required
-            rx.setPattern("^XmlMapPath=");
-            if (line.contains(rx))
-            {
-                line.clear();
-                if (lgeoPath.isEmpty())
-                {
-                    line = QString("XmlMapPath=");
-                } else {
-                    line = QString("XmlMapPath=%1").arg(QDir::toNativeSeparators(QString("%1/%2").arg(lgeoPath, VER_LGEO_XML_FILE)));
-                }
-            }
-            logInfo() << qUtf8Printable(QObject::tr("NativePOV.ini OUT: %1").arg(line));
-            output << line << lpub_endl;
-        }
-        confFileIn.close();
-        confFileOut.close();
-    } else {
-        QString confFileError;
-        if (!confFileIn.errorString().isEmpty())
-            confFileError.append(QString(" confFileInError: %1\n").arg(confFileIn.errorString()));
-        if (!confFileOut.errorString().isEmpty())
-            confFileError.append(QString(" confFileOutError: %1").arg(confFileOut.errorString()));
-        logError() << qUtf8Printable(QObject::tr("Could not open NativePOV.ini input or output file: %1").arg(confFileError));
-    }
-    if (resourceFile.exists())
-        nativeExportIni = resourceFile.absoluteFilePath(); // populate native POV ini file
-    if (oldFile.exists())
-        oldFile.remove();                               // delete old file
-    logInfo() << qUtf8Printable(QObject::tr("NativePOV ini file : %1").arg(nativeExportIni.isEmpty() ? QObject::tr("Not found") : QDir::toNativeSeparators(nativeExportIni)));
-}
-
-void Preferences::updateLDViewIniFile(UpdateFlag updateFlag)
-{
-    if (!ldviewInstalled)
-        return;
-
-    QString inFileName;
-    QFileInfo resourceFile;
-    QFile confFileIn, confFileOut, oldFile;
-    QDateTime timeStamp = QDateTime::currentDateTime();
-
-    resourceFile.setFile(QString("%1/%2/config/%3").arg(lpub3d3rdPartyConfigDir, VER_LDVIEW_STR, VER_LDVIEW_INI_FILE));
-    if (resourceFile.exists())
-    {
-        if (updateFlag == SkipExisting) {
-             ldviewIni = QDir::toNativeSeparators(resourceFile.absoluteFilePath()); // populate ldview ini file
-            logInfo() << qUtf8Printable(QObject::tr("LDView ini file    : %1").arg(QDir::toNativeSeparators(ldviewIni)));
-             return;
-        }
-        logInfo() << QString("Updating %1...").arg(resourceFile.absoluteFilePath());
-        inFileName = QString("%1.%2").arg(resourceFile.absoluteFilePath(),timeStamp.toString("ddMMyyhhmmss"));
-        oldFile.setFileName(resourceFile.absoluteFilePath());
-        oldFile.rename(inFileName);
-    } else {
-        logInfo() << qUtf8Printable(QObject::tr("Initializing %1...").arg(resourceFile.absoluteFilePath()));
-        inFileName = QString("%1/%2/resources/config/%3").arg(lpub3d3rdPartyAppDir, VER_LDVIEW_STR, resourceFile.fileName());
-        if (!resourceFile.absoluteDir().exists())
-            resourceFile.absoluteDir().mkpath(".");
-    }
-    confFileIn.setFileName(QDir::toNativeSeparators(inFileName));
-    confFileOut.setFileName(QString("%1/%2/config/%3").arg(lpub3d3rdPartyConfigDir, VER_LDVIEW_STR, resourceFile.fileName()));
-    if (confFileIn.open(QIODevice::ReadOnly) && confFileOut.open(QIODevice::WriteOnly | QIODevice::Text))
-    {
-        QTextStream input(&confFileIn);
-        QTextStream output(&confFileOut);
-        while (!input.atEnd())
-        {
-            QString line = input.readLine();
-            // strip EdgeThickness because set in renderer parameters
-            rx.setPattern("^EdgeThickness=");
-            if (line.contains(rx)) {
-                continue;
-            }
-            //logDebug() << qUtf8Printable(QObject::tr("Line INPUT: %1").arg(line));
-            // set ldraw dir
-            rx.setPattern("^LDrawDir=");
-            if (line.contains(rx))
-            {
-                line.clear();
-                line = QString("LDrawDir=%1").arg(QDir::toNativeSeparators(ldrawLibPath));
-            }
-            // set AutoCrop=0
-//            rx.setPattern("^AutoCrop=");
-//            if (line.contains(rx)) {
-//                line.clear();
-//                line = QString("AutoCrop=1");
-//            }
-            logInfo() << qUtf8Printable(QObject::tr("LDView.ini OUT: %1").arg(line));
-            output << line << lpub_endl;
-        }
-        confFileIn.close();
-        confFileOut.close();
-    } else {
-        QString confFileError;
-        if (!confFileIn.errorString().isEmpty())
-            confFileError.append(QString(" confFileInError: %1\n").arg(confFileIn.errorString()));
-        if (!confFileOut.errorString().isEmpty())
-            confFileError.append(QString(" confFileOutError: %1").arg(confFileOut.errorString()));
-        logError() << qUtf8Printable(QObject::tr("Could not open LDView.ini input or output file: %1").arg(confFileError));
-    }
-    if (resourceFile.exists())
-        ldviewIni = resourceFile.absoluteFilePath(); // populate ldview ini file
-    if (oldFile.exists())
-        oldFile.remove();                            // delete old file
-    logInfo() << qUtf8Printable(QObject::tr("LDView ini file    : %1").arg(ldviewIni.isEmpty() ? QObject::tr("Not found") : QDir::toNativeSeparators(ldviewIni)));
-}
-
-void Preferences::updateLDViewPOVIniFile(UpdateFlag updateFlag)
-{
-     if (!ldviewInstalled || !povRayInstalled)
-         return;
-
-    QString inFileName;
-    QFileInfo resourceFile;
-    QFile confFileIn, confFileOut, oldFile;
-    QDateTime timeStamp = QDateTime::currentDateTime();
-
-    resourceFile.setFile(QString("%1/%2/config/%3").arg(lpub3d3rdPartyConfigDir, VER_LDVIEW_STR, VER_LDVIEW_POV_INI_FILE));
-    if (resourceFile.exists())
-    {
-        if (updateFlag == SkipExisting) {
-            ldviewPOVIni = resourceFile.absoluteFilePath(); // populate ldview POV ini file
-            logInfo() << qUtf8Printable(QObject::tr("LDViewPOV ini file : %1").arg(QDir::toNativeSeparators(ldviewPOVIni)));
-            return;
-        }
-        logInfo() << qUtf8Printable(QObject::tr("Updating %1...").arg(resourceFile.absoluteFilePath()));
-        inFileName = QString("%1.%2").arg(resourceFile.absoluteFilePath(),timeStamp.toString("ddMMyyhhmmss"));
-        oldFile.setFileName(resourceFile.absoluteFilePath());
-        oldFile.rename(inFileName);
-    } else {
-        logInfo() << qUtf8Printable(QObject::tr("Initializing %1...").arg(resourceFile.absoluteFilePath()));
-        inFileName = QString("%1/%2/resources/config/%3").arg(lpub3d3rdPartyAppDir, VER_LDVIEW_STR, resourceFile.fileName());
-        if (!resourceFile.absoluteDir().exists())
-            resourceFile.absoluteDir().mkpath(".");
-    }
-    confFileIn.setFileName(QDir::toNativeSeparators(inFileName));
-    confFileOut.setFileName(QString("%1/%2/config/%3").arg(lpub3d3rdPartyConfigDir, VER_LDVIEW_STR, resourceFile.fileName()));
-    if (confFileIn.open(QIODevice::ReadOnly) && confFileOut.open(QIODevice::WriteOnly | QIODevice::Text))
-    {
-        QTextStream input(&confFileIn);
-        QTextStream output(&confFileOut);
-        while (!input.atEnd())
-        {
-            QString line = input.readLine();
-            // strip EdgeThickness because set in renderer parameters
-            rx.setPattern("^EdgeThickness=");
-            if (line.contains(rx)) {
-              continue;
-            }
-            //logDebug() << qUtf8Printable(QObject::tr("Line INPUT: %1").arg(line));
-            // set ldraw dir
-            rx.setPattern("^LDrawDir=");
-            if (line.contains(rx))
-            {
-                line.clear();
-                line = QString("LDrawDir=%1").arg(QDir::toNativeSeparators(ldrawLibPath));
-            }
-            // set lgeo paths as required
-            rx.setPattern("^XmlMapPath=");
-            if (line.contains(rx))
-            {
-                line.clear();
-                if (lgeoPath.isEmpty())
-                {
-                    line = QString("XmlMapPath=");
-                } else {
-                    line = QString("XmlMapPath=%1").arg(QDir::toNativeSeparators(QString("%1/%2").arg(lgeoPath, VER_LGEO_XML_FILE)));
-                }
-            }
-            logInfo() << qUtf8Printable(QObject::tr("LDViewPOV.ini OUT: %1").arg(line));
-            output << line << lpub_endl;
-        }
-        confFileIn.close();
-        confFileOut.close();
-    } else {
-        QString confFileError;
-        if (!confFileIn.errorString().isEmpty())
-            confFileError.append(QString(" confFileInError: %1\n").arg(confFileIn.errorString()));
-        if (!confFileOut.errorString().isEmpty())
-            confFileError.append(QString(" confFileOutError: %1").arg(confFileOut.errorString()));
-        logError() << qUtf8Printable(QObject::tr("Could not open LDViewPOV.ini input or output file: %1").arg(confFileError));
-    }
-    if (resourceFile.exists())
-        ldviewPOVIni = resourceFile.absoluteFilePath(); // populate ldview POV ini file
-    if (oldFile.exists())
-        oldFile.remove();                               // delete old file
-    logInfo() << qUtf8Printable(QObject::tr("LDViewPOV ini file : %1").arg(ldviewPOVIni.isEmpty() ? QObject::tr("Not found") : QDir::toNativeSeparators(ldviewPOVIni)));
-}
-
-void Preferences::updatePOVRayConfFile(UpdateFlag updateFlag)
-{
-    if (!povRayInstalled)
-        return;
-
-    QString inFileName;
-    QFileInfo resourceFile;
-    QFile confFileIn, confFileOut, oldFile;
-    QDateTime timeStamp = QDateTime::currentDateTime();
-
-    // POV-Ray Conf
-    resourceFile.setFile(QString("%1/%2/config/%3").arg(lpub3d3rdPartyConfigDir, VER_POVRAY_STR ,VER_POVRAY_CONF_FILE));
-    if (resourceFile.exists())
-    {
-        if (updateFlag == SkipExisting) {
-            povrayConf = resourceFile.absoluteFilePath();  // populate povray conf file
-            logInfo() << qUtf8Printable(QObject::tr("POVRay conf file   : %1").arg(QDir::toNativeSeparators(povrayConf)));
-            updatePOVRayConfigFiles();
-            return;
-        }
-        logInfo() << qUtf8Printable(QObject::tr("Updating %1...").arg(QDir::toNativeSeparators(resourceFile.absoluteFilePath())));
-        inFileName = QString("%1.%2").arg(resourceFile.absoluteFilePath(),timeStamp.toString("ddMMyyhhmmss"));
-        oldFile.setFileName(resourceFile.absoluteFilePath());
-        oldFile.rename(inFileName);
-    } else {
-        logInfo() << qUtf8Printable(QObject::tr("Initializing %1...").arg(QDir::toNativeSeparators(resourceFile.absoluteFilePath())));
-        inFileName = QString("%1/%2/resources/config/%3").arg(lpub3d3rdPartyAppDir, VER_POVRAY_STR, resourceFile.fileName());
-        if (!resourceFile.absoluteDir().exists())
-            resourceFile.absoluteDir().mkpath(".");
-    }
-    confFileIn.setFileName(QDir::toNativeSeparators(inFileName));
-    confFileOut.setFileName(QString("%1/%2/config/%3").arg(lpub3d3rdPartyConfigDir, VER_POVRAY_STR, resourceFile.fileName()));
-    if (confFileIn.open(QIODevice::ReadOnly) && confFileOut.open(QIODevice::WriteOnly | QIODevice::Text))
-    {
-        QString povsysdir  = QString("%1/3rdParty/%2").arg(lpub3dPath, VER_POVRAY_STR);
-        QString povuserdir = QString("AppData/Local/%1 Software/%1/3rdParty/%2").arg(VER_PRODUCTNAME_STR, VER_POVRAY_STR);
-
-        QTextStream input(&confFileIn);
-        QTextStream output(&confFileOut);
-        while (!input.atEnd())
-        {
-            QString line = input.readLine();
-            //logDebug() << qUtf8Printable(QObject::tr("Line INPUT: %1").arg(line));
-            rx.setPattern("^read* =");
-            if (line.contains(rx) && oldFile.exists())
-            {
-                if (lgeoPath != "")
-                {
-                    rx.setPattern("[\\/|\\\\]ar");
-                    if (line.contains(rx))
-                    {
-                        line.clear();
-                        line = QString("read* = \"%1\"").arg(QDir::toNativeSeparators(QString("%1/ar").arg(lgeoPath)));
-                    }
-                    rx.setPattern("[\\/|\\\\]lg");
-                    if (line.contains(rx))
-                    {
-                        line.clear();
-                        line = QString("read* = \"%1\"").arg(QDir::toNativeSeparators(QString("%1/lg").arg(lgeoPath)));
-                    }
-                    rx.setPattern("[\\/|\\\\]stl");
-                    if (lgeoStlLib && line.contains(rx))
-                    {
-                        line.clear();
-                        line = QString("read* = \"%1\"").arg(QDir::toNativeSeparators(QString("%1/stl").arg(lgeoPath)));
-                    }
-                }
-            } else {
-                QString locationsComment = QString("You can use %HOME%, %INSTALLDIR% and the working directory "
-                                                   "(e.g. %1) as the origin to define permitted paths:")
-                                                   .arg(QDir::toNativeSeparators(QDir::homePath()+"/MOCs/myModel"));                
-                QString userHome =
-#if defined Q_OS_WIN
-                    QLatin1String("%USERPROFILE%");
-#else
-                    QLatin1String("${HOME}");
-#endif
-                QString homedirComment = QString("%HOME% is hard-coded to the %1 environment variable (%2).")
-                                                 .arg(userHome, QDir::toNativeSeparators(QDir::homePath()));
-
-                QString workingdirComment = QString("The working directory (e.g. %1) is where %2-Trace is called from.")
-                                                    .arg(QDir::toNativeSeparators(QDir::homePath()+"/MOCs/myModel"), VER_PRODUCTNAME_STR);
-
-                // set application 3rd party renderers path
-                line.replace(QString("__USEFUL_LOCATIONS_COMMENT__"),locationsComment);
-                line.replace(QString("__HOMEDIR_COMMENT__"),homedirComment);
-                line.replace(QString("__WORKINGDIR_COMMENT__"),workingdirComment);
-                line.replace(QString("__POVSYSDIR__"),QDir::toNativeSeparators(povsysdir));
-                line.replace(QString("__POVUSERDIR__"),QDir::toNativeSeparators(povuserdir));
-                // set lgeo paths as required
-                if (lgeoPath != "")
-                {
-                    line.replace(QString("; read* = \"__LGEOARDIR__"), QString("read* = \"%1").arg(QDir::toNativeSeparators(lgeoPath)));
-                    line.replace(QString("; read* = \"__LGEOLGDIR__"), QString("read* = \"%1").arg(QDir::toNativeSeparators(lgeoPath)));
-                    if (lgeoStlLib) {
-                        line.replace(QString("; read* = \"__LGEOSTLDIR__"), QString("read* = \"%1").arg(QDir::toNativeSeparators(lgeoPath)));
-                    }
-                }
-            }
-            //if (portableDistribution) {
-            //    QString homedir = QDir::toNativeSeparators(QString("%HOME%/%1/config").arg(povuserdir));
-            //    QString portableHomedir = QDir::toNativeSeparators(resourceFile.absolutePath());
-            //    line.replace(homedir,portableHomedir,Qt::CaseInsensitive);
-            //}
-            logInfo() << qUtf8Printable(QObject::tr("POV-Ray.conf OUT: %1").arg(line));
-            output << line << lpub_endl;
-        }
-        confFileIn.close();
-        confFileOut.close();
-    } else {
-        QString confFileError;
-        if (!confFileIn.errorString().isEmpty())
-            confFileError.append(QString(" confFileInError: %1\n").arg(confFileIn.errorString()));
-        if (!confFileOut.errorString().isEmpty())
-            confFileError.append(QString(" confFileOutError: %1").arg(confFileOut.errorString()));
-        logError() << qUtf8Printable(QObject::tr("Could not open POVRay.conf input or output file: %1").arg(confFileError));
-    }
-    if (resourceFile.exists())
-        povrayConf = resourceFile.absoluteFilePath();  // populate povray conf file
-    if (oldFile.exists())
-        oldFile.remove();                              // delete old file
-    logInfo() << qUtf8Printable(QObject::tr("POVRay conf file   : %1").arg(povrayConf.isEmpty() ? QObject::tr("Not found") : QDir::toNativeSeparators(povrayConf)));
-
-    updatePOVRayConfigFiles();
-}
-
-void Preferences::updatePOVRayConfigFiles() {
-#if defined Q_OS_WIN
-    if (preferredRenderer == RENDERER_POVRAY) {
-        QString targetFolder, destFolder, dataPath, targetFile, destFile, saveFile;
-        QStringList dataPathList =
-#if QT_VERSION >= QT_VERSION_CHECK(6,0,0)
-            QStandardPaths::standardLocations(QStandardPaths::AppDataLocation);
-#else
-            QStandardPaths::standardLocations(QStandardPaths::AppLocalDataLocation);
-#endif
-        QFileInfo fileInfo, saveFileInfo;
-        dataPath     = dataPathList.first();
-        destFolder   = QString("%1/3rdParty/%2/config").arg(dataPath, VER_POVRAY_STR);
-        targetFolder = QString("%1/3rdParty/%2/config").arg(lpub3dPath, VER_POVRAY_STR);
-        if (portableDistribution) {
-            targetFile = QString("%1/povray.conf").arg(targetFolder);
-            destFile   = QString("%1/povray.conf").arg(destFolder);
-            saveFile   = QString("%1/povray_install.conf").arg(destFolder);
-            fileInfo.setFile(destFile);
-            saveFileInfo.setFile(saveFile);
-            if (! saveFileInfo.exists()) {
-                if (fileInfo.exists()) {
-                    QFile file(fileInfo.absoluteFilePath());
-                    if (! file.rename(saveFile) || ! QFile::copy(targetFile,destFile)) {
-                        logError() << qUtf8Printable(QObject::tr("Could not copy %1 to %2").arg(targetFile, destFile));
-                    } else {
-                        logInfo() << qUtf8Printable(QObject::tr("Copied 'portable' POVRay conf file %1").arg(destFile));
-                    }
-                } else if (! QFile::copy(targetFile,destFile)) {
-                    logError() << qUtf8Printable(QObject::tr("Could not copy %1 to %2").arg(targetFile, destFile));
-                }
-            }
-            targetFile = QString("%1/povray.ini").arg(targetFolder);
-            destFile   = QString("%1/povray.ini").arg(destFolder);
-            saveFile   = QString("%1/povray_install.ini").arg(destFolder);
-            fileInfo.setFile(destFile);
-            saveFileInfo.setFile(saveFile);
-            if (! saveFileInfo.exists()) {
-                if (fileInfo.exists()) {
-                    QFile file(fileInfo.absoluteFilePath());
-                    if (! file.rename(saveFile) || ! QFile::copy(targetFile,destFile)) {
-                        logError() << qUtf8Printable(QObject::tr("Could not copy %1 to %2").arg(targetFile, destFile));
-                    } else {
-                        logInfo() << qUtf8Printable(QObject::tr("Copied 'portable' POVRay ini file %1").arg(destFile));
-                    }
-                } else if (! QFile::copy(targetFile,destFile)) {
-                    logError() << qUtf8Printable(QObject::tr("Could not copy %1 to %2").arg(targetFile, destFile));
-                }
-            }
-        } else {
-            saveFile = QString("%1/povray_install.conf").arg(destFolder);
-            saveFileInfo.setFile(saveFile);
-            if (saveFileInfo.exists()) {
-                destFile = QString("%1/povray.conf").arg(destFolder);
-                fileInfo.setFile(destFile);
-                QFile file2(saveFileInfo.absoluteFilePath());
-                if (fileInfo.exists()) {
-                    QFile file(fileInfo.absoluteFilePath());
-                    if (! file.remove(destFile) || ! file2.rename(destFile)) {
-                        logError() << qUtf8Printable(QObject::tr("Could not rename %1 to %2").arg(targetFile, destFile));
-                    } else {
-                        logInfo() << qUtf8Printable(QObject::tr("Renamed 'installed' POVRay conf file %1").arg(destFile));
-                    }
-                } else if (! file2.rename(destFile)) {
-                    logError() << qUtf8Printable(QObject::tr("Could not rename %1 to %2").arg(targetFile, destFile));
-                }
-            }
-            saveFile = QString("%1/povray_install.ini").arg(destFolder);
-            saveFileInfo.setFile(saveFile);
-            if (saveFileInfo.exists()) {
-                destFile = QString("%1/povray.ini").arg(destFolder);
-                fileInfo.setFile(destFile);
-                QFile file2(saveFileInfo.absoluteFilePath());
-                if (fileInfo.exists()) {
-                    QFile file(fileInfo.absoluteFilePath());
-                    if (! file.remove(destFile) || ! file2.rename(destFile)) {
-                        logError() << qUtf8Printable(QObject::tr("Could not rename %1 to %2").arg(targetFile, destFile));
-                    } else {
-                        logInfo() << qUtf8Printable(QObject::tr("Renamed 'installed' POVRay ini file %1").arg(destFile));
-                    }
-                } else if (! file2.rename(destFile)) {
-                    logError() << qUtf8Printable(QObject::tr("Could not rename %1 to %2").arg(targetFile, destFile));
-                }
-            }
-
-        }
-    }
-#else
-    return;
-#endif
-}
-
-void Preferences::updatePOVRayIniFile(UpdateFlag updateFlag)
-{
-    if (!povRayInstalled)
-        return;
-
-    QString inFileName;
-    QFileInfo resourceFile;
-    QFile confFileIn, confFileOut, oldFile;
-    QDateTime timeStamp = QDateTime::currentDateTime();
-
-    resourceFile.setFile(QString("%1/%2/%3").arg(lpub3d3rdPartyConfigDir, VER_POVRAY_STR "/config" ,VER_POVRAY_INI_FILE));
-    if (resourceFile.exists())
-    {
-        if (updateFlag == SkipExisting) {
-            povrayIni = resourceFile.absoluteFilePath();     // populate povray ini file
-            logInfo() << qUtf8Printable(QObject::tr("POVRay ini file    : %1").arg(QDir::toNativeSeparators(povrayIni)));
-           return;
-        }
-        logInfo() << qUtf8Printable(QObject::tr("Updating %1...").arg(resourceFile.absoluteFilePath()));
-        inFileName = QString("%1.%2").arg(resourceFile.absoluteFilePath(),timeStamp.toString("ddMMyyhhmmss"));
-        oldFile.setFileName(resourceFile.absoluteFilePath());
-        oldFile.rename(inFileName);
-    } else {
-       logInfo() << qUtf8Printable(QObject::tr("Initializing %1...").arg(resourceFile.absoluteFilePath()));
-       inFileName = QString("%1/%2/resources/config/%3").arg(lpub3d3rdPartyAppDir, VER_POVRAY_STR, resourceFile.fileName());
-       if (!resourceFile.absoluteDir().exists())
-           resourceFile.absoluteDir().mkpath(".");
-    }
-    confFileIn.setFileName(QDir::toNativeSeparators(inFileName));
-    confFileOut.setFileName(QString("%1/%2/config/%3").arg(lpub3d3rdPartyConfigDir, VER_POVRAY_STR, resourceFile.fileName()));
-    if (confFileIn.open(QIODevice::ReadOnly) && confFileOut.open(QIODevice::WriteOnly | QIODevice::Text))
-    {
-        QTextStream input(&confFileIn);
-        QTextStream output(&confFileOut);
-        while (!input.atEnd())
-        {
-            // set the application 3rd party renderers path
-            QString line = input.readLine();
-            if (! oldFile.exists())
-              line.replace(QString("__POVSYSDIR__"), QDir::toNativeSeparators(QString("%1/3rdParty/%2").arg(lpub3dPath, VER_POVRAY_STR)));
-            logInfo() << qUtf8Printable(QObject::tr("POV-Ray.ini OUT: %1").arg(line));
-            output << line << lpub_endl;
-        }
-        confFileIn.close();
-        confFileOut.close();
-    } else {
-        QString confFileError;
-        if (!confFileIn.errorString().isEmpty())
-            confFileError.append(QString(" confFileInError: %1\n").arg(confFileIn.errorString()));
-        if (!confFileOut.errorString().isEmpty())
-            confFileError.append(QString(" confFileOutError: %1").arg(confFileOut.errorString()));
-        logError() << qUtf8Printable(QObject::tr("Could not open POVRay.ini input or output file: %1").arg(confFileError));
-    }
-    if (resourceFile.exists())
-        povrayIni = resourceFile.absoluteFilePath();     // populate povray ini file
-    if (oldFile.exists())
-        oldFile.remove();                              // delete old file
-    logInfo() << qUtf8Printable(QObject::tr("POVRay ini file    : %1").arg(povrayIni.isEmpty() ? QObject::tr("Not found") : QDir::toNativeSeparators(povrayIni)));
 }
 
 void Preferences::unitsPreferences()
@@ -4825,75 +3817,6 @@ void Preferences::setSceneGuideColorPreference(QString s)
   Settings.setValue(QString("%1/%2").arg(SETTINGS,sceneGuideColorKey),uValue);
 }
 
-void Preferences::setBlenderExePathPreference(QString s)
-{
-  QSettings Settings;
-  blenderInstalled = true;
-  if (!QFileInfo::exists(s)) {
-      setBlenderImportModule(s);
-      setBlenderVersionPreference(s);
-      blenderInstalled = false;
-  } else
-      blenderExe = QDir::toNativeSeparators(s);
-  QString const blenderExeKey("BlenderExeFile");
-  if (blenderExe.isEmpty())
-      Settings.remove(QString("%1/%2").arg(SETTINGS,blenderExeKey));
-  else
-      Settings.setValue(QString("%1/%2").arg(SETTINGS,blenderExeKey),QVariant(blenderExe));
-}
-
-void Preferences::setBlenderVersionPreference(QString s)
-{
-    QSettings Settings;
-    blenderVersion = s;
-    QString const blenderVersionKey("BlenderVersion");
-    if (s.isEmpty()) {
-        Settings.remove(QString("%1/%2").arg(SETTINGS,blenderVersionKey));
-        setBlenderImportModule(s);
-        blenderAddonVersion.clear();
-        blenderInstalled = false;
-    } else {
-        Settings.setValue(QString("%1/%2").arg(SETTINGS,blenderVersionKey),QVariant(blenderVersion));
-        QStringList const &items = s.split("|");
-        if (items.size()) {
-            blenderVersion = items.first();
-            if (items.size() > 1)
-                blenderAddonVersion = items.last();
-        }
-    }
-}
-
-void Preferences::setBlenderLDrawConfigPreference(QString s)
-{
-    QSettings Settings;
-    blenderLDrawConfigFile = QDir::toNativeSeparators(s);
-    QString const blenderLDrawConfigKey("BlenderLDrawConfigFile");
-    if (s.isEmpty())
-        Settings.remove(QString("%1/%2").arg(SETTINGS,blenderLDrawConfigKey));
-    else
-        Settings.setValue(QString("%1/%2").arg(SETTINGS,blenderLDrawConfigKey),QVariant(blenderLDrawConfigFile));
-}
-
-void Preferences::setBlenderImportModule(QString s)
-{
-    QSettings Settings;
-    blenderImportModule = s;
-    QString const blenderImportModuleKey("BlenderImportModule");
-    if (s.isEmpty())
-        Settings.remove(QString("%1/%2").arg(SETTINGS,blenderImportModuleKey));
-    else
-        Settings.setValue(QString("%1/%2").arg(SETTINGS,blenderImportModuleKey),QVariant(blenderImportModule));
-}
-
-void Preferences::setBlenderAddonVersionCheck(bool i)
-{
-  QSettings Settings;
-  blenderAddonVersionCheck = i;
-  QVariant uValue(i);
-  QString const settingsKey("BlenderAddonVersionCheck");
-  Settings.setValue(QString("%1/%2").arg(SETTINGS,settingsKey),uValue);
-}
-
 void Preferences::removeBuildModFormatPreference(bool i)
 {
   QSettings Settings;
@@ -4928,17 +3851,6 @@ void Preferences::recountPartsPreference(bool i)
   QVariant uValue(i);
   QString const recountPartsKey("RecountParts");
   Settings.setValue(QString("%1/%2").arg(SETTINGS,recountPartsKey),uValue);
-}
-
-bool Preferences::isBlender28OrLater()
-{
-    QStringList items = blenderVersion.split(" ");
-    QString vesionString = items.size() ? items.first() : QString();
-    bool ok;
-    qreal version = vesionString.toDouble(&ok);
-    if (ok)
-        return version > 2.79;
-    return true;
 }
 
 void Preferences::annotationPreferences()
@@ -5424,21 +4336,10 @@ bool Preferences::getPreferences()
 
     bool returnResult = true;
     bool suspendFileDisplay = false;
-    bool updateLDViewConfigFiles = false;
 
     PreferencesDialog *dialog = lpub->preferencesDialog;
 
     dialog->setOptions(&Options);
-
-    // 'LDView INI settings
-    if (preferredRenderer == RENDERER_POVRAY) {
-        if (useNativePovGenerator)
-            LDVWidget::setIniFile(copyString(nativeExportIni.toLatin1().constData()));
-        else
-            LDVWidget::setIniFile(copyString(ldviewPOVIni.toLatin1().constData()));
-    } else if (preferredRenderer == RENDERER_LDVIEW) {
-        LDVWidget::setIniFile(copyString(ldviewIni.toLatin1().constData()));
-    }
 
     if (dynamic_cast<QDialog*>(dialog)->exec() == QDialog::Accepted) {
         QElapsedTimer timer;
@@ -5468,11 +4369,6 @@ bool Preferences::getPreferences()
             } else {
                 Settings.setValue(QString("%1/%2").arg(SETTINGS,ldrawLibPathKey),ldrawLibPath);
             }
-            // update LDView ini files
-            updateLDVExportIniFile(UpdateExisting);
-            updateLDViewIniFile(UpdateExisting);       //ldraw path changed
-            updateLDViewPOVIniFile(UpdateExisting);    //ldraw or lgeo paths changed
-            updateLDViewConfigFiles = true;            //set flag to true
 
             emit lpub->messageSig(LOG_INFO,QMessageBox::tr("LDraw Library path changed from %1 to %2")
                                   .arg(ldrawPathCompare, ldrawLibPath));
@@ -5526,97 +4422,10 @@ bool Preferences::getPreferences()
             }
 
             Render::setRenderer(preferredRenderer);
-            if (preferredRenderer == RENDERER_LDGLITE)
-                lpub->partWorkerLDSearchDirs().populateLdgLiteSearchDirs();
 
-            emit lpub->messageSig(LOG_INFO,QMessageBox::tr("Renderer preference changed from %1 to %2%3")
+            emit lpub->messageSig(LOG_INFO,QMessageBox::tr("Renderer preference changed from %1 to %2")
                                   .arg(rendererNames[preferredRendererCompare],
-                                       rendererNames[preferredRenderer],
-                                       preferredRenderer == RENDERER_POVRAY
-                                                               ? QMessageBox::tr(" (POV file generator is %1)")
-                                                                                 .arg(useNativePovGenerator
-                                                                                        ? RENDERER_NATIVE
-                                                                                        : RENDERER_LDVIEW)
-                                                               : preferredRenderer == RENDERER_LDVIEW
-                                                                     ? enableLDViewSingleCall
-                                                                           ? enableLDViewSnaphsotList
-                                                                                 ? QMessageBox::tr(" (Single Call using Export File List)")
-                                                                                 : QMessageBox::tr(" (Single Call)")
-                                                                           : QString()
-                                                                     : QString()));
-        }
-
-        if (enableLDViewSingleCall != dialog->enableLDViewSingleCall()) {
-            enableLDViewSingleCall = dialog->enableLDViewSingleCall();
-            Settings.setValue(QString("%1/%2").arg(SETTINGS,"EnableLDViewSingleCall"),enableLDViewSingleCall);
-
-            emit lpub->messageSig(LOG_INFO,QMessageBox::tr("Enable LDView Single Call is %1")
-                                  .arg(enableLDViewSingleCall ? On : Off));
-
-            emit lpub->messageSig(LOG_INFO,QMessageBox::tr("Enable LDView Snapshots List is %1")
-                                  .arg(enableLDViewSnaphsotList ? On : Off));
-        }
-
-        if (enableLDViewSnaphsotList != dialog->enableLDViewSnaphsotList()) {
-            enableLDViewSnaphsotList = dialog->enableLDViewSnaphsotList();
-            Settings.setValue(QString("%1/%2").arg(SETTINGS,"EnableLDViewSnapshotsList"),enableLDViewSnaphsotList);
-        }
-
-        if (lgeoPath != dialog->lgeoPath()) {
-            lgeoPath = QDir::toNativeSeparators(dialog->lgeoPath());
-            if(lgeoPath.isEmpty()) {
-                Settings.remove(QString("%1/%2").arg(POVRAY,"LGEOPath"));
-            } else {
-                Settings.setValue(QString("%1/%2").arg(POVRAY,"LGEOPath"),lgeoPath);
-            }
-            // update LDView ini files
-            if (!updateLDViewConfigFiles) {
-                updateLDViewPOVIniFile(UpdateExisting);    //ldraw or lgeo paths changed
-            }
-            updatePOVRayConfFile(UpdateExisting);          //lgeo path changed
-
-            if (!ldrawPathChanged)
-                emit lpub->messageSig(LOG_INFO,QMessageBox::tr("LGEO path preference changed from %1 to %2")
-                                      .arg(lgeoPathCompare, lgeoPath));
-        }
-
-        if (useNativePovGenerator != dialog->useNativePovGenerator())
-        {
-            useNativePovGenerator = dialog->useNativePovGenerator();
-            Settings.setValue(QString("%1/%2").arg(SETTINGS,"UseNativePovGenerator"),useNativePovGenerator);
-
-            emit lpub->messageSig(LOG_INFO,QMessageBox::tr("POV file generation renderer changed from %1 to %2")
-                                  .arg(povFileGeneratorCompare ? RENDERER_NATIVE : RENDERER_LDVIEW)
-                                  .arg(useNativePovGenerator ? RENDERER_NATIVE : RENDERER_LDVIEW));
-        }
-
-        if (povrayDisplay != dialog->povrayDisplay())
-        {
-            povrayDisplay = dialog->povrayDisplay();
-            Settings.setValue(QString("%1/%2").arg(SETTINGS,"POVRayDisplay"),povrayDisplay);
-        }
-
-        if (povrayRenderQuality != dialog->povrayRenderQuality())
-        {
-            povrayRenderQuality = dialog->povrayRenderQuality();
-            Settings.setValue(QString("%1/%2").arg(SETTINGS,"PovrayRenderQuality"),povrayRenderQuality);
-
-            emit lpub->messageSig(LOG_INFO,QMessageBox::tr("Povray Render Quality changed from %1 to %2")
-                                  .arg(povrayRenderQualityCompare == 0 ? "High" :
-                                       povrayRenderQualityCompare == 1 ? "Medium" : "Low")
-                                  .arg(povrayRenderQuality == 0 ? "High" :
-                                       povrayRenderQuality == 1 ? "Medium" : "Low"));
-
-            reloadFile |= preferredRenderer == RENDERER_POVRAY;
-        }
-
-        if (povrayAutoCrop != dialog->povrayAutoCrop())
-        {
-            povrayAutoCrop = dialog->povrayAutoCrop();
-            Settings.setValue(QString("%1/%2").arg(SETTINGS,"PovrayAutoCrop"),povrayAutoCrop);
-
-            emit lpub->messageSig(LOG_INFO,QMessageBox::tr("Povray AutoCrop is %1")
-                                  .arg(povrayAutoCrop ? On : Off));
+                                       rendererNames[preferredRenderer]));
         }
 
         if (rendererTimeout != dialog->rendererTimeout()) {
@@ -6762,150 +5571,6 @@ void Preferences::setLPub3DLoaded()
  *     Gui::setupFadeOrHighlight(...)
  *     Gui::clearCustomPartCache(...)
  */
-bool Preferences::setLDViewExtraSearchDirs(const QString &iniFile)
-{
-    bool retVal = true;
-    if (!ldviewInstalled || ldSearchDirs.isEmpty())
-        return retVal;
-
-    QFile confFile(iniFile);
-    QStringList contentList;
-    int dirNum = 0;
-    bool foundExtraSearchDirs = false;
-    bool inExtraSearchDirsSection = false;
-    static QRegularExpression prefSetRx;
-    QRegularExpressionMatch match;
-    prefSetRx.setPattern("^(\\bNative POV\\b|\\bNative STL\\b|\\bNative 3DS\\b|\\bNative Part List\\b|\\bPOV-Ray Render\\b)");
-    prefSetRx.setPatternOptions(QRegularExpression::CaseInsensitiveOption);
-
-    if (!confFile.exists()) {
-        logError() << qUtf8Printable(QObject::tr("Update LDV ExtraSearchDirs failed - %1.")
-                                     .arg(iniFile.isEmpty()
-                                          ? QObject::tr("no ini file specified")
-                                          : QObject::tr("%1 does not exist").arg(confFile.fileName())));
-        return false;
-    }
-
-    logInfo() << qUtf8Printable(QObject::tr("Updating LDV ExtraSearchDirs in %1").arg(iniFile));
-
-    auto processContent = [&](const QString &line )
-    {
-        if (inExtraSearchDirsSection) {                                  // in ExtraSearchDirs section
-            if (line.left(1) == QLatin1String("[") || line.isEmpty()) {  // at next section or empty line, insert search dirs
-                dirNum = 0;
-                QString nativePath;
-                for (QString &searchDir : ldSearchDirs) {
-                    dirNum++;
-                    if (dirNum <= ldSearchDirs.count()) {
-#ifdef Q_OS_WIN
-                        nativePath = QString(searchDir).replace("\\","\\\\");
-#else
-                        nativePath = QDir::toNativeSeparators(searchDir);
-#endif
-                        if (!contentList.contains(nativePath, Qt::CaseInsensitive)) {
-                            QString formattedSearchDir = QString("Dir%1=%2").arg(dirNum, 3, 10, QChar('0')).arg(nativePath);
-                            contentList += formattedSearchDir;
-//                            if (preferredRenderer == RENDERER_LDVIEW || confFileInfo.completeBaseName().toLower() == "ldvexport")
-//                                logInfo() << qUtf8Printable(QObject::tr("ExtraSearchDirs OUT: %1").arg(formattedSearchDir));
-                        }
-                    }
-                }
-                if ( !line.isEmpty())
-                    contentList.append(line);                // at next section
-                inExtraSearchDirsSection = false;
-            }
-        } else if (match.hasMatch()) {               // session preference set
-            if (line.contains("_SessionPlaceholder")) {      // insert search dirs before session placeholder
-                dirNum = 0;
-                QString nativePath;
-                for (QString &searchDir : ldSearchDirs) {
-                    dirNum++;
-                    if (dirNum <= ldSearchDirs.count()) {
-#ifdef Q_OS_WIN
-                        nativePath = QString(searchDir).replace("\\","\\\\");
-#else
-                        nativePath = QDir::toNativeSeparators(searchDir);
-#endif
-                        if (!contentList.contains(nativePath, Qt::CaseInsensitive)) {
-                            QString formattedSearchDir = QString("%1/ExtraSearchDirs/Dir%2=%3").arg(match.captured(1)).arg(dirNum, 3, 10, QChar('0')).arg(nativePath);
-                            contentList += formattedSearchDir;
-//                            if (preferredRenderer == RENDERER_LDVIEW || confFileInfo.completeBaseName().toLower() == "ldvexport")
-//                                logInfo() << qUtf8Printable(QObject::tr("ExtraSearchDirs OUT: %1").arg(formattedSearchDir));
-                        }
-                    }
-                }
-                contentList.append(line);
-            } else if ( !line.isEmpty() && !line.contains("/ExtraSearchDirs/",Qt::CaseInsensitive)) {   // remove old ExtraSearchDirs lines
-                contentList.append(line);
-            }
-        } else if (!contentList.contains(line,Qt::CaseInsensitive) && !line.isEmpty()) {
-            contentList.append(line);
-        }
-    };
-
-    if (confFile.open(QIODevice::ReadOnly))
-    {
-        QTextStream input(&confFile);
-        while (!input.atEnd())
-        {
-            QString line = input.readLine();
-            if (line.left(17) == QLatin1String("[ExtraSearchDirs]")) {
-                inExtraSearchDirsSection = foundExtraSearchDirs = true;
-                if (!contentList.contains(line,Qt::CaseInsensitive))
-                    contentList.append(line);
-            } else {
-                match = prefSetRx.match(line);
-                processContent(line);
-            }
-        }  // atEnd
-
-        confFile.close();
-        if (!foundExtraSearchDirs) {
-            if (ldSearchDirs.count()) {
-                logWarning() << qUtf8Printable(QObject::tr("Did not find [ExtraSearchDirs] section in %1. "
-                                                           "Section inserted.").arg(confFile.fileName()));
-                QStringList list = contentList;           // Rewrite contentList
-                contentList.clear();
-                for (int i = 0; i< list.size(); i++) {
-                    const QString &line = list.at(i);
-                    if (line.left(13) == QLatin1String("[PovExporter]")) {
-                        inExtraSearchDirsSection = true;
-                        contentList.append(QLatin1String("[ExtraSearchDirs]"));
-                        match = prefSetRx.match(line);
-                        processContent(line);
-                    } else {
-                        contentList.append(line);
-                    }
-                }
-            }
-         }
-    } else {
-        QString confFileError;
-        if (!confFile.errorString().isEmpty())
-            confFileError.append(QString(" ConfFileReadError: %1").arg(confFile.errorString()));
-        logError() << qUtf8Printable(QObject::tr("Could not read from file: %1").arg(confFileError));
-        retVal = false;
-    }
-
-    // write search dir to ini files
-    if (confFile.open(QIODevice::WriteOnly))
-    {
-        QTextStream output(&confFile);
-        for (QString &line : contentList) {
-           output << line << lpub_endl;
-        }
-        confFile.flush();
-        confFile.close();
-    } else {
-        QString confFileError;
-        if (!confFile.errorString().isEmpty())
-            confFileError.append(QString(" ConfFileWriteError: %1").arg(confFile.errorString()));
-        logError() << qUtf8Printable(QObject::tr("Could not write to file: %1").arg(confFileError));
-        retVal = false;
-    }
-    return retVal;
-}
-
 bool Preferences::extractLDrawLib() {
 
 #ifdef Q_OS_MACOS

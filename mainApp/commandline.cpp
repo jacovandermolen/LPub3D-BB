@@ -453,8 +453,6 @@ int LPub::processCommandLine()
       {
         if (!ParseInteger(highlightLineWidth, 1, 10))
             InvalidParse(tr("Invalid value specified, valid values range from 1 to 10 for the"), true);
-        else if (Preferences::preferredRenderer != RENDERER_LDGLITE && (!Arguments.contains("-p") || !Arguments.contains("--preferred-renderer")))
-            InvalidParse(tr("Renderer LDGlite is required for the"), true, false);
       }
       else
       if (Param == QLatin1String("-ccf") || Param == QLatin1String("--color-config-file"))
@@ -537,7 +535,7 @@ int LPub::processCommandLine()
 
   if (projection.toLower() == "p" || projection.toLower() == "perspective")
   {
-      bool applyCARenderer = Preferences::preferredRenderer == RENDERER_LDVIEW;
+      bool applyCARenderer = false;
       message = tr("Camera projection set to Perspective.%1")
                    .arg(applyCARenderer ?
                             tr(" Apply camera angles locally set to false") : "");
@@ -780,9 +778,6 @@ int LPub::processCommandLine()
                   else
                   if (exportOption == QLatin1String("obj"))
                      mode = EXPORT_WAVEFRONT;
-                  else
-                  if (exportOption == QLatin1String("stl"))
-                     mode = EXPORT_STL;
                   else
                   if (exportOption == QLatin1String("pov"))
                      mode = EXPORT_POVRAY;

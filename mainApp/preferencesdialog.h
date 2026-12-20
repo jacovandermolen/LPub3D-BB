@@ -87,7 +87,6 @@ namespace Ui{
 class PreferencesDialog;
 }
 
-class BlenderPreferences;
 class ThemeColorsDialog;
 class PreferencesDialog : public QDialog
 {
@@ -99,11 +98,7 @@ class PreferencesDialog : public QDialog
 
     QString const ldrawLibPath();
     QString const altLDConfigPath();
-    QString const lgeoPath();
     QString const pliControlFile();
-    QString const povrayExe();
-    QString const ldgliteExe();
-    QString const ldviewExe();
     QString const moduleVersion();
     QString const defaultAuthor();
     QString const defaultURL();
@@ -121,7 +116,6 @@ class PreferencesDialog : public QDialog
     QString const displayTheme();
     QMap<int, QString> const themeColours();
     bool          autoUpdateChangeLog();
-    bool          useNativePovGenerator();
     bool          displayAllAttributes();
     bool          generateCoverPages();
     bool          printDocumentTOC();
@@ -135,16 +129,12 @@ class PreferencesDialog : public QDialog
     bool          fadeStepsUseColour();
     bool          enableHighlightStep();
     bool          enableDocumentLogo();
-    bool          enableLDViewSingleCall();
-    bool          enableLDViewSnaphsotList();
     bool          showUpdateNotifications();
     bool          inlineNativeContent();
     bool          enableDownloader();
     bool          showDownloadRedirects();
     bool          showAllNotifications();
     bool          lgeoStlLib();
-    bool          povrayDisplay();
-    bool          povrayAutoCrop();
     bool          includeLogLevel();
     bool          includeTimestamp();
     bool          includeLineNumber();
@@ -186,7 +176,6 @@ class PreferencesDialog : public QDialog
     int           preferredRenderer();
     int           ldrawFilesLoadMsgs();
     int           checkUpdateFrequency();
-    int           povrayRenderQuality();
     int           rendererTimeout();
     int           pageDisplayPause();
     int           fadeStepsOpacity();
@@ -214,7 +203,6 @@ class PreferencesDialog : public QDialog
   private slots:
     void on_browseLDraw_clicked();
     void on_browseAltLDConfig_clicked();
-    void on_browseLGEO_clicked();
     void on_browsePli_clicked();
     void on_browsePublishLogo_clicked();
     void on_checkForUpdates_btn_clicked();
@@ -228,9 +216,6 @@ class PreferencesDialog : public QDialog
     void on_logLevelsGrpBox_clicked(bool checked);
     void on_logLevelGrpBox_clicked(bool checked);
 
-    void on_ldviewGrpBox_clicked(bool checked);
-    void on_ldgliteGrpBox_clicked(bool checked);
-    void on_povrayGrpBox_clicked(bool checked);
 
     void on_highlightStepGrpBox_clicked(bool checked);
     void on_fadeStepGrpBox_clicked(bool checked);
@@ -241,10 +226,6 @@ class PreferencesDialog : public QDialog
     void on_projectionCombo_currentTextChanged(const QString &arg1);
     void on_loggingGrpBox_clicked(bool checked);
 
-    void on_ldvPreferencesBtn_clicked();
-    void on_povGenNativeRadio_clicked(bool checked);
-    void on_povGenLDViewRadio_clicked(bool checked);
-    void on_ldviewSingleCall_Chk_clicked(bool checked);
     void on_applyCALocallyRadio_clicked(bool checked);
     void on_resetSceneColorsButton_clicked(bool checked);
     void on_saveOnRedrawChkBox_clicked(bool checked);
@@ -256,7 +237,6 @@ class PreferencesDialog : public QDialog
     void on_extendedSearchOptionsBtn_clicked();
     void on_extendedSubfileSearchCheck_clicked(bool checked);
 
-    void installRenderer();
     void setRenderers();
     void messageManagement();
     void sceneColorButtonClicked();
@@ -264,8 +244,6 @@ class PreferencesDialog : public QDialog
     void updateChangelog();
     void checkForUpdates();
 
-    void ldvPoVFileGenOptBtn_clicked();
-    void ldvPoVFileGenPrefBtn_clicked();
 
     // LcLib Preferences
     void on_antiAliasing_toggled();
@@ -295,10 +273,6 @@ class PreferencesDialog : public QDialog
     void shortcutEditReset();
     void enableShortcutEditReset(const QString &displayText);
 
-    void applyBlenderAddonPreferences();
-    void resetBlenderAddonPreferences();
-    void showBlenderAddonPaths();
-    void enableBlenderAddonButton(bool);
 
     bool maybeSave();
     void closeEvent(QCloseEvent *event) override;
@@ -315,12 +289,7 @@ private:
     bool isValidKeyboardShortcut(const QString &ObjectName, const QString &NewShortcut);
     bool isValidKeyboardShortcut(const QString &ObjectName, const QString &NewShortcut, QString &Result, bool Loading);
 
-    void setBlenderAddonPreferences();
 
-    QPushButton *blenderAddonApplyButton;
-    QPushButton *blenderAddonResetButton;
-    QPushButton *blenderAddonPathsButton;
-    BlenderPreferences *blenderAddonPreferences;
 
     QDialog     *messageDialog;
     QToolButton *parseErrorTBtn;

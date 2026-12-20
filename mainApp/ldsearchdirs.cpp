@@ -13,33 +13,58 @@
 ****************************************************************************/
 
 #include "ldsearchdirs.h"
-#include <LDLoader/LDLModel.h>
-#include <LDLoader/LDrawIni.h>
-#include <LDVQt/LDVWidget.h>
+#include "ldrawini.h"
 #include "lpub_preferences.h"
+
+#include <QDebug>
+#include <cstring>
+#include <cstdlib>
 
 #ifdef _MSC_VER
 #include <direct.h>
+#else
+#include <unistd.h>
 #endif
+
+LDPartsDirs::LDPartsDirs(void)
+    : m_searchDirsOrigin(nullptr),
+      m_lDrawIni(nullptr)
+{
+}
+
+LDPartsDirs::~LDPartsDirs(void)
+{
+    releaseLDrawIni();
+}
+
+void LDPartsDirs::releaseLDrawIni()
+{
+    if (m_lDrawIni) {
+        LDrawIniFree(m_lDrawIni);
+        m_lDrawIni = nullptr;
+    }
+    if (m_searchDirsOrigin) {
+        free(m_searchDirsOrigin);
+        m_searchDirsOrigin = nullptr;
+    }
+}
 
 bool LDPartsDirs::initLDrawSearchDirs()
 {
-    // set default ldraw Directory
-    LDLModel::setLDrawDir(Preferences::ldrawLibPath.toLatin1().constData());
+    releaseLDrawIni();
 
-    LDLModel::setFileCaseCallback(LDVWidget::staticFileCaseCallback);
+    // initialize ldrawIni using the configured LDraw library directory
+    const QByteArray lDrawDir = Preferences::ldrawLibPath.toLocal8Bit();
+    int errorCode = 0;
+    m_lDrawIni = LDrawIniGet(lDrawDir.isEmpty() ? nullptr : lDrawDir.constData(), nullptr, &errorCode);
 
-    // initialize ldrawIni and check for error
-    LDLModel::lDrawDir();
-
-    if (LDLModel::getlDrawIni())
+    if (m_lDrawIni)
     {
-        m_searchDirsOrigin = strdup(LDLModel::getlDrawIni()->SearchDirsOrigin);
-        //qDebug() << "LDrawini Initialized - m_searchDirsOrigin: " << m_searchDirsOrigin;
+        m_searchDirsOrigin = strdup(m_lDrawIni->SearchDirsOrigin ? m_lDrawIni->SearchDirsOrigin : "");
         return true;
     }
 
-    //qDebug() << "Unable to initialize LDrawini: ";
+    qDebug() << "Unable to initialize LDrawIni, error code:" << errorCode;
     return false;
 }
 
@@ -47,39 +72,32 @@ bool LDPartsDirs::loadLDrawSearchDirs(const char *filename) //send default arbit
 {
     bool retValue = false;
 
+    m_ldrawSearchDirs.clear();
+
     // initialize ldrawIni
     if (!initLDrawSearchDirs())
         return false;
 
-    LDrawIniS  *lDrawIni = LDLModel::getlDrawIni();
+    LDrawIniComputeRealDirs(m_lDrawIni, 1, 0, filename);
 
-    if (lDrawIni)
-        LDrawIniComputeRealDirs(lDrawIni, 1, 0, filename);
-
-    if (!strlen(LDLModel::lDrawDir()))
+    if (!m_lDrawIni->LDrawDir || !strlen(m_lDrawIni->LDrawDir))
         return retValue;
 
     //search dirs from ldraw.ini
-    if (lDrawIni && lDrawIni->nSearchDirs > 0)
+    if (m_lDrawIni->nSearchDirs > 0)
     {
-        int i;
-
-        qDebug() << "";
-
-        for (i = 0; i < lDrawIni->nSearchDirs; i++)
+        for (int i = 0; i < m_lDrawIni->nSearchDirs; i++)
         {
-            LDrawSearchDirS *searchDir = &lDrawIni->SearchDirs[i];
+            LDrawSearchDirS *searchDir = &m_lDrawIni->SearchDirs[i];
 
-            if ((searchDir->Flags & LDSDF_SKIP) == 0)  //Add function to verifyExcludedDirs()
+            if ((searchDir->Flags & LDSDF_SKIP) == 0)
             {
                 m_ldrawSearchDirs.push_back(searchDir->Dir);
-                LDVWidget::messageSig(LOG_INFO, QString("LDRAW SEARCH DIR PUSHED: %1").arg(searchDir->Dir));
+                qDebug() << "LDRAW SEARCH DIR PUSHED:" << searchDir->Dir;
             }
         }
 
-        qDebug() << "";
-
-        retValue = chdir(Preferences::lpub3dPath.toLatin1().constData()) == 0;
+        retValue = chdir(Preferences::lpub3dPath.toLocal8Bit().constData()) == 0;
     }
 
     return retValue;

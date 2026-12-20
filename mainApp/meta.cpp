@@ -2333,17 +2333,11 @@ void PreferredRendererMeta::setPreferences(bool reset)
         emit gui->clearAndReloadModelFileSig(false/*fileReload*/, true/*savePrompt*/, false/*keepWork*/);
     }
   }
-  Preferences::updatePOVRayConfigFiles();
   if (displayPreference)
     emit gui->messageSig(LOG_INFO,QMessageBox::tr("Renderer %1 %2%3.")
                                                   .arg(reset ? "reset to" : global ? "save as" : "changed to",
                                                       rendererNames[Preferences::preferredRenderer],
-                                                      Preferences::preferredRenderer == RENDERER_POVRAY ? QString(" (POV file generator is %1)")
-                                                                                                                   .arg(Preferences::useNativePovGenerator ? rendererNames[RENDERER_NATIVE] : rendererNames[RENDERER_LDVIEW]) :
-                                                       Preferences::preferredRenderer == RENDERER_LDVIEW ? Preferences::enableLDViewSingleCall ?
-                                                                                                           Preferences::enableLDViewSnaphsotList ? QString(" (Single Call using Export File List)") :
-                                                                                                                                                   QString(" (Single Call)") :
-                                                                                                                                                   QString() : QString()));
+                                                      QString()));
 
 }
 
@@ -2354,26 +2348,13 @@ Rc PreferredRendererMeta::parse(QStringList &argv, int index,Where &here)
   if (argv.size() - index >= 1) {
     if (argv[index] == "NATIVE")
       _value[pushed].renderer = RENDERER_NATIVE;
-    else if (argv[index] == "LDVIEW")
-      _value[pushed].renderer = RENDERER_LDVIEW;
-    else if (argv[index] == "LDGLITE")
-      _value[pushed].renderer = RENDERER_LDGLITE;
-    else if (argv[index] == "POVRAY")
-      _value[pushed].renderer = RENDERER_POVRAY;
-    else
+    else if (argv[index] == "LDVIEW" || argv[index] == "LDGLITE" || argv[index] == "POVRAY") {
+      // Legacy renderers were removed - keep files that still name them working
+      _value[pushed].renderer = RENDERER_NATIVE;
+      emit gui->messageSig(LOG_NOTICE,QMessageBox::tr("Renderer %1 is no longer supported, using %2 instead.")
+                                                      .arg(argv[index], rendererNames[RENDERER_NATIVE]));
+    } else
       rc = FailureRc;
-    if (argv.size() - index > 1) {
-      index++;
-      if (_value[pushed].renderer == RENDERER_LDVIEW) {
-        if (argv[index] == "SINGLE_CALL")
-          _value[pushed].useLDVSingleCall = true;
-        else if (argv[index] == "SINGLE_CALL_EXPORT_LIST")
-          _value[pushed].useLDVSnapShotList = _value[pushed].useLDVSingleCall = true;
-      } else if (_value[pushed].renderer == RENDERER_POVRAY) {
-        if (argv[index] == "LDVIEW_POV_GENERATOR")
-          _value[pushed].useNativeGenerator = false;
-      }
-    }
   }
   if (rc == OkRc) {
     _here[pushed] = here;
@@ -2392,7 +2373,7 @@ Rc PreferredRendererMeta::parse(QStringList &argv, int index,Where &here)
     else if (argv[1] == "PREFERRED_RENDERER")
       rc = PreferredRendererRc;
   } else if (reportErrors) {
-    QString const message = QMessageBox::tr("Expected (NATIVE|LDGLITE|LDVIEW [SINGLE_CALL|SINGLE_CALL_EXPORT_LIST]|POVRAY [LDVIEW_POV_GENERATOR]) (RESET), but got \"%1\" %2")
+    QString const message = QMessageBox::tr("Expected NATIVE (RESET), but got \"%1\" %2")
                                             .arg(argv[index], argv.join(" "));
     emit gui->parseErrorSig(message,here,Preferences::ParseErrors,false,false);
   }
@@ -2403,21 +2384,12 @@ QString PreferredRendererMeta::format(bool local, bool global)
 {
   QString foo;
   foo = QString(rendererNames[_value[pushed].renderer]).toUpper();
-  if (_value[pushed].renderer == RENDERER_LDVIEW) {
-    if (_value[pushed].useLDVSingleCall)
-      foo.append(" SINGLE_CALL");
-    else if (_value[pushed].useLDVSnapShotList)
-      foo.append(" SINGLE_CALL_EXPORT_LIST");
-  } else if (_value[pushed].renderer == RENDERER_POVRAY) {
-    if (! _value[pushed].useNativeGenerator)
-      foo.append(" LDVIEW_POV_GENERATOR");
-  }
   return LeafMeta::format(local,global,foo);
 }
 
 void PreferredRendererMeta::doc(QStringList &out, QString preamble)
 {
-  out << preamble + " ( NATIVE | LDGLITE | LDVIEW [ SINGLE_CALL | SINGLE_CALL_EXPORT_LIST ] | POVRAY [ LDVIEW_POV_GENERATOR ])";
+  out << preamble + " ( NATIVE )";
 }
 
 void PreferredRendererMeta::metaKeywords(QStringList &out, QString preamble)

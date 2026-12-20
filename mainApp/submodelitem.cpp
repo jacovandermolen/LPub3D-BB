@@ -1751,17 +1751,6 @@ void SubModelBackgroundItem::contextMenuEvent(
     QAction *rendererAction          = lpub->getAct("preferredRendererAction.1");
     commonMenus.addAction(rendererAction,menu,name);
 
-    QAction *povrayRendererArgumentsAction = nullptr;
-    QAction *rendererArgumentsAction = nullptr;
-    bool usingPovray = Preferences::preferredRenderer == RENDERER_POVRAY;
-    if (Preferences::preferredRenderer != RENDERER_NATIVE) {
-        rendererArgumentsAction      = lpub->getAct("rendererArgumentsAction.1");
-        commonMenus.addAction(rendererArgumentsAction,menu,name);
-        if (usingPovray) {
-            povrayRendererArgumentsAction  = lpub->getAct("povrayRendererArgumentsAction.1");
-            commonMenus.addAction(povrayRendererArgumentsAction,menu,name);
-        }
-    }
 
     QAction *refreshSubmodelCacheAction = lpub->getAct("refreshSubmodelCacheAction.1");
     commonMenus.addAction(refreshSubmodelCacheAction,menu,name);
@@ -1876,23 +1865,6 @@ void SubModelBackgroundItem::contextMenuEvent(
         hideSubmodel(top,
                      bottom,
                      &subModel->subModelMeta.show);
-    } else if (selectedAction == rendererArgumentsAction) {
-        const QString rendererLabel = QObject::tr("Add %1 Arguments")
-                                                  .arg(usingPovray ? "POV Generation":
-                                                                     QObject::tr("%1 Renderer").arg(rendererNames[Render::getRenderer()]));
-        StringMeta rendererArguments =
-                   Render::getRenderer() == RENDERER_LDVIEW ? subModel->subModelMeta.ldviewParms :
-                   Render::getRenderer() == RENDERER_LDGLITE ? subModel->subModelMeta.ldgliteParms :
-                                 /*POV scene file generator*/  subModel->subModelMeta.ldviewParms ;
-        setRendererArguments(top,
-                             bottom,
-                             rendererLabel,
-                             &rendererArguments);
-    } else if (selectedAction == povrayRendererArgumentsAction) {
-        setRendererArguments(top,
-                             bottom,
-                             rendererNames[Render::getRenderer()],
-                             &subModel->subModelMeta.povrayParms);
     } else if (selectedAction == refreshSubmodelCacheAction) {
         if (subModel->step)
             clearStepCache(subModel->step,Options::SMI);

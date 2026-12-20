@@ -551,14 +551,6 @@ int Gui::drawPage(
         if (!lpub->page.coverPage && partsAdded) {
             pageRenderMessage += tr("using %1 ").arg(rendererNames[Render::getRenderer()]);
             QString renderAttributes;
-            if (Render::getRenderer() == RENDERER_LDVIEW) {
-                if (Preferences::enableLDViewSingleCall) {
-                    renderAttributes += tr("Single Call");
-                    if (Preferences::enableLDViewSnaphsotList)
-                        renderAttributes += tr(", Snapshot List");
-                } else if (Preferences::enableLDViewSnaphsotList)
-                    renderAttributes += tr(", Snapshot List");
-            }
             if (!renderAttributes.isEmpty())
                 pageRenderMessage += QString("(%1) ").arg(renderAttributes);
             pageRenderMessage += tr("render ");
