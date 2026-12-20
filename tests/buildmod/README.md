@@ -1,0 +1,20 @@
+# Build modification test models
+
+Small models that use only parts from LeoCAD's built-in library
+(`lclib/resources/library.zip`), so they render without the full LDraw library.
+
+| File | What it checks |
+|------|----------------|
+| `bm_basic.ldr` | Blue brick floats in step 2 and drops into place in step 3 (`BUILD_MOD REMOVE`). No `BUILD_MOD_ENABLED` header: build mods must switch on by themselves. |
+| `bm_late.ldr` | Brick floats from step 2 to step 4 and only drops into place in step 5. Uses `BUILD_MOD_ENABLED TRUE`. |
+| `bm_multistep.ldr` | Build mod inside a `MULTI_STEP` group, removed after the group. |
+| `bm_submodel.mpd` | Build mod inside a submodel. |
+| `bm_bufexchg.ldr` | Classic MLCad `BUFEXCHG` + `GHOST`; the ghost copy is drawn but not counted in the parts list. |
+
+Expected result: in each floating step the parts list shows the part once
+(1x); in the later step the part sits in its final place and is not listed
+again.
+
+Run from the command line (Linux example):
+
+    lpub3d -ncr -x -pe -o png -od /tmp/out bm_late.ldr

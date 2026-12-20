@@ -284,6 +284,7 @@ class LDrawFile {
     static bool                 _lsynthPartsNotInArchive;
     static bool                 _lpubFadeHighlight;
     static bool                 _buildModDetected;
+    static bool                 _buildModEnabledMetaFound;
     static int                  _savedLines;
     static qint64               _elapsed;
     static QStringList          _itemsLoaded;

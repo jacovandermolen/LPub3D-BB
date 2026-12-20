@@ -1,0 +1,20 @@
+0 Build mod basic test
+0 Name: bm_basic.ldr
+0 Author: LPub3D-BB tests
+0 // Step 1: red base brick
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+0 // Step 2: blue brick floats above its final spot (build mod "lift")
+0 !LPUB BUILD_MOD BEGIN "lift"
+1 1 0 -100 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 !LPUB BUILD_MOD END_MOD
+1 1 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 !LPUB BUILD_MOD END
+0 STEP
+0 // Step 3: blue brick in place, add yellow 2x2
+0 !LPUB BUILD_MOD REMOVE "lift"
+1 14 0 -48 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP
+0 // Step 4: add green 1x2
+1 2 0 -72 0 1 0 0 0 1 0 0 0 1 3004.dat
+0 STEP

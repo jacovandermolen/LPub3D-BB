@@ -1,0 +1,23 @@
+0 Build mod applied much later
+0 Name: bm_late.ldr
+0 Author: LPub3D-BB tests
+0 !LPUB BUILD_MOD_ENABLED TRUE
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+0 // Step 2: blue brick floats (mod "late")
+0 !LPUB BUILD_MOD BEGIN "late"
+1 1 0 -100 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 !LPUB BUILD_MOD END_MOD
+1 1 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 !LPUB BUILD_MOD END
+0 STEP
+0 // Step 3: yellow next to it, blue still floats
+1 14 60 0 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP
+0 // Step 4: green, blue still floats
+1 2 -60 0 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP
+0 // Step 5: blue brick drops into place
+0 !LPUB BUILD_MOD REMOVE "late"
+1 15 0 -48 0 1 0 0 0 1 0 0 0 1 3004.dat
+0 STEP

@@ -184,6 +184,7 @@ bool    LDrawFile::_currFileIsUTF8 = false;
 bool    LDrawFile::_loadAborted    = false;
 bool    LDrawFile::_loadBuildMods  = false;
 bool    LDrawFile::_buildModDetected = false;
+bool    LDrawFile::_buildModEnabledMetaFound = false;
 bool    LDrawFile::_loadUnofficialParts = true;
 bool    LDrawFile::_hasUnofficialParts = false;
 bool    LDrawFile::_helperPartsNotInArchive = false;
@@ -339,6 +340,7 @@ void LDrawFile::empty()
   _loadAborted           = false;
   _loadBuildMods         = false;
   _buildModDetected      = false;
+  _buildModEnabledMetaFound = false;
   _loadUnofficialParts   = true;
   _hasUnofficialParts    = false;
   _lpubFadeHighlight     = false;
@@ -1512,6 +1514,18 @@ int LDrawFile::loadFile(const QString &fileName)
     future = QtConcurrent::run( [this](){ countParts(topLevelFile()); } );
     asynchronous(future);
 
+    // Build modifications used to work only when the model header had
+    // '0 !LPUB BUILD_MOD_ENABLED TRUE'. Without it, the BUILD_MOD blocks were
+    // silently mangled (floating parts shown in place, parts counted twice).
+    // Turn build modifications on when the model uses them, unless the model
+    // explicitly says BUILD_MOD_ENABLED FALSE.
+    if (_buildModDetected && !_buildModEnabledMetaFound && !Preferences::buildModEnabled) {
+        _loadBuildMods = true;
+        Preferences::buildModEnabled = true;
+        emit gui->messageSig(LOG_INFO, QObject::tr("Build Modifications are %1 (BUILD_MOD commands detected)")
+                                                   .arg(QObject::tr("Enabled")));
+    }
+
     _loadedItems.sort(Qt::CaseInsensitive);
 
     _elapsed = t.elapsed();
@@ -1722,6 +1736,7 @@ void LDrawFile::processMetaCommand(const QStringList &tokens)
     if (metaBuildModNotFund) {
         if (tokens.at(2) == QLatin1String("BUILD_MOD_ENABLED")) {
             _loadBuildMods  = tokens.last() == QLatin1String("FALSE") ? false : true ;
+            _buildModEnabledMetaFound = true;
             Preferences::buildModEnabled = _loadBuildMods;
             emit gui->messageSig(LOG_INFO, QObject::tr("Build Modifications are %1")
                                                        .arg(Preferences::buildModEnabled ? enabled : disabled));
@@ -3327,9 +3342,9 @@ void LDrawFile::countInstances(
                   insertAttribute(buildModAttributes, BM_BEGIN_LINE_NUM);
                 }
                 buildModState = BM_BEGIN;
-              } else if (tokens[3] == "ADD" || tokens[3] == "REMOVE") {
+              } else if (tokens[3] == "APPLY" || tokens[3] == "REMOVE") {
                 if (loadBuildMods()) {
-                  int newAction = tokens[3] == "ADD" ? BuildModApplyRc : BuildModRemoveRc;
+                  int newAction = tokens[3] == "APPLY" ? BuildModApplyRc : BuildModRemoveRc;
                   if (buildModContains(tokens[4])) {
                     buildModStepIndex = getBuildModStepIndex(topOfStep.modelIndex, topOfStep.lineNumber);
                     if (buildModStepIndex > BM_INVALID_INDEX) {
@@ -3690,8 +3705,8 @@ void LDrawFile::countParts(const QString &fileName, bool recount) {
                                         lpubFade = true;
                                     else
                                         lpubHighlight = true;
+                                    continue;
                                 }
-                                continue;
                             }
                             if (_lpubFadeHighlight) {
                                 if (line.contains(_fileRegExp[FHE_RX])) { // Fade or Highlight Enabled (or Setup)
@@ -4884,7 +4899,7 @@ int LDrawFile::getBuildModAction(const QString &buildModKey, const int stepIndex
                   }
               } else if (defaultIndex == BM_NEXT_ACTION) {
                   // iterate forward to get the next action index after the specified step index
-                  for (; keyIndex < i.value()._modActions.size(); keyIndex++) {
+                  for (; keyIndex <= i.value()._modActions.lastKey(); keyIndex++) {
                       if (i.value()._modActions.value(keyIndex, BM_INVALID_INDEX) > BM_INVALID_INDEX) {
                           action = i.value()._modActions.value(keyIndex);
                           insert = " Next";
