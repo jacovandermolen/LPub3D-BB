@@ -2569,7 +2569,7 @@ void Gui::enableVisualBuildModEditAction()
     QAction *BuildModAct = gMainWindow->mActions[LC_EDIT_ACTION_BUILD_MOD];
     if (buildModStepAction == BuildModBeginRc) {
         disconnect(BuildModAct, SIGNAL(triggered()), this, SLOT(createBuildModification()));
-        connect(BuildModAct, SIGNAL(triggered()), this, SLOT(updateBuildModification()));
+        connect(BuildModAct, SIGNAL(triggered()), this, SLOT(updateBuildModification()), Qt::UniqueConnection);
 #if QT_VERSION >= QT_VERSION_CHECK(6,0,0)
         BuildModShortcut = QKeySequence(Qt::SHIFT | Qt::Key_K);
 #else
@@ -2582,7 +2582,7 @@ void Gui::enableVisualBuildModEditAction()
         UpdateBuildModAct->setEnabled(buildModEnabled);
     } else {
         disconnect(BuildModAct, SIGNAL(triggered()), this, SLOT(updateBuildModification()));
-        connect(BuildModAct, SIGNAL(triggered()), this, SLOT(createBuildModification()));
+        connect(BuildModAct, SIGNAL(triggered()), this, SLOT(createBuildModification()), Qt::UniqueConnection);
 #if QT_VERSION >= QT_VERSION_CHECK(6,0,0)
         BuildModShortcut = QKeySequence(Qt::SHIFT | Qt::Key_J);
 #else
@@ -3369,8 +3369,44 @@ void Gui::ReloadVisualEditor() {
 
      bool Update = !buildModificationKey.isEmpty();
 
-     if ((!Update && !CreateBuildModAct->isEnabled()) || (Update && !UpdateBuildModAct->isEnabled()))
+     // A leftover key from another step (e.g. a 'save model change' question that was
+     // answered with No) must not turn a create on this step into an update.
+     // Does the current step hold BUILD_MOD BEGIN for this key?
+     auto stepHasBuildModBegin = [&currentStep] (const QString &key)
+     {
+         static QRegularExpression stepRx("^0\\s+(STEP|ROTSTEP)\\b");
+         static QRegularExpression beginRx("^0\\s+!?LPUB\\s+BUILD_MOD\\s+BEGIN\\s+\"?([^\"]*)\"?\\s*$");
+         Where walk = currentStep->topOfStep();
+         const int numLines = lpub->ldrawFile.size(walk.modelName);
+         if (walk.lineNumber < numLines && lpub->ldrawFile.readLine(walk.modelName, walk.lineNumber).trimmed().contains(stepRx))
+             ++walk;
+         for (; walk.lineNumber < numLines; ++walk) {
+             const QString line = lpub->ldrawFile.readLine(walk.modelName, walk.lineNumber).trimmed();
+             if (line.contains(stepRx))
+                 break;
+             QRegularExpressionMatch match = beginRx.match(line);
+             if (match.hasMatch() && match.captured(1).compare(key, Qt::CaseInsensitive) == 0)
+                 return true;
+         }
+         return false;
+     };
+
+     if (Update && !stepHasBuildModBegin(buildModificationKey)) {
+         buildModificationKey.clear();
+         Update = false;
+     }
+
+     // Create and Update share one toolbar button; either one being enabled means
+     // the Visual Editor holds a change for this step.
+     if (!CreateBuildModAct->isEnabled() && !UpdateBuildModAct->isEnabled()) {
+         emit gui->messageSig(LOG_INFO, Update
+                              ? tr("Build modification '%1' has no changes to update.<br>"
+                                   "Move, rotate, add or delete a part in the Visual Editor first.").arg(buildModificationKey)
+                              : tr("No change to save as a build modification for step %1.<br>"
+                                   "Move, rotate, add or delete a part in the Visual Editor first.").arg(currentStep->stepNumber.number),
+                              LOG_SHOW_DIALOG);
          return;
+     }
 
      using namespace Options;
      Mt imageType = static_cast<Mt>(lcGetActiveProject()->GetImageType());
@@ -4985,11 +5021,12 @@ bool Gui::setBuildModificationKey(Rc key)
                 }
                 break;
 
-            // Search until next step/rotstep meta
+            // Search until next step/rotstep meta; skip comments, parts and other meta lines
             case RotStepRc:
             case StepRc:
+                return false;
             default:
-                return false;;
+                break;
             }
         }
     }

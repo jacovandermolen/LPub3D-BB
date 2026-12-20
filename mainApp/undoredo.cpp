@@ -36,12 +36,17 @@ QString Gui::topLevelFile()
  */
 void Gui::noteBuildModEdit(const Where &here, bool insert)
 {
-  if (!Preferences::buildModEnabled || buildModEditBeforeDisplayedPage)
+  if (!Preferences::buildModEnabled)
+    return;
+
+  // already marked as 'cycle from the first page'
+  if (buildModEditBeforeDisplayedPage && buildModEditFirstStepIndex < 0)
     return;
 
   const int pageIndex = Gui::displayPageNum - 1;
   if (pageIndex < 0 || pageIndex >= Gui::topOfPages.size()) {
     buildModEditBeforeDisplayedPage = true;
+    buildModEditFirstStepIndex = -1;
     return;
   }
 
@@ -51,8 +56,43 @@ void Gui::noteBuildModEdit(const Where &here, bool insert)
   const int pageStepIndex = lpub->ldrawFile.getStepIndex(topOfPage.modelName, topOfPage.lineNumber);
   const int editStepIndex = lpub->ldrawFile.getStepIndex(here.modelName, editLine);
 
-  if (pageStepIndex < 0 || editStepIndex < 0 || editStepIndex < pageStepIndex)
+  if (pageStepIndex < 0 || editStepIndex < 0) {
     buildModEditBeforeDisplayedPage = true;
+    buildModEditFirstStepIndex = -1;
+  } else if (editStepIndex < pageStepIndex) {
+    // remember the earliest step touched, so the redraw can start at its page
+    // instead of the first page (see Gui::buildModEditCycleStartPage)
+    buildModEditFirstStepIndex = buildModEditBeforeDisplayedPage
+                                 ? qMin(buildModEditFirstStepIndex, editStepIndex)
+                                 : editStepIndex;
+    buildModEditBeforeDisplayedPage = true;
+  }
+}
+
+/*
+ * The page to start cycling from after an edit before the displayed page:
+ * the page that holds the earliest edited step. Pages before it are not
+ * affected by the edit. Returns the first page when that page is unknown.
+ */
+int Gui::buildModEditCycleStartPage() const
+{
+  const int firstPage = 1 + Gui::pa;
+  if (buildModEditFirstStepIndex < 0)
+    return firstPage;
+
+  int startPage = firstPage;
+  const int lastIndex = qMin(Gui::displayPageNum - 1, int(Gui::topOfPages.size()) - 1);
+  for (int i = 0; i <= lastIndex; ++i) {
+    const Where &top = Gui::topOfPages.at(i);
+    const int stepIndex = lpub->ldrawFile.getStepIndex(top.modelName, top.lineNumber);
+    if (stepIndex < 0)
+      return firstPage;
+    if (stepIndex <= buildModEditFirstStepIndex)
+      startPage = i + 1;
+    else
+      break;
+  }
+  return qMax(firstPage, startPage);
 }
 
 void Gui::insertLine(const Where &here, const QString &line, QUndoCommand *parent)
