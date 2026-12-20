@@ -455,7 +455,14 @@ void Gui::cyclePageDisplay(const int inputPageNum, bool silent/*true*/, bool fil
                                    !saveCycleEachPage && !atStartOfPages &&
                                    !gui->buildModEditBeforeDisplayedPage &&
                                    goToPageNum == Gui::displayPageNum;
+  // An edit before the displayed page: cycle from the page of the earliest edited step,
+  // not from the first page. The pages before it do not depend on the edit.
+  const int cycleStartPage = (Preferences::buildModEnabled && !fileReload && !cyclePages &&
+                              !saveCycleEachPage && gui->buildModEditBeforeDisplayedPage &&
+                              goToPageNum == Gui::displayPageNum)
+                             ? gui->buildModEditCycleStartPage() : 1 + Gui::pa;
   gui->buildModEditBeforeDisplayedPage = false;
+  gui->buildModEditFirstStepIndex = -1;
   if (redrawDisplayedPage)
     cycleEachPage = false;
 
@@ -552,7 +559,7 @@ void Gui::cyclePageDisplay(const int inputPageNum, bool silent/*true*/, bool fil
   if (cycleEachPage && !atStartOfPages) {
     if (!Gui::m_lastDisplayedPage)
       goToPageNum = saveCycleDisplayPageNum;
-    Gui::displayPageNum = 1 + Gui::pa;
+    Gui::displayPageNum = qMin(cycleStartPage, goToPageNum);
     if (move == PAGE_NO_DIRECTION)
       setDirection(move);
     if (move > PAGE_NEXT) {
