@@ -1,0 +1,30 @@
+0 Build mod flat arrows test
+0 Name: bm_arrow_flat.ldr
+0 Author: LPub3D-BB tests
+0 // Step 1: base with a tunnel (two pillars and a roof)
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+1 15 -30 -24 0 1 0 0 0 1 0 0 0 1 3005.dat
+1 15 30 -24 0 1 0 0 0 1 0 0 0 1 3005.dat
+1 15 -30 -48 0 1 0 0 0 1 0 0 0 1 3005.dat
+1 15 30 -48 0 1 0 0 0 1 0 0 0 1 3005.dat
+1 2 0 -72 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+0 // Step 2: blue brick halfway in, flat arrow behind it (placed along the movement)
+0 !LPUB BUILD_MOD BEGIN "push"
+1 1 0 -24 -30 1 0 0 0 1 0 0 0 1 3005.dat
+0 !LPUB ARROW BEGIN COLOR 4 FROM 0 -12 -90 TO 0 -12 -40 DIAMETER 6 STYLE FLAT PLACE ALONG LENGTH 50 GAP 40 SHIFT 0
+4 4 1.897 -9.676 -90 1.897 -9.676 -58 -1.897 -14.324 -58 -1.897 -14.324 -90
+3 4 4.743 -6.191 -58 0 -12 -40 -4.743 -17.809 -58
+0 !LPUB ARROW END
+0 !LPUB BUILD_MOD END_MOD
+1 1 0 -24 0 1 0 0 0 1 0 0 0 1 3005.dat
+0 !LPUB BUILD_MOD END
+0 STEP
+0 // Step 3: push the brick in (flat push arrow after BUILD_MOD REMOVE), add yellow 2x2 on the roof
+0 !LPUB BUILD_MOD REMOVE "push"
+0 !LPUB ARROW BEGIN COLOR 4 FROM 0 -12 -90 TO 0 -12 -40 DIAMETER 6 STYLE FLAT PLACE ALONG LENGTH 50 GAP 10 SHIFT 0
+4 4 1.897 -9.676 -90 1.897 -9.676 -58 -1.897 -14.324 -58 -1.897 -14.324 -90
+3 4 4.743 -6.191 -58 0 -12 -40 -4.743 -17.809 -58
+0 !LPUB ARROW END
+1 14 0 -96 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP

@@ -12,6 +12,7 @@ Small models that use only parts from LeoCAD's built-in library
 | `bm_arrow.ldr` | Build mod with two 3D arrows (`!LPUB ARROW`): a red one shows the blue brick sliding into a tunnel, a black one passes straight through the tunnel. The arrows are hidden where bricks are in front of them, show only in step 2 and are gone after `BUILD_MOD REMOVE`. They are not listed in the parts list. |
 | `bm_arrow_late.ldr` | Like `bm_late.ldr` with an arrow: the arrow shows only in step 2, where the build mod starts; in steps 3 and 4 the brick still floats without arrow. |
 | `bm_arrow_push.ldr` | Brick put halfway into a tunnel in step 2 (with arrow), still halfway in step 3 (no arrow), pushed in place in step 4 with a push arrow placed right after `BUILD_MOD REMOVE`. |
+| `bm_arrow_flat.ldr` | Flat arrows (`STYLE FLAT`, placed along the movement): behind the brick that is put in halfway (step 2) and as push arrow after `BUILD_MOD REMOVE` (step 3). No edge lines. |
 | `bm_bufexchg.ldr` | Classic MLCad `BUFEXCHG` + `GHOST`; the ghost copy is drawn but not counted in the parts list. |
 
 Expected result: in each floating step the parts list shows the part once
