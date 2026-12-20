@@ -1,0 +1,14 @@
+0 Part callout test
+0 Name: pc_basic.ldr
+0 Author: LPub3D-BB tests
+0 // Step 1: red base plate of bricks
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+1 4 40 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+0 // Step 2: yellow 2x2 and a green 1x2 (select the green brick for the callout)
+1 14 0 -24 0 1 0 0 0 1 0 0 0 1 3003.dat
+1 2 50 -24 0 0 0 1 0 1 0 -1 0 0 3004.dat
+0 STEP
+0 // Step 3: blue brick on top
+1 1 20 -48 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP

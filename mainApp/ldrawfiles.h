@@ -480,6 +480,10 @@ class LDrawFile {
     int configuredSubFileSize(const QString &mcFileName);
 
     bool isMpd();
+    void setMpd(bool mpd)
+    {
+      _mpd = mpd;
+    }
     QString topLevelFile();
     QString description(const QString &mcFileName);
     int isUnofficialPart(const QString &name);

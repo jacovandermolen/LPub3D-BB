@@ -1542,6 +1542,7 @@ public slots:
   void applyBuildModification();
   void removeBuildModification();
   void createBuildModification();
+  void createPartCallout();
   void loadBuildModification();
   void updateBuildModification();
   void deleteBuildModification();
@@ -2106,6 +2107,7 @@ private:
 
   QAction *SnapshotAct;
   QAction *CreateBuildModAct;
+  QAction *CreatePartCalloutAct;
   QAction *ApplyBuildModAct;
   QAction *RemoveBuildModAct;
   QAction *LoadBuildModAct;
