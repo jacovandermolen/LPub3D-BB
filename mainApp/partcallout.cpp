@@ -21,6 +21,7 @@
  * are replaced by one reference to that submodel, wrapped in a callout:
  *
  *   0 !LPUB CALLOUT BEGIN
+ *   0 !LPUB CALLOUT PLI PER_STEP FALSE
  *   1 16 0 0 0 1 0 0 0 1 0 0 0 1 3001-callout.ldr
  *   0 !LPUB CALLOUT POINTER CENTER 0 x y 0 0 0 0 0 0 1
  *   0 !LPUB CALLOUT END
@@ -30,9 +31,10 @@
  * pointer to where they go.
  *
  * The callout is a normal (unassembled) callout, so the submodel gets no
- * pages of its own. For "part image only" the submodel hides its parts list
- * with a local 0 !LPUB PLI SHOW FALSE. (An ASSEMBLED callout would also give
- * the submodel its own instruction page, which is not wanted here.)
+ * pages of its own. (An ASSEMBLED callout would also give the submodel its
+ * own instruction page, which is not wanted here.) CALLOUT PLI PER_STEP
+ * FALSE drops the callout's own parts list and lists the called out parts
+ * in the parts list of the step instead, where the builder looks for them.
  *
  * Because a new submodel changes the structure of the model, the model is
  * saved and reloaded after the conversion. The pointer is added afterwards,
@@ -45,10 +47,8 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFileInfo>
-#include <QGroupBox>
 #include <QLabel>
 #include <QMessageBox>
-#include <QRadioButton>
 #include <QVBoxLayout>
 
 #include "lpub.h"
@@ -67,8 +67,6 @@
 
 namespace {
 
-enum PartCalloutMode { CalloutModeImageOnly, CalloutModeWithPartsList };
-
 class PartCalloutDialog : public QDialog
 {
 public:
@@ -84,17 +82,6 @@ public:
             : QObject::tr("Show the %1 selected parts together in one callout in this step.").arg(partCount), this);
         label->setWordWrap(true);
         layout->addWidget(label);
-
-        QGroupBox *box = new QGroupBox(QObject::tr("Callout content"), this);
-        QVBoxLayout *boxLayout = new QVBoxLayout(box);
-        imageOnlyButton = new QRadioButton(QObject::tr("Part image only"), box);
-        imageOnlyButton->setToolTip(QObject::tr("The callout shows the part as it is placed in the model, without parts list."));
-        partsListButton = new QRadioButton(QObject::tr("Part image with parts list"), box);
-        partsListButton->setToolTip(QObject::tr("The callout also shows its own parts list (part image with count)."));
-        imageOnlyButton->setChecked(true);
-        boxLayout->addWidget(imageOnlyButton);
-        boxLayout->addWidget(partsListButton);
-        layout->addWidget(box);
 
         pointerBox = new QCheckBox(QObject::tr("Add a pointer to where the part goes"), this);
         pointerBox->setChecked(true);
@@ -113,19 +100,12 @@ public:
         layout->addWidget(buttons);
     }
 
-    PartCalloutMode mode() const
-    {
-        return partsListButton->isChecked() ? CalloutModeWithPartsList : CalloutModeImageOnly;
-    }
-
     bool pointer() const
     {
         return pointerBox->isChecked();
     }
 
 private:
-    QRadioButton *imageOnlyButton;
-    QRadioButton *partsListButton;
     QCheckBox    *pointerBox;
 };
 
@@ -277,7 +257,6 @@ void Gui::createPartCallout()
     if (dialog.exec() != QDialog::Accepted)
         return;
 
-    const bool imageOnly = dialog.mode() == CalloutModeImageOnly;
     const bool pointer   = dialog.pointer();
 
     /* Create the callout submodel */
@@ -293,8 +272,6 @@ void Gui::createPartCallout()
              << QString("0 Author: %1").arg(Preferences::defaultAuthor.isEmpty() ? QString(VER_PRODUCTNAME_STR) : Preferences::defaultAuthor)
              << QLatin1String("0 !LDRAW_ORG Unofficial_Model")
              << QLatin1String("0 BFC CERTIFY CCW");
-    if (imageOnly)
-        contents << QLatin1String("0 !LPUB PLI SHOW FALSE");
     contents << partLines
              << QLatin1String("0 STEP");
 
@@ -306,6 +283,7 @@ void Gui::createPartCallout()
     const int refLine = lineNumbers.first();
     lpub->ldrawFile.replaceLine(modelName, refLine, QString("1 16 0 0 0 1 0 0 0 1 0 0 0 1 %1").arg(calloutName));
     lpub->ldrawFile.insertLine(modelName, refLine + 1, QLatin1String("0 !LPUB CALLOUT END"));
+    lpub->ldrawFile.insertLine(modelName, refLine, QLatin1String("0 !LPUB CALLOUT PLI PER_STEP FALSE"));
     lpub->ldrawFile.insertLine(modelName, refLine, QLatin1String("0 !LPUB CALLOUT BEGIN"));
 
     // A single LDR file has to become a multi-part file to hold the new submodel.
@@ -353,7 +331,7 @@ void Gui::createPartCallout()
     if (!pointer)
         return;
 
-    Where calloutRef(modelName, refLine + 1);
+    Where calloutRef(modelName, refLine + 2);
     QStringList argv;
     split(lpub->ldrawFile.readLine(calloutRef.modelName, calloutRef.lineNumber), argv);
     if (argv.size() != 15 || argv[14].toLower() != calloutName.toLower()) {

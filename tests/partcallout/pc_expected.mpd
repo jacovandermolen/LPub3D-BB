@@ -9,6 +9,7 @@
 0 // Step 2: yellow 2x2 and a green 1x2 shown in a callout
 1 14 0 -24 0 1 0 0 0 1 0 0 0 1 3003.dat
 0 !LPUB CALLOUT BEGIN
+0 !LPUB CALLOUT PLI PER_STEP FALSE
 1 16 0 0 0 1 0 0 0 1 0 0 0 1 3004-callout.ldr
 0 !LPUB CALLOUT POINTER CENTER 0 0.683983 0.431653 0 0 0 0 0 0 1
 0 !LPUB CALLOUT END
@@ -23,7 +24,6 @@
 0 Author: LPub3D-BB tests
 0 !LDRAW_ORG Unofficial_Model
 0 BFC CERTIFY CCW
-0 !LPUB PLI SHOW FALSE
 1 2 50 -24 0 0 0 1 0 1 0 -1 0 0 3004.dat
 0 STEP
 0 NOFILE
