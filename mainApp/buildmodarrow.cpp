@@ -206,7 +206,7 @@ BuildModArrowDialog::BuildModArrowDialog(
     QLabel *info = new QLabel(tr("Arrows for build modification <b>%1</b>.<br>"
                                  "Coordinates are LDraw units (LDU, -Y is up). The arrow points from "
                                  "<i>From</i> to <i>To</i>. Arrows are 3D geometry, so they are hidden "
-                                 "behind bricks and can pass through holes. "
+                                 "behind bricks and can pass through holes. An arrow is only shown in this step. "
                                  "Double-click a colour to change it.")
                               .arg(buildModKey.toHtmlEscaped()), this);
     info->setWordWrap(true);
@@ -329,67 +329,109 @@ QList<BuildModArrow> BuildModArrowDialog::arrows() const
 
 namespace {
 
-struct BuildModRange
+/*
+ * A place in a step where arrows can live:
+ *  - Begin:  inside the modified part of a build mod (BUILD_MOD BEGIN .. END_MOD),
+ *            the step where the parts are shown moved;
+ *  - Remove: right after BUILD_MOD REMOVE "key", the step where the parts go
+ *            to their final place (e.g. a Technic pin that is pushed in).
+ * Arrows are only drawn in the step that holds them.
+ */
+struct ArrowTarget
 {
+    enum Kind { Begin, Remove };
+    Kind    kind        = Begin;
     QString key;
     QString modelName;
     int     modelIndex  = -1;
-    int     beginLine   = -1;   // BUILD_MOD BEGIN
-    int     endModLine  = -1;   // BUILD_MOD END_MOD
-    int     endLine     = -1;   // BUILD_MOD END
-    bool valid() const { return beginLine >= 0 && endModLine > beginLine && endLine > endModLine; }
+    int     first       = -1;   // arrow blocks are searched between first and last (exclusive)
+    int     last        = -1;
+    int     insertAt    = -1;   // new arrows are inserted before this line
 };
 
 const QRegularExpression &buildModRx()
 {
-    static const QRegularExpression rx("^\\s*0\\s+!?LPUB\\s+BUILD_MOD\\s+(BEGIN|END_MOD|END)\\b\\s*(.*)$",
+    static const QRegularExpression rx("^\\s*0\\s+!?LPUB\\s+BUILD_MOD\\s+(BEGIN|END_MOD|END|REMOVE|APPLY)\\b\\s*(.*)$",
                                        QRegularExpression::CaseInsensitiveOption);
     return rx;
 }
 
-BuildModRange findBuildMod(Step *step)
+QString readModelLine(const QString &modelName, int modelIndex, int lineNumber)
 {
-    BuildModRange range;
-    if (!step)
-        return range;
+    return gui->readLine(Where(modelName, modelIndex, lineNumber));
+}
+
+QList<ArrowTarget> findArrowTargets(Step *step)
+{
+    QList<ArrowTarget> targets;
+    if (!step || !Preferences::buildModEnabled)
+        return targets;
 
     const Where top    = step->topOfStep();
     const Where bottom = step->bottomOfStep();
-    range.modelName  = top.modelName;
-    range.modelIndex = top.modelIndex;
 
     const int size = lpub->ldrawFile.size(top.modelName);
-    int last = bottom.modelName == top.modelName ? bottom.lineNumber : size - 1;
-    if (last >= size || last < top.lineNumber)
-        last = size - 1;
+    int lastLine = bottom.modelName == top.modelName ? bottom.lineNumber : size - 1;
+    if (lastLine >= size || lastLine < top.lineNumber)
+        lastLine = size - 1;
 
-    for (int i = top.lineNumber; i <= last; ++i) {
-        const QString line = gui->readLine(Where(top.modelName, top.modelIndex, i));
-        const QRegularExpressionMatch match = buildModRx().match(line);
+    ArrowTarget begin;
+    ArrowTarget remove;
+    bool inBuildMod = false;
+
+    for (int i = top.lineNumber; i <= lastLine; ++i) {
+        const QRegularExpressionMatch match = buildModRx().match(readModelLine(top.modelName, top.modelIndex, i));
         if (!match.hasMatch())
             continue;
         const QString action = match.captured(1).toUpper();
-        if (action == "BEGIN" && range.beginLine < 0) {
-            range.beginLine = i;
-            range.key = match.captured(2).trimmed().remove('"');
-        } else if (action == "END_MOD" && range.beginLine >= 0 && range.endModLine < 0) {
-            range.endModLine = i;
-        } else if (action == "END" && range.endModLine >= 0 && range.endLine < 0) {
-            range.endLine = i;
-            break;
+        const QString key = match.captured(2).trimmed().remove('"');
+
+        // a REMOVE target ends at the next build mod command
+        if (remove.first >= 0 && remove.last < 0)
+            remove.last = i;
+
+        if (action == "BEGIN") {
+            inBuildMod = true;
+            if (begin.first < 0) {
+                begin.kind = ArrowTarget::Begin;
+                begin.key = key;
+                begin.first = i;
+            }
+        } else if (action == "END_MOD") {
+            if (begin.first >= 0 && begin.last < 0) {
+                begin.last = i;
+                begin.insertAt = i;
+            }
+        } else if (action == "END") {
+            inBuildMod = false;
+        } else if (action == "REMOVE" && !inBuildMod && remove.first < 0) {
+            remove.kind = ArrowTarget::Remove;
+            remove.key = key;
+            remove.first = i;
+            remove.insertAt = i + 1;
         }
     }
-    return range;
+    if (remove.first >= 0 && remove.last < 0)
+        remove.last = lastLine + 1;
+
+    for (ArrowTarget *target : { &begin, &remove }) {
+        if (target->first >= 0 && target->last > target->first) {
+            target->modelName  = top.modelName;
+            target->modelIndex = top.modelIndex;
+            targets << *target;
+        }
+    }
+    return targets;
 }
 
 // Average position of the type 1 lines in [first, last], skipping arrow blocks.
-bool averagePosition(const BuildModRange &range, int first, int last, QVector3D &position)
+bool averagePosition(const QString &modelName, int modelIndex, int first, int last, QVector3D &position)
 {
     QVector3D sum;
     int count = 0;
     bool inArrow = false;
     for (int i = first; i <= last; ++i) {
-        const QString line = gui->readLine(Where(range.modelName, range.modelIndex, i));
+        const QString line = readModelLine(modelName, modelIndex, i);
         if (BuildModArrow::isBeginLine(line)) { inArrow = true;  continue; }
         if (BuildModArrow::isEndLine(line))   { inArrow = false; continue; }
         if (inArrow)
@@ -404,6 +446,30 @@ bool averagePosition(const BuildModRange &range, int first, int last, QVector3D 
         return false;
     position = sum / float(count);
     return true;
+}
+
+// Moved and final position of the parts of build mod key, from its BEGIN .. END block in the model.
+bool buildModPositions(const QString &modelName, int modelIndex, const QString &key, QVector3D &modPos, QVector3D &origPos)
+{
+    const int size = lpub->ldrawFile.size(modelName);
+    int beginLine = -1, endModLine = -1;
+    for (int i = 0; i < size; ++i) {
+        const QRegularExpressionMatch match = buildModRx().match(readModelLine(modelName, modelIndex, i));
+        if (!match.hasMatch())
+            continue;
+        const QString action = match.captured(1).toUpper();
+        if (beginLine < 0) {
+            if (action == "BEGIN" && match.captured(2).trimmed().remove('"') == key)
+                beginLine = i;
+        } else if (endModLine < 0) {
+            if (action == "END_MOD")
+                endModLine = i;
+        } else if (action == "END") {
+            return averagePosition(modelName, modelIndex, beginLine + 1, endModLine - 1, modPos) &&
+                   averagePosition(modelName, modelIndex, endModLine + 1, i - 1, origPos);
+        }
+    }
+    return false;
 }
 
 } // namespace
@@ -456,34 +522,41 @@ void hideBuildModArrowsOfOtherSteps(QStringList &csiParts,
     }
 }
 
-bool stepHasBuildMod(Step *step)
+QStringList buildModArrowMenuLabels(Step *step)
 {
-    return Preferences::buildModEnabled && findBuildMod(step).valid();
+    QStringList labels;
+    for (const ArrowTarget &target : findArrowTargets(step)) {
+        if (target.kind == ArrowTarget::Begin)
+            labels << QObject::tr("Build Mod Arrows (moved parts)...");
+        else
+            labels << QObject::tr("Build Mod Arrows (parts into place)...");
+    }
+    return labels;
 }
 
-void editBuildModArrows(Step *step, QWidget *parent)
+void editBuildModArrows(Step *step, int targetIndex, QWidget *parent)
 {
-    const BuildModRange range = findBuildMod(step);
-    if (!range.valid()) {
+    const QList<ArrowTarget> targets = findArrowTargets(step);
+    if (targetIndex < 0 || targetIndex >= targets.size()) {
         QMessageBox::information(parent, QObject::tr("Build Modification Arrows"),
                                  QObject::tr("This step has no build modification.<br>"
                                              "Create a build modification first, then add arrows to it."));
         return;
     }
+    const ArrowTarget target = targets.at(targetIndex);
 
-    // existing arrows inside the modified part
+    // existing arrows in the target range
     struct Block { int begin; int end; };
     QList<Block> blocks;
     QList<BuildModArrow> arrows;
-    for (int i = range.beginLine + 1; i < range.endModLine; ++i) {
-        const QString line = gui->readLine(Where(range.modelName, range.modelIndex, i));
+    for (int i = target.first + 1; i < target.last; ++i) {
         BuildModArrow arrow;
-        if (BuildModArrow::parseBeginLine(line, arrow)) {
+        if (BuildModArrow::parseBeginLine(readModelLine(target.modelName, target.modelIndex, i), arrow)) {
             int end = i;
-            while (end < range.endModLine &&
-                   !BuildModArrow::isEndLine(gui->readLine(Where(range.modelName, range.modelIndex, end))))
+            while (end < target.last &&
+                   !BuildModArrow::isEndLine(readModelLine(target.modelName, target.modelIndex, end)))
                 ++end;
-            if (end >= range.endModLine)
+            if (end >= target.last)
                 end = i; // no END line: only the begin line belongs to the arrow
             blocks << Block{ i, end };
             arrows << arrow;
@@ -491,20 +564,31 @@ void editBuildModArrows(Step *step, QWidget *parent)
         }
     }
 
-    // default arrow: from the moved parts to their final position
+    // default arrow
     BuildModArrow defaultArrow;
     QVector3D modPos, origPos;
-    if (averagePosition(range, range.beginLine + 1, range.endModLine - 1, modPos) &&
-        averagePosition(range, range.endModLine + 1, range.endLine - 1, origPos) &&
-        (origPos - modPos).length() > 1.0f) {
-        defaultArrow.from = modPos;
-        defaultArrow.to   = origPos;
+    const bool positions = buildModPositions(target.modelName, target.modelIndex, target.key, modPos, origPos) &&
+                           (origPos - modPos).length() > 1.0f;
+    if (target.kind == ArrowTarget::Begin) {
+        // from the moved parts to their final position
+        if (positions) {
+            defaultArrow.from = modPos;
+            defaultArrow.to   = origPos;
+        } else {
+            defaultArrow.from = modPos + QVector3D(0, -80, 0);
+            defaultArrow.to   = modPos;
+        }
     } else {
-        defaultArrow.from = modPos + QVector3D(0, -80, 0);
+        // push: the arrow points in the direction the parts move and ends where they were
+        const QVector3D dir = positions ? (origPos - modPos).normalized() : QVector3D(0, 1, 0);
+        defaultArrow.from = modPos - dir * 60.0f;
         defaultArrow.to   = modPos;
     }
 
-    BuildModArrowDialog dialog(arrows, defaultArrow, range.key, parent ? parent : gui);
+    const QString title = target.kind == ArrowTarget::Begin
+            ? QObject::tr("%1 (moved parts)").arg(target.key)
+            : QObject::tr("%1 (parts into place)").arg(target.key);
+    BuildModArrowDialog dialog(arrows, defaultArrow, title, parent ? parent : gui);
     if (dialog.exec() != QDialog::Accepted)
         return;
 
@@ -513,19 +597,19 @@ void editBuildModArrows(Step *step, QWidget *parent)
     gui->beginMacro(QStringLiteral("BuildModArrows"));
 
     // remove existing arrow blocks, bottom up so line numbers stay valid
-    int removed = 0;
+    int removedBeforeInsert = 0;
     for (int b = blocks.size() - 1; b >= 0; --b) {
         for (int i = blocks.at(b).end; i >= blocks.at(b).begin; --i) {
-            gui->deleteLine(Where(range.modelName, range.modelIndex, i));
-            ++removed;
+            gui->deleteLine(Where(target.modelName, target.modelIndex, i));
+            if (i < target.insertAt)
+                ++removedBeforeInsert;
         }
     }
 
-    // insert the arrows just before BUILD_MOD END_MOD
-    int insertAt = range.endModLine - removed;
+    int insertAt = target.insertAt - removedBeforeInsert;
     for (const BuildModArrow &arrow : newArrows) {
         for (const QString &line : arrow.lines())
-            gui->insertLine(Where(range.modelName, range.modelIndex, insertAt++), line);
+            gui->insertLine(Where(target.modelName, target.modelIndex, insertAt++), line);
     }
 
     // make sure the step image is rendered again
