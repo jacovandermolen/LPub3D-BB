@@ -16,18 +16,38 @@
  *
  * Build modification arrows.
  *
- * An arrow is drawn as real LDraw geometry (type 2, 3, 4 and 5 lines) inside
- * the modified part of a BUILD_MOD (between BUILD_MOD BEGIN and END_MOD).
- * Because it is 3D geometry rendered together with the model, it is hidden
- * behind bricks and can pass through holes and gaps. The arrow only exists
- * while the build modification is shown, so it disappears together with the
- * floating parts when the modification is removed.
+ * An arrow is drawn as real LDraw geometry (type 2 to 5 lines) in a step.
+ * Because it is rendered together with the model, it is hidden behind
+ * bricks and can pass through holes and gaps.
+ *
+ * Arrows live in two places:
+ *  - inside the modified part of a BUILD_MOD (between BUILD_MOD BEGIN and
+ *    END_MOD): the step where the parts are shown moved;
+ *  - right after BUILD_MOD REMOVE "key": the step where the parts go into
+ *    place (e.g. a Technic pin that is pushed in).
+ * An arrow is only drawn in the step that holds it.
+ *
+ * Styles:
+ *  - FLAT  (default): a flat arrow like in printed LEGO instructions, without
+ *    edge lines, turned towards the step's camera (camera angles and ROTSTEP
+ *    at the time the arrow was saved);
+ *  - ROUND: a round shaft with a cone as head and edge lines.
+ *
+ * Placement:
+ *  - ALONG (default): along the movement of the build mod parts, set with a
+ *    length, a distance to the parts (gap) and a sideways shift;
+ *  - FREE: start and end point in LDraw coordinates.
+ * A flat arrow can be rolled around its own axis (ROLL, degrees).
  *
  * File format:
  *
- *   0 !LPUB ARROW BEGIN COLOR 4 FROM x y z TO x y z DIAMETER 4
+ *   0 !LPUB ARROW BEGIN COLOR 4 FROM x y z TO x y z DIAMETER 6 STYLE FLAT
+ *     [PLACE ALONG LENGTH l GAP g SHIFT s [REVERSE]] [ROLL r]
  *   3 4 ...        (generated geometry, do not edit by hand)
  *   0 !LPUB ARROW END
+ *
+ * FROM and TO are always written (also for ALONG), so the geometry can be
+ * rebuilt without knowing the build mod.
  *
  * The BEGIN line holds the parameters, so the arrow can be edited again with
  * the Build Mod Arrows dialog, which regenerates the geometry.
@@ -44,12 +64,38 @@
 class QTableWidget;
 class Step;
 
+// Movement of the build mod parts, used to place arrows along it.
+struct BuildModMovement
+{
+    bool      valid = false;
+    bool      push  = false;    // arrow for the step where the parts go into place
+    QVector3D moved;            // average position of the moved parts
+    QVector3D placed;           // average position of the parts in place
+    QVector3D view  = QVector3D(0.61f, -0.5f, -0.61f);
+};
+
 struct BuildModArrow
 {
+    enum Style { Flat, Round };
+    enum Placement { Along, Free };
+
     int       color    = 4;     // LDraw colour code
     QVector3D from;             // tail, LDraw coordinates (LDU)
     QVector3D to;               // tip of the arrow head
-    double    diameter = 4.0;   // shaft diameter (LDU)
+    double    diameter = 6.0;   // shaft width (flat) or diameter (round), LDU
+    Style     style    = Flat;
+    QVector3D view     = QVector3D(0.61f, -0.5f, -0.61f); // towards the camera, model coordinates (flat style)
+    Placement placement = Free;
+    double    length   = 60.0;  // ALONG: arrow length
+    double    gap      = 10.0;  // ALONG: distance between arrow tip and the parts' end position
+    double    shift    = 0.0;   // ALONG: sideways shift (on screen)
+    bool      reverse  = false; // ALONG: point against the movement
+    double    roll     = 0.0;   // flat arrow: rotation around its own axis, degrees
+
+    // ALONG: set from and to from the movement
+    void place(const BuildModMovement &movement);
+    // arrow along the movement with sensible defaults
+    static BuildModArrow defaultArrow(const BuildModMovement &movement);
 
     QString     beginLine() const;
     QStringList geometry() const;
@@ -60,26 +106,54 @@ struct BuildModArrow
     static bool isEndLine(const QString &line);
 };
 
+class QListWidget;
+class QComboBox;
+class QDoubleSpinBox;
+class QSlider;
+class QPushButton;
+class QLabel;
+
 class BuildModArrowDialog : public QDialog
 {
     Q_OBJECT
 public:
+    enum { Apply = 2 };  // dialog result: write the arrows and open the dialog again
+
     BuildModArrowDialog(const QList<BuildModArrow> &arrows,
-                        const BuildModArrow &defaultArrow,
-                        const QString &buildModKey,
+                        const BuildModMovement &movement,
+                        const QString &title,
                         QWidget *parent = nullptr);
     QList<BuildModArrow> arrows() const;
+    void selectRow(int row);
+    int currentRow() const;
 
 private slots:
     void addArrow();
     void removeArrow();
-    void cellDoubleClicked(int row, int column);
+    void reverseArrow();
+    void chooseColour();
+    void currentChanged(int row);
+    void panelChanged();
 
 private:
-    void addRow(const BuildModArrow &arrow);
-    void setColorCell(int row, int colorCode);
-    QTableWidget *mTable;
-    BuildModArrow mDefaultArrow;
+    QDoubleSpinBox *addSlider(class QGridLayout *grid, int row, const QString &label,
+                              double min, double max, const QString &toolTip);
+    void loadPanel();
+    void refreshList();
+    void updateColourButton();
+
+    QList<BuildModArrow> mArrows;
+    BuildModMovement     mMovement;
+    int                  mCurrent = -1;
+    bool                 mLoading = false;
+
+    QListWidget    *mList;
+    QComboBox      *mPlacement;
+    QDoubleSpinBox *mLength, *mGap, *mShift, *mRoll, *mWidth;
+    QDoubleSpinBox *mFrom[3], *mTo[3];
+    QComboBox      *mStyle;
+    QPushButton    *mColour;
+    QLabel         *mAlongNote;
 };
 
 // Menu labels for the arrow places in the step: the moved parts of a build mod
