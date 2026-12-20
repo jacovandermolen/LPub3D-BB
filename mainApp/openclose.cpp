@@ -33,6 +33,7 @@
 #include "lc_profile.h"
 #include "lc_previewwidget.h"
 #include "waitingspinnerwidget.h"
+#include "workingcopydialog.h"
 
 
 enum FileOpts {
@@ -221,11 +222,18 @@ void Gui::open()
       modelDir,
       tr("LDraw Files (*.dat *.ldr *.mpd);;All Files (*.*)"));
 
+    if (fileName.isEmpty())
+      return;
+
+    lcSetProfileString(LC_PROFILE_PROJECTS_PATH, QFileInfo(fileName).path());
+
+    if (!WorkingCopyDialog::prepare(this, fileName))
+      return;
+
     fileLoadTimer.start();
 
     QFileInfo fileInfo(fileName);
     if (fileInfo.exists()) {
-      lcSetProfileString(LC_PROFILE_PROJECTS_PATH, fileInfo.path());
       if (!gui->openFile(fileName))
           return;
       Gui::displayPage();
@@ -253,6 +261,9 @@ void Gui::openDropFile(QString &fileName) {
       dat = extension == "dat";
       if (fileInfo.exists() && (ldr || mpd || dat)) {
           lcSetProfileString(LC_PROFILE_PROJECTS_PATH, fileInfo.path());
+          if (!WorkingCopyDialog::prepare(this, fileName))
+              return;
+          fileInfo.setFile(fileName);
           if (!gui->openFile(fileName))
               return;
           gui->displayPage();
@@ -589,8 +600,10 @@ void Gui::openRecentFile()
   QAction *action = qobject_cast<QAction *>(sender());
   if (action) {
     fileLoadTimer.start();
-    QString const recentFile = action->data().toString();
+    QString recentFile = action->data().toString();
     if (QFileInfo(recentFile).isReadable()) {
+      if (!WorkingCopyDialog::prepare(this, recentFile))
+        return;
       gui->loadFile(recentFile);
     }
   }

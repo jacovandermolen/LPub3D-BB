@@ -412,7 +412,7 @@ QString Preferences::programFilesX86            = qgetenv("ProgramFiles(x86)");
 #endif
 
 bool    Preferences::usingDefaultLibrary        = true;
-bool    Preferences::perspectiveProjection      = true;
+bool    Preferences::perspectiveProjection      = false; // LPub3D-BB default: orthographic
 bool    Preferences::saveOnRedraw               = true;
 bool    Preferences::saveOnUpdate               = true;
 bool    Preferences::useNativePovGenerator      = true;
