@@ -39,6 +39,55 @@ namespace {
 
 const QString enabledKey    = QStringLiteral("%1/WorkingCopyEnabled").arg(SETTINGS);
 const QString rootFolderKey = QStringLiteral("%1/WorkingCopyRootFolder").arg(SETTINGS);
+const QString defaultsKey   = QStringLiteral("%1/WorkingCopyAddDefaults").arg(SETTINGS);
+
+/*
+ * Default settings written into a fresh copy of a model as LPub meta
+ * commands, so the model keeps them wherever it is opened. Each entry is
+ * the meta line and a pattern that tells whether the model already sets it.
+ */
+struct DefaultMeta {
+  const char *line;
+  const char *existing;
+};
+
+const DefaultMeta defaultMetas[] = {
+  { "0 !LPUB PAGE SIZE GLOBAL A4",                           "^\\s*0\\s+!?LPUB\\s+PAGE\\s+SIZE\\b" },
+  { "0 !LPUB PAGE ORIENTATION GLOBAL LANDSCAPE",             "^\\s*0\\s+!?LPUB\\s+PAGE\\s+ORIENTATION\\b" },
+  { "0 !LPUB STUD_STYLE GLOBAL HIGH_CONTRAST",               "^\\s*0\\s+!?LPUB\\s+STUD_STYLE\\b" },
+  { "0 !LPUB ASSEM CAMERA_ORTHOGRAPHIC GLOBAL TRUE",            "^\\s*0\\s+!?LPUB\\s+ASSEM\\s+CAMERA_ORTHOGRAPHIC\\b" },
+  { "0 !LPUB PLI CAMERA_ORTHOGRAPHIC GLOBAL TRUE",              "^\\s*0\\s+!?LPUB\\s+PLI\\s+CAMERA_ORTHOGRAPHIC\\b" },
+  { "0 !LPUB BOM CAMERA_ORTHOGRAPHIC GLOBAL TRUE",              "^\\s*0\\s+!?LPUB\\s+BOM\\s+CAMERA_ORTHOGRAPHIC\\b" },
+  { "0 !LPUB SUBMODEL_DISPLAY CAMERA_ORTHOGRAPHIC GLOBAL TRUE", "^\\s*0\\s+!?LPUB\\s+SUBMODEL_DISPLAY\\s+CAMERA_ORTHOGRAPHIC\\b" },
+};
+
+/* True for lines that belong to the LDraw header of a model. */
+bool isHeaderLine(const QByteArray &rawLine, int index)
+{
+  const QByteArray line = rawLine.trimmed();
+  if (line.isEmpty())
+    return true;
+  if (!line.startsWith('0'))
+    return false;
+  const QByteArray rest = line.mid(1).trimmed();
+  if (rest.isEmpty())
+    return true;
+  static const char *headerKeys[] = {
+    "FILE ", "Name:", "Author:", "!LDRAW_ORG", "LDRAW_ORG", "!LICENSE",
+    "!HISTORY", "!HELP", "!KEYWORDS", "!CATEGORY", "!CMDLINE", "!THEME",
+    "!PREVIEW", "BFC", "Un-official", "Unofficial", "Original LDraw"
+  };
+  for (const char *key : headerKeys)
+    if (rest.startsWith(key))
+      return true;
+  // The first comment line (or the one after 0 FILE) is the model title.
+  const QByteArray upper = rest.toUpper();
+  const bool isCommand = upper.startsWith("STEP") || upper.startsWith("ROTSTEP") ||
+                         upper.startsWith("!LPUB") || upper.startsWith("LPUB") ||
+                         upper.startsWith("!LEOCAD") || upper.startsWith("GHOST") ||
+                         upper.startsWith("!") || upper.startsWith("NOFILE");
+  return index <= 1 && !isCommand;
+}
 
 QString defaultRootFolder()
 {
@@ -121,6 +170,12 @@ WorkingCopyDialog::WorkingCopyDialog(const QString &fileName, QWidget *parent)
   m_copyBox->setChecked(copyEnabled);
   layout->addWidget(m_copyBox);
 
+  m_defaultsBox = new QCheckBox(tr("Add default settings to the copy "
+                                   "(A4 landscape, high contrast studs, orthographic view)"), this);
+  m_defaultsBox->setToolTip(tr("Settings the model already contains are left unchanged."));
+  m_defaultsBox->setChecked(Settings.value(defaultsKey, true).toBool());
+  layout->addWidget(m_defaultsBox);
+
   m_folderLabel = new QLabel(tr("Working folder:"), this);
   layout->addWidget(m_folderLabel);
 
@@ -145,6 +200,7 @@ WorkingCopyDialog::WorkingCopyDialog(const QString &fileName, QWidget *parent)
 
 void WorkingCopyDialog::copyToggled(bool checked)
 {
+  m_defaultsBox->setEnabled(checked);
   m_folderLabel->setEnabled(checked);
   m_folderEdit->setEnabled(checked);
   m_browseButton->setEnabled(checked);
@@ -318,6 +374,12 @@ bool WorkingCopyDialog::makeCopy(QString &copiedFileName)
                          .arg(failed.join('\n')));
   }
 
+  if (m_defaultsBox->isChecked() && !addDefaultSettings(targetModel)) {
+    QMessageBox::warning(this, windowTitle(),
+                         tr("The default settings could not be added to\n%1")
+                         .arg(QDir::toNativeSeparators(targetModel)));
+  }
+
   QSettings marker(targetDir.filePath(markerFileName), QSettings::IniFormat);
   marker.setValue(QStringLiteral("WorkingFolder/Original"), QDir::toNativeSeparators(m_fileName));
   marker.setValue(QStringLiteral("WorkingFolder/Created"), QDateTime::currentDateTime().toString(Qt::ISODate));
@@ -326,6 +388,68 @@ bool WorkingCopyDialog::makeCopy(QString &copiedFileName)
 
   copiedFileName = targetModel;
   return true;
+}
+
+/*
+ * Insert the default LPub meta commands right after the header of the
+ * first model in modelFile. Settings the model already has are skipped.
+ */
+bool WorkingCopyDialog::addDefaultSettings(const QString &modelFile)
+{
+  QFile file(modelFile);
+  if (!file.open(QIODevice::ReadOnly))
+    return false;
+  const QByteArray content = file.readAll();
+  file.close();
+
+  const QByteArray eol = content.contains("\r\n") ? QByteArray("\r\n") : QByteArray("\n");
+  QList<QByteArray> lines = content.split('\n');
+  for (QByteArray &line : lines)
+    if (line.endsWith('\r'))
+      line.chop(1);
+  const bool endsWithNewline = !lines.isEmpty() && lines.last().isEmpty();
+  if (endsWithNewline)
+    lines.removeLast();
+
+  QStringList textLines;
+  for (const QByteArray &line : std::as_const(lines))
+    textLines << QString::fromUtf8(line);
+
+  QList<QByteArray> toInsert;
+  for (const DefaultMeta &meta : defaultMetas) {
+    const QRegularExpression rx(QString::fromLatin1(meta.existing), QRegularExpression::CaseInsensitiveOption);
+    bool found = false;
+    for (const QString &line : std::as_const(textLines)) {
+      if (rx.match(line).hasMatch()) {
+        found = true;
+        break;
+      }
+    }
+    if (!found)
+      toInsert << QByteArray(meta.line);
+  }
+  if (toInsert.isEmpty())
+    return true;
+
+  int insertAt = 0;
+  while (insertAt < lines.size() && isHeaderLine(lines.at(insertAt), insertAt))
+    insertAt++;
+  // Keep the blank lines that separate the header from the model together.
+  while (insertAt > 0 && lines.at(insertAt - 1).trimmed().isEmpty())
+    insertAt--;
+
+  for (int i = 0; i < toInsert.size(); i++)
+    lines.insert(insertAt + i, toInsert.at(i));
+
+  QByteArray result = lines.join(eol);
+  if (endsWithNewline)
+    result += eol;
+
+  if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+    return false;
+  const bool ok = file.write(result) == result.size();
+  file.close();
+  return ok;
 }
 
 bool WorkingCopyDialog::prepare(QWidget *parent, QString &fileName)
@@ -341,6 +465,7 @@ bool WorkingCopyDialog::prepare(QWidget *parent, QString &fileName)
 
     QSettings Settings;
     Settings.setValue(enabledKey, dialog.m_copyBox->isChecked());
+    Settings.setValue(defaultsKey, dialog.m_defaultsBox->isChecked());
 
     if (!dialog.m_copyBox->isChecked())
       return true;

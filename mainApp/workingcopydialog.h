@@ -60,9 +60,11 @@ private:
   bool makeCopy(QString &copiedFileName);
   void collectReferencedFiles(const QString &absFilePath,
                               QSet<QString> &files) const;
+  static bool addDefaultSettings(const QString &modelFile);
 
   QString      m_fileName;
   QCheckBox   *m_copyBox;
+  QCheckBox   *m_defaultsBox;
   QLineEdit   *m_folderEdit;
   QPushButton *m_browseButton;
   QLabel      *m_folderLabel;
