@@ -1516,13 +1516,14 @@ int LDrawFile::loadFile(const QString &fileName)
 
     // Build modifications used to work only when the model header had
     // '0 !LPUB BUILD_MOD_ENABLED TRUE'. Without it, the BUILD_MOD blocks were
-    // silently mangled (floating parts shown in place, parts counted twice).
-    // Turn build modifications on when the model uses them, unless the model
-    // explicitly says BUILD_MOD_ENABLED FALSE.
-    if (_buildModDetected && !_buildModEnabledMetaFound && !Preferences::buildModEnabled) {
+    // silently mangled (floating parts shown in place, parts counted twice)
+    // and the visual editor could not create new build modifications.
+    // Build modifications are now on by default, unless the model explicitly
+    // says BUILD_MOD_ENABLED FALSE.
+    if (!_buildModEnabledMetaFound && !Preferences::buildModEnabled) {
         _loadBuildMods = true;
         Preferences::buildModEnabled = true;
-        emit gui->messageSig(LOG_INFO, QObject::tr("Build Modifications are %1 (BUILD_MOD commands detected)")
+        emit gui->messageSig(LOG_INFO, QObject::tr("Build Modifications are %1 (default)")
                                                    .arg(QObject::tr("Enabled")));
     }
 
