@@ -128,6 +128,7 @@ public slots:
     void retrieveChangeLog (const QString& url) const;
     void setPromptedDownload (const QString& url, const bool& enabled);
     void setDirectDownload (const QString& url, const bool& enabled);
+    void setFixedDownload (const QString& url, const QString& downloadUrl, const QString& fileName, const QString& openUrl);
     void setDownloadDir (const QString& url, const QString& path);
     // Mod End
 

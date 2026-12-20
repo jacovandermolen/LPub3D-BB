@@ -297,6 +297,16 @@ void Updater::checkForUpdates()
     }
     // Mod end
     setVersionsRequested(false);
+
+    // LPub3D-BB: fixed download, no definitions file needed
+    if (!m_fixedDownloadUrl.isEmpty() && (directDownload() || promptedDownload())) {
+        m_openUrl = m_fixedOpenUrl;
+        m_fileName = m_fixedFileName;
+        m_downloadUrl = m_fixedDownloadUrl;
+        setUpdateAvailable(true);
+        return;
+    }
+
     QNetworkRequest request (url());
     if (!userAgentString().isEmpty())
         request.setRawHeader ("User-Agent", userAgentString().toUtf8());
@@ -847,6 +857,18 @@ void Updater::cancel (void)
 void Updater::setDirectDownload (const bool& enabled)
 {
     m_directDownload = enabled;
+}
+
+/**
+ * LPub3D-BB: download a file from a fixed URL (for example the LDraw
+ * library archives) without first reading a JSON definitions file.
+ * Only used together with direct or prompted download.
+ */
+void Updater::setFixedDownload (const QString& downloadUrl, const QString& fileName, const QString& openUrl)
+{
+    m_fixedDownloadUrl = downloadUrl;
+    m_fixedFileName = fileName;
+    m_fixedOpenUrl = openUrl;
 }
 
 /**

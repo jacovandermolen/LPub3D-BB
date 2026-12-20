@@ -110,6 +110,17 @@ void UpdateCheck::requestDownload(const QString &url, const QString &localPath)
             m_updater->setDirectDownload(DEFS_URL,enabled);
             break;
         }
+        // LPub3D-BB: download the LDraw archives straight from library.ldraw.org
+        if (m_option == LDrawOfficialLibraryDownload || m_option == LDrawOfficialLibraryDirectDownload)
+            m_updater->setFixedDownload(DEFS_URL,
+                                        QLatin1String(VER_LDRAW_OFFICIAL_ARCHIVE_URL),
+                                        QLatin1String(VER_LDRAW_OFFICIAL_ARCHIVE),
+                                        QLatin1String(VER_LDRAW_LIBRARY_URL));
+        else if (m_option == LDrawUnofficialLibraryDownload || m_option == LDrawUnofficialLibraryDirectDownload)
+            m_updater->setFixedDownload(DEFS_URL,
+                                        QLatin1String(VER_LDRAW_UNOFFICIAL_ARCHIVE_URL),
+                                        QLatin1String(VER_LPUB3D_UNOFFICIAL_ARCHIVE),
+                                        QLatin1String(VER_LDRAW_LIBRARY_URL));
         m_updater->setCustomProcedure(DEFS_URL,enabled);
         m_updater->setDownloadDir(DEFS_URL,localPath);
         m_updater->checkForUpdates (DEFS_URL);

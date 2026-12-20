@@ -527,6 +527,18 @@ void QSimpleUpdater::setDirectDownload (const QString& url,
 }
 
 /**
+ * LPub3D-BB: download \a downloadUrl as \a fileName without reading the
+ * JSON definitions file at \a url
+ */
+void QSimpleUpdater::setFixedDownload (const QString& url,
+                                       const QString& downloadUrl,
+                                       const QString& fileName,
+                                       const QString& openUrl)
+{
+    getUpdater (url)->setFixedDownload (downloadUrl, fileName, openUrl);
+}
+
+/**
  * Sets the path of the downloaded content
  */
 void QSimpleUpdater::setDownloadDir (const QString& url,

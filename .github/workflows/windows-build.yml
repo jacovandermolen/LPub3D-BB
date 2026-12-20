@@ -45,7 +45,7 @@ jobs:
         run: |
           mkdir build
           cd build
-          qmake ..\LPub3D.pro CONFIG+=release CONFIG-=debug_and_release
+          qmake ..\LPub3D.pro CONFIG+=release CONFIG-=debug_and_release CONFIG+=disable_update_check
 
       - name: Build (nmake)
         shell: cmd

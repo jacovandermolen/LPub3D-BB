@@ -170,6 +170,9 @@
 
 #define VER_LDRAW_UNOFFICIAL_ARCHIVE        "ldrawunf.zip"
 #define VER_LPUB3D_UNOFFICIAL_ARCHIVE       "lpub3dldrawunf.zip"
+#define VER_LDRAW_LIBRARY_URL               "https://library.ldraw.org/"
+#define VER_LDRAW_OFFICIAL_ARCHIVE_URL      "https://library.ldraw.org/library/updates/complete.zip"
+#define VER_LDRAW_UNOFFICIAL_ARCHIVE_URL    "https://library.ldraw.org/library/unofficial/ldrawunf.zip"
 #define VER_LPUB3D_TENTE_CUSTOM_ARCHIVE     "tentecustomparts.zip"
 #define VER_LPUB3D_VEXIQ_CUSTOM_ARCHIVE     "vexiqcustomparts.zip"
 
