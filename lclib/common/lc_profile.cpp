@@ -133,7 +133,7 @@ static lcProfileEntry gProfileEntries[LC_NUM_PROFILE_KEYS] =
 	lcProfileEntry("Settings", "PartsListCaseSensitiveFilter", 0),                                         // LC_PROFILE_PARTS_LIST_CASE_SENSITIVE_FILTER
 	lcProfileEntry("Settings", "PartsListFileNameFilter", 1),                                              // LC_PROFILE_PARTS_LIST_FILE_NAME_FILTER
 	lcProfileEntry("Settings", "PartsListPartDescriptionFilter", 1),                                       // LC_PROFILE_PARTS_LIST_PART_DESCRIPTION_FILTER
-	lcProfileEntry("Settings", "StudStyle", 0),                                                            // LC_PROFILE_STUD_STYLE
+	lcProfileEntry("Settings", "StudStyle", 6),                                                            // LC_PROFILE_STUD_STYLE
 
 	lcProfileEntry("Defaults", "Author", ""),                                                              // LC_PROFILE_DEFAULT_AUTHOR_NAME
 	lcProfileEntry("Defaults", "AmbientColor", LC_RGB(75, 75, 75)),                                        // LC_PROFILE_DEFAULT_AMBIENT_COLOR
@@ -206,7 +206,7 @@ static lcProfileEntry gProfileEntries[LC_NUM_PROFILE_KEYS] =
 
 /*** LPub3D Mod - Native projection options ***/
 	lcProfileEntry("Settings", "NativeViewpoint",  8),                                                     // LC_PROFILE_NATIVE_VIEWPOINT  [0 = LC_VIEWPOINT_FRONT] /*** LPub3D Mod - Native Renderer settings ***/
-	lcProfileEntry("Settings", "NativeProjection", 0),                                                     // LC_PROFILE_NATIVE_PROJECTION [0 = PERSPECTIVE, 1 = ORTHOGRAPHIC]  /*** LPub3D Mod - Native Renderer settings ***/
+	lcProfileEntry("Settings", "NativeProjection", 1),                                                     // LC_PROFILE_NATIVE_PROJECTION [0 = PERSPECTIVE, 1 = ORTHOGRAPHIC]  /*** LPub3D Mod - Native Renderer settings ***/
 /*** LPub3D Mod end ***/
 
 /*** LPub3D Mod - piece icons ***/

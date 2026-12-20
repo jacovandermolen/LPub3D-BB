@@ -5667,7 +5667,7 @@ PageMeta::PageMeta() : BranchMeta()
   size.setRange(1,1000);
   size.setFormats(6,4,"9.9999");
   size.setValueSizeID("A4");
-  orientation.setValue(Portrait);
+  orientation.setValue(Landscape);  // LPub3D-BB default: A4 landscape
 
   BorderData borderData;
   borderData.type = BorderData::BdrNone;

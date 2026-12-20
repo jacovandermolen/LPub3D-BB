@@ -445,6 +445,7 @@ HEADERS += \
     pagepointerbackgrounditem.h \
     pagepointeritem.h \
     pagesizedialog.h \
+    workingcopydialog.h \
     pagesizes.h \
     pairdialog.h \
     parmshighlighter.h \
@@ -570,6 +571,7 @@ SOURCES += \
     pagepointerbackgrounditem.cpp \
     pagepointeritem.cpp \
     pagesizedialog.cpp \
+    workingcopydialog.cpp \
     pagesizes.cpp \
     pairdialog.cpp \
     parmshighlighter.cpp \
