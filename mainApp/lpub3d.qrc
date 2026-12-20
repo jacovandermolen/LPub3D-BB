@@ -62,6 +62,8 @@
         <file alias="buildmodremove16.png">resources/buildmodremove16.png</file>
         <file alias="buildmodupdate.png">resources/buildmodupdate.png</file>
         <file alias="buildmodupdate16.png">resources/buildmodupdate16.png</file>
+        <file alias="buildmodarrows.png">resources/buildmodarrows.png</file>
+        <file alias="buildmodarrows16.png">resources/buildmodarrows16.png</file>
         <file alias="builtincommanddescriptions.json">resources/builtincommanddescriptions.json</file>
         <file alias="builtinsnippets.json">resources/builtinsnippets.json</file>
         <file alias="builtwithqt.png">resources/builtwithqt.png</file>

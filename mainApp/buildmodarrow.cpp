@@ -17,7 +17,9 @@
 #include <QComboBox>
 #include <QGridLayout>
 #include <QListWidget>
+#include <QHash>
 #include <QMatrix4x4>
+#include <algorithm>
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QSpinBox>
@@ -980,4 +982,410 @@ void editBuildModArrows(Step *step, int targetIndex, QWidget *parent)
         if (result == QDialog::Accepted)
             return;
     }
+}
+
+/* ------------------ Visual Editor support ------------------ */
+
+namespace {
+
+const QLatin1String ArrowPiecePrefix("lpub3d-bb-arrow-");
+
+// One arrow shown as a movable piece in the Visual Editor.
+struct ArrowViewerInfo
+{
+    QString       modelName;
+    int           modelIndex = -1;
+    int           lineNumber = -1;    // BEGIN line in the model file
+    QString       beginText;
+    BuildModArrow arrow;
+    QVector3D     R[3];               // model -> viewer rotation, columns
+    QVector3D     t;                  // model -> viewer translation
+    float         numbers[12];        // type 1 values written for the piece
+};
+
+QHash<QString, QVector<ArrowViewerInfo> > &viewerArrows()
+{
+    static QHash<QString, QVector<ArrowViewerInfo> > arrows;
+    return arrows;
+}
+
+QString simplified(const QString &line)
+{
+    return line.simplified();
+}
+
+bool isGeometryLine(const QString &line, QStringList &tokens)
+{
+    tokens = line.split(QRegularExpression("\\s+"), Qt::SkipEmptyParts);
+    if (tokens.size() < 2)
+        return false;
+    const QString &type = tokens.at(0);
+    const int points = type == "2" ? 2 : type == "3" ? 3 : (type == "4" || type == "5") ? 4 : 0;
+    return points && tokens.size() >= 2 + points * 3;
+}
+
+QVector<QVector3D> linePoints(const QStringList &tokens)
+{
+    QVector<QVector3D> points;
+    const QString &type = tokens.at(0);
+    const int count = type == "2" ? 2 : type == "3" ? 3 : 4;
+    for (int i = 0; i < count; ++i)
+        points << QVector3D(tokens.at(2 + i * 3).toFloat(), tokens.at(3 + i * 3).toFloat(), tokens.at(4 + i * 3).toFloat());
+    return points;
+}
+
+struct ArrowBlock
+{
+    QString beginText;
+    QList<int> geometry;          // indexes of the geometry lines
+    QVector<QVector3D> points;    // all their points, in order
+};
+
+// Orthonormal frame from three points (columns a, c, b with a x c = b).
+bool pointFrame(const QVector<QVector3D> &points, QVector3D frame[3], int index[3])
+{
+    if (points.size() < 3)
+        return false;
+    index[0] = 0;
+    const QVector3D p0 = points.at(0);
+    float best = 0.0f;
+    index[1] = -1;
+    for (int i = 1; i < points.size(); ++i) {
+        const float distance = (points.at(i) - p0).length();
+        if (distance > best) { best = distance; index[1] = i; }
+    }
+    if (index[1] < 0 || best < 0.01f)
+        return false;
+    const QVector3D a = (points.at(index[1]) - p0).normalized();
+    best = 0.0f;
+    index[2] = -1;
+    for (int i = 1; i < points.size(); ++i) {
+        const float area = QVector3D::crossProduct(a, points.at(i) - p0).length();
+        if (area > best) { best = area; index[2] = i; }
+    }
+    if (index[2] < 0 || best < 0.01f)
+        return false;
+    const QVector3D b = QVector3D::crossProduct(a, points.at(index[2]) - p0).normalized();
+    frame[0] = a;
+    frame[1] = QVector3D::crossProduct(b, a);
+    frame[2] = b;
+    return true;
+}
+
+// R * v with R given as columns
+QVector3D mul(const QVector3D R[3], const QVector3D &v)
+{
+    return R[0] * v.x() + R[1] * v.y() + R[2] * v.z();
+}
+
+// R^T * v with R given as columns
+QVector3D mulT(const QVector3D R[3], const QVector3D &v)
+{
+    return QVector3D(QVector3D::dotProduct(R[0], v), QVector3D::dotProduct(R[1], v), QVector3D::dotProduct(R[2], v));
+}
+
+} // namespace
+
+bool isBuildModArrowPiece(const QString &id)
+{
+    return id.startsWith(ArrowPiecePrefix, Qt::CaseInsensitive);
+}
+
+/*
+ * The Visual Editor cannot select loose LDraw lines, so every arrow of the
+ * step is shown there as a piece: a type 1 line that refers to a small
+ * inline file with the arrow geometry. The piece can then be moved and
+ * rotated with the normal tools; saveBuildModArrowPieces() writes the new
+ * position back to the arrow in the model file.
+ *
+ * The rotated (viewer) lines are the model lines turned by the ROTSTEP and
+ * centred, so the model -> viewer transformation of each arrow is found from
+ * three of its points in the unrotated and rotated lists.
+ */
+void addBuildModArrowPieces(Step *step, const QString &viewerStepKey, const QStringList &csiParts, QStringList &rotatedParts)
+{
+    viewerArrows().remove(viewerStepKey);
+    if (!step || !Preferences::buildModEnabled)
+        return;
+
+    // main model part of the viewer content
+    int mainEnd = rotatedParts.size();
+    for (int i = 0; i < rotatedParts.size(); ++i) {
+        if (rotatedParts.at(i).trimmed().startsWith(QLatin1String("0 NOFILE"))) {
+            mainEnd = i;
+            break;
+        }
+    }
+
+    // csiParts holds no meta lines; its lines are aligned with the file line numbers
+    const QVector<int> &lineNumbers = step->lineTypeIndexes;
+    if (lineNumbers.size() != csiParts.size())
+        return;
+
+    // the type 1-5 lines of csiParts and of the main model in the viewer content are in the same order
+    auto isTyped = [](const QString &line) {
+        const QString t = line.trimmed();
+        return !t.isEmpty() && t.at(0) >= QLatin1Char('1') && t.at(0) <= QLatin1Char('5');
+    };
+    QVector<int> csiTyped, rotTyped;
+    QHash<int, int> csiToRotated;
+    for (int i = 0; i < csiParts.size(); ++i)
+        if (isTyped(csiParts.at(i)))
+            csiTyped << i;
+    for (int i = 0; i < mainEnd; ++i)
+        if (isTyped(rotatedParts.at(i)))
+            rotTyped << i;
+    if (csiTyped.size() != rotTyped.size())
+        return;
+    for (int i = 0; i < csiTyped.size(); ++i)
+        csiToRotated.insert(csiTyped.at(i), rotTyped.at(i));
+
+    // arrow blocks of the step in the model file
+    const Where top = step->topOfStep();
+    const int lastLine = stepLastLine(step);
+    QList<ArrowBlock> unrotated, rotated;
+    QList<int> fileLines;
+    for (int i = top.lineNumber; i <= lastLine; ++i) {
+        const QString beginText = readModelLine(top.modelName, top.modelIndex, i);
+        if (!BuildModArrow::isBeginLine(beginText))
+            continue;
+        int end = i + 1;
+        while (end <= lastLine && !BuildModArrow::isEndLine(readModelLine(top.modelName, top.modelIndex, end)))
+            ++end;
+        ArrowBlock u, v;
+        u.beginText = v.beginText = simplified(beginText);
+        for (int c = 0; c < csiParts.size(); ++c) {
+            if (lineNumbers.at(c) <= i || lineNumbers.at(c) >= end)
+                continue;
+            QStringList tokens, rotatedTokens;
+            if (!isGeometryLine(csiParts.at(c), tokens) || !csiToRotated.contains(c))
+                continue;
+            const int rc = csiToRotated.value(c);
+            if (!isGeometryLine(rotatedParts.at(rc), rotatedTokens) || rotatedTokens.at(0) != tokens.at(0))
+                continue;
+            u.geometry << c;
+            u.points += linePoints(tokens);
+            v.geometry << rc;
+            v.points += linePoints(rotatedTokens);
+        }
+        if (u.points.size() >= 3) {
+            unrotated << u;
+            rotated << v;
+            fileLines << i;
+        }
+        i = end;
+    }
+    if (unrotated.isEmpty())
+        return;
+
+    QStringList pieceLines, files;
+    QVector<ArrowViewerInfo> infos;
+    QList<int> clearLines;
+    for (int k = 0; k < unrotated.size(); ++k) {
+        const ArrowBlock &u = unrotated.at(k);
+        const ArrowBlock &v = rotated.at(k);
+
+        ArrowViewerInfo info;
+        if (!BuildModArrow::parseBeginLine(u.beginText, info.arrow))
+            continue;
+        info.lineNumber = fileLines.at(k);
+        info.modelName  = top.modelName;
+        info.modelIndex = top.modelIndex;
+        info.beginText  = u.beginText;
+
+        // model -> viewer transformation
+        QVector3D fu[3], fv[3];
+        int index[3];
+        if (!pointFrame(u.points, fu, index))
+            continue;
+        const QVector<QVector3D> vp = { v.points.at(index[0]), v.points.at(index[1]), v.points.at(index[2]) };
+        int vIndex[3];
+        if (!pointFrame(vp, fv, vIndex))
+            continue;
+        // R = Fv * Fu^T, column j = sum_i Fv_i * Fu_i[j]
+        for (int j = 0; j < 3; ++j)
+            info.R[j] = fv[0] * fu[0][j] + fv[1] * fu[1][j] + fv[2] * fu[2][j];
+        info.t = v.points.at(0) - mul(info.R, u.points.at(0));
+        bool rigid = true;
+        for (int i = 0; i < u.points.size() && rigid; ++i)
+            rigid = (mul(info.R, u.points.at(i)) + info.t - v.points.at(i)).length() < 0.5f;
+        if (!rigid)
+            continue;
+
+        // arrow frame in the model: d along the arrow, w across (flat arrow plane), n = d x w
+        const QVector3D from = info.arrow.from;
+        const QVector3D axis = info.arrow.to - from;
+        if (axis.length() < 0.001f)
+            continue;
+        const QVector3D d = axis.normalized();
+        QVector3D w;
+        float best = 0.0f;
+        for (const QVector3D &p : u.points) {
+            const QVector3D off = p - from;
+            const QVector3D perp = off - d * QVector3D::dotProduct(off, d);
+            if (perp.length() > best) { best = perp.length(); w = perp; }
+        }
+        if (best < 0.001f)
+            continue;
+        w.normalize();
+        const QVector3D n = QVector3D::crossProduct(d, w);
+
+        // inline file with the geometry in arrow coordinates
+        const int number = infos.size() + 1;
+        const QString name = QString("%1%2.ldr").arg(ArrowPiecePrefix).arg(number);
+        files << QString("0 FILE %1").arg(name)
+              << QString("0 Build mod arrow %1").arg(number)
+              << QString("0 Name: %1").arg(name)
+              << QStringLiteral("0 !LDRAW_ORG Unofficial_Model");
+        for (int g : u.geometry) {
+            QStringList tokens;
+            isGeometryLine(csiParts.at(g), tokens);
+            QString line = tokens.at(0) + " " + tokens.at(1);
+            for (const QVector3D &p : linePoints(tokens)) {
+                const QVector3D off = p - from;
+                line += " " + vec(QVector3D(QVector3D::dotProduct(off, d), QVector3D::dotProduct(off, w), QVector3D::dotProduct(off, n)));
+            }
+            files << line;
+        }
+        files << QStringLiteral("0 NOFILE");
+
+        // piece: viewer position R * from + t, matrix R * [d w n]
+        const QVector3D pos = mul(info.R, from) + info.t;
+        const QVector3D c0 = mul(info.R, d), c1 = mul(info.R, w), c2 = mul(info.R, n);
+        const float numbers[12] = { pos.x(), pos.y(), pos.z(),
+                                    c0.x(), c1.x(), c2.x(),
+                                    c0.y(), c1.y(), c2.y(),
+                                    c0.z(), c1.z(), c2.z() };
+        QString line = QString("1 %1").arg(info.arrow.color);
+        for (int i = 0; i < 12; ++i) {
+            QString value = QString::number(double(numbers[i]), 'f', i < 3 ? 3 : 6);
+            if (value.contains('.')) {
+                while (value.endsWith('0'))
+                    value.chop(1);
+                if (value.endsWith('.'))
+                    value.chop(1);
+            }
+            if (value == QLatin1String("-0"))
+                value = QStringLiteral("0");
+            info.numbers[i] = value.toFloat();   // as the Visual Editor reads it
+            line += " " + value;
+        }
+        pieceLines << line + " " + name;
+        clearLines += v.geometry;
+        infos << info;
+    }
+
+    if (infos.isEmpty())
+        return;
+
+    // the loose arrow lines are replaced by the pieces
+    for (int i : clearLines)
+        rotatedParts[i] = QStringLiteral("0");
+    for (int i = 0; i < pieceLines.size(); ++i)
+        rotatedParts.insert(mainEnd + i, pieceLines.at(i));
+    if (mainEnd == rotatedParts.size() - pieceLines.size() &&
+        !rotatedParts.isEmpty() && !rotatedParts.first().startsWith(QLatin1String("0 FILE"))) {
+        // single model: make it an MPD so the arrow files can follow
+        int first = 0;
+        if (rotatedParts.first().contains(QLatin1String("ROTSTEP")))
+            first = 1;
+        rotatedParts.insert(first, QString("0 FILE %1").arg(top.modelName));
+        rotatedParts << QStringLiteral("0 NOFILE");
+    }
+    rotatedParts += files;
+
+    viewerArrows().insert(viewerStepKey, infos);
+}
+
+int saveBuildModArrowPieces(Step *step, const QString &viewerStepKey, const QList<BuildModArrowPiece> &pieces)
+{
+    if (!step || !viewerArrows().contains(viewerStepKey))
+        return 0;
+    const QVector<ArrowViewerInfo> infos = viewerArrows().value(viewerStepKey);
+    const QVector3D view = stepViewDirection(step);
+
+    struct Change { ArrowViewerInfo info; BuildModArrow arrow; };
+    QList<Change> changes;
+
+    for (const BuildModArrowPiece &piece : pieces) {
+        bool ok = false;
+        QString id = piece.id;
+        id.remove(0, int(ArrowPiecePrefix.size()));
+        id.remove(QRegularExpression("\\.ldr$", QRegularExpression::CaseInsensitiveOption));
+        const int number = id.toInt(&ok);
+        if (!ok || number < 1 || number > infos.size())
+            continue;
+        const ArrowViewerInfo &info = infos.at(number - 1);
+
+        bool moved = false;
+        for (int i = 0; i < 12 && !moved; ++i)
+            moved = qAbs(piece.numbers[i] - info.numbers[i]) > (i < 3 ? 0.01f : 0.0001f);
+        if (!moved)
+            continue;
+
+        // viewer -> model
+        const QVector3D pos(piece.numbers[0], piece.numbers[1], piece.numbers[2]);
+        const QVector3D c0(piece.numbers[3], piece.numbers[6], piece.numbers[9]);
+        const QVector3D c1(piece.numbers[4], piece.numbers[7], piece.numbers[10]);
+        const QVector3D from = mulT(info.R, pos - info.t);
+        const QVector3D d = mulT(info.R, c0).normalized();
+        const QVector3D w = mulT(info.R, c1).normalized();
+        const float length = (info.arrow.to - info.arrow.from).length();
+
+        BuildModArrow arrow = info.arrow;
+        arrow.placement = BuildModArrow::Free;
+        arrow.from = from;
+        arrow.to = from + d * length;
+        arrow.view = view;
+        arrow.roll = 0.0;
+        if (arrow.style == BuildModArrow::Flat) {
+            QVector3D w0 = QVector3D::crossProduct(d, view);
+            if (w0.length() < 0.001f)
+                w0 = QVector3D::crossProduct(d, qAbs(d.y()) < 0.9f ? QVector3D(0, 1, 0) : QVector3D(1, 0, 0));
+            w0.normalize();
+            double roll = qRadiansToDegrees(qAtan2(double(QVector3D::dotProduct(QVector3D::crossProduct(w0, w), d)),
+                                                   double(QVector3D::dotProduct(w0, w))));
+            // the flat arrow looks the same when turned half a round
+            if (roll > 90.0)
+                roll -= 180.0;
+            else if (roll < -90.0)
+                roll += 180.0;
+            arrow.roll = qRound(roll * 10.0) / 10.0;
+        }
+        changes << Change{ info, arrow };
+    }
+
+    if (changes.isEmpty())
+        return 0;
+
+    // bottom up so the line numbers stay valid
+    std::sort(changes.begin(), changes.end(), [](const Change &a, const Change &b) {
+        return a.info.lineNumber > b.info.lineNumber;
+    });
+
+    const QString pngFile = step->pngName.isEmpty() ? QString() : QFileInfo(step->pngName).fileName();
+    int saved = 0;
+    gui->beginMacro(QStringLiteral("BuildModArrowPositions"));
+    for (const Change &change : changes) {
+        const ArrowViewerInfo &info = change.info;
+        if (simplified(readModelLine(info.modelName, info.modelIndex, info.lineNumber)) != info.beginText)
+            continue;   // the file has changed since the step was loaded
+        const int size = lpub->ldrawFile.size(info.modelName);
+        int end = info.lineNumber;
+        for (int i = info.lineNumber + 1; i < size; ++i) {
+            const QString line = readModelLine(info.modelName, info.modelIndex, i);
+            if (BuildModArrow::isEndLine(line)) { end = i; break; }
+            if (BuildModArrow::isBeginLine(line)) break;
+        }
+        for (int i = end; i >= info.lineNumber; --i)
+            gui->deleteLine(Where(info.modelName, info.modelIndex, i));
+        int at = info.lineNumber;
+        for (const QString &line : change.arrow.lines())
+            gui->insertLine(Where(info.modelName, info.modelIndex, at++), line);
+        ++saved;
+    }
+    if (saved && !pngFile.isEmpty())
+        QFile::remove(QDir::currentPath() + QDir::separator() + Paths::assemDir + QDir::separator() + pngFile);
+    gui->endMacro();
+    return saved;
 }

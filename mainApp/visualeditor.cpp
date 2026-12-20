@@ -24,6 +24,7 @@
  ***************************************************************************/
 
 #include "lpub.h"
+#include "buildmodarrow.h"
 #include "editwindow.h"
 #include "lpub_preferences.h"
 #include "messageboxresizable.h"
@@ -315,6 +316,15 @@ void Gui::create3DActions()
     UpdateBuildModAct->setShortcut(QStringLiteral("Shift+K"));
     lpub->actions.insert(UpdateBuildModAct->objectName(), Action(QStringLiteral("3DViewer.Tools.Build Modification.Update Build Modification"), UpdateBuildModAct));
     connect(UpdateBuildModAct, SIGNAL(triggered()), this, SLOT(updateBuildModification()));
+
+    QIcon SaveBuildModArrowsIcon;
+    SaveBuildModArrowsIcon.addFile(":/resources/buildmodarrows.png");
+    SaveBuildModArrowsIcon.addFile(":/resources/buildmodarrows16.png");
+    SaveBuildModArrowsAct = new QAction(SaveBuildModArrowsIcon,tr("Save Arrow Positions"),this);
+    SaveBuildModArrowsAct->setObjectName("SaveBuildModArrowsAct.4");
+    SaveBuildModArrowsAct->setStatusTip(tr("Save the position of the build mod arrows moved or rotated in the Visual Editor"));
+    lpub->actions.insert(SaveBuildModArrowsAct->objectName(), Action(QStringLiteral("3DViewer.Tools.Build Modification.Save Arrow Positions"), SaveBuildModArrowsAct));
+    connect(SaveBuildModArrowsAct, SIGNAL(triggered()), this, SLOT(saveBuildModArrowPositions()));
 
     QIcon ApplyBuildModIcon;
     ApplyBuildModIcon.addFile(":/resources/buildmodapply.png");
@@ -749,6 +759,7 @@ void Gui::create3DMenus()
      BuildModMenu->addAction(CreateBuildModAct);
      BuildModMenu->addSeparator();
      BuildModMenu->addAction(UpdateBuildModAct);
+     BuildModMenu->addAction(SaveBuildModArrowsAct);
      BuildModMenu->addSeparator();
      BuildModMenu->addAction(ApplyBuildModAct);
      BuildModMenu->addAction(RemoveBuildModAct);
@@ -941,6 +952,7 @@ void Gui::create3DToolBars()
 
     gMainWindow->GetToolsToolBar()->addAction(gMainWindow->mActions[LC_EDIT_ACTION_SELECT]);
     gMainWindow->GetToolsToolBar()->addAction(gMainWindow->mActions[LC_EDIT_ACTION_BUILD_MOD]);
+    gMainWindow->GetToolsToolBar()->addAction(SaveBuildModArrowsAct);
     gMainWindow->GetToolsToolBar()->addAction(gMainWindow->mActions[LC_EDIT_ACTION_ROTATE]);
     gMainWindow->GetToolsToolBar()->addAction(gMainWindow->mActions[LC_EDIT_ACTION_ROTATESTEP]);
     gMainWindow->GetToolsToolBar()->addSeparator();
@@ -3297,6 +3309,41 @@ void Gui::ReloadVisualEditor() {
  * build modificaitons
  *
  ********************************************/
+ void Gui::saveBuildModArrowPositions()
+ {
+     Step *currentStep = lpub->currentStep;
+     lcView* ActiveView = GetActiveView();
+     lcModel* ActiveModel = ActiveView ? ActiveView->GetActiveModel() : nullptr;
+     if (!currentStep || !ActiveModel)
+         return;
+
+     QList<BuildModArrowPiece> Pieces;
+     for (const std::unique_ptr<lcPiece>& Piece : ActiveModel->GetPieces())
+     {
+         if (!isBuildModArrowPiece(Piece->GetID()))
+             continue;
+         // same conversion as lcPiece::SaveLDraw
+         const float* Matrix = Piece->mModelWorld.GetFloats();
+         const float Numbers[12] = { Matrix[12], -Matrix[14], Matrix[13], Matrix[0], -Matrix[8], Matrix[4], -Matrix[2], Matrix[10], -Matrix[6], Matrix[1], -Matrix[9], Matrix[5] };
+         BuildModArrowPiece ArrowPiece;
+         ArrowPiece.id = Piece->GetID();
+         for (int i = 0; i < 12; i++)
+             ArrowPiece.numbers[i] = Numbers[i];
+         Pieces.append(ArrowPiece);
+     }
+
+     if (Pieces.isEmpty()) {
+         emit messageSig(LOG_INFO, tr("This step has no build mod arrows.<br>"
+                                      "Add arrows with the step context menu 'Build Mod Arrows...'."), LOG_SHOW_DIALOG);
+         return;
+     }
+
+     const int Saved = saveBuildModArrowPieces(currentStep, lpub->viewerStepKey, Pieces);
+     if (!Saved)
+         emit messageSig(LOG_INFO, tr("No arrow was moved or rotated.<br>"
+                                      "Select an arrow in the Visual Editor, move or rotate it, then save."), LOG_SHOW_DIALOG);
+ }
+
  QMutex createBuildModMutex;
 
  void Gui::createBuildModification()
@@ -3733,7 +3780,10 @@ void Gui::ReloadVisualEditor() {
              Buffer.seek(0);
 
              // Get pieces in current step
-             const int ViewerPieces = ActiveModel->GetPieces().size();
+             int ViewerPieces = 0;
+             for (const std::unique_ptr<lcPiece>& Piece : ActiveModel->GetPieces())
+                 if (!isBuildModArrowPiece(Piece->GetID()))
+                     ViewerPieces++;
 
              // Load LPubFileLines, LPubGroups and LPubPieces, Camera, Lights and LSynth Control Points with LDraw content using QBA buffer
              while (!Buffer.atEnd())
@@ -3966,6 +4016,10 @@ void Gui::ReloadVisualEditor() {
              // Viewer current step pieces
              for (const std::unique_ptr<lcPiece>& Piece : ActiveModel->GetPieces())
              {
+                 // build mod arrows are saved with Save Arrow Positions
+                 if (isBuildModArrowPiece(Piece->GetID()))
+                     continue;
+
                  LineIndex  = Piece->GetLineTypeIndex();
 
                  // We have a new piece (NewPiece set to true) when the piece LineIndex is -1
