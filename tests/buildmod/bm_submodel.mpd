@@ -1,0 +1,27 @@
+0 FILE bm_submodel.ldr
+0 Build mod in a submodel
+0 Name: bm_submodel.ldr
+0 Author: LPub3D-BB tests
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+1 16 0 -24 0 1 0 0 0 1 0 0 0 1 bm_sub.ldr
+0 STEP
+1 2 0 -96 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP
+0 NOFILE
+0 FILE bm_sub.ldr
+0 Submodel with a floating part
+0 Name: bm_sub.ldr
+0 Author: LPub3D-BB tests
+1 14 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+0 !LPUB BUILD_MOD BEGIN "sub"
+1 1 0 -100 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 !LPUB BUILD_MOD END_MOD
+1 1 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 !LPUB BUILD_MOD END
+0 STEP
+0 !LPUB BUILD_MOD REMOVE "sub"
+1 15 0 -48 0 1 0 0 0 1 0 0 0 1 3004.dat
+0 STEP
+0 NOFILE

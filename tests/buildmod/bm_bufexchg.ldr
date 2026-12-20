@@ -1,0 +1,12 @@
+0 Buffer exchange test
+0 Name: bm_bufexchg.ldr
+0 Author: LPub3D-BB tests
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+0 BUFEXCHG A STORE
+1 1 0 -100 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+0 BUFEXCHG A RETRIEVE
+0 GHOST 1 1 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat
+1 14 0 -48 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP

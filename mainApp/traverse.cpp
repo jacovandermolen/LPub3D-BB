@@ -442,6 +442,7 @@ int Gui::drawPage(
     bool     global          = true;
     bool     pliIgnore       = false;
     bool     partIgnore      = false;
+    bool     ghostPart       = false;
     bool     excludedPart    = false;
     bool     synthBegin      = false;
     bool     multiStep       = false;
@@ -763,6 +764,7 @@ int Gui::drawPage(
 
         if (opts.current >= numLines) {
             line.clear();
+            ghostPart = false;
             gprc = EndOfFileRc;
             tokens << "0";
         }
@@ -774,6 +776,10 @@ int Gui::drawPage(
         /* read the line from the ldrawFile repository */
 
             line = lpub->ldrawFile.readLine(opts.current.modelName,opts.current.lineNumber);
+            // MLCad GHOST parts (e.g. the in-place copy used with BUFEXCHG) are drawn
+            // in the assembly but not listed in the parts list. split() removes the
+            // '0 GHOST' prefix, so remember it here.
+            ghostPart = isGhost(line);
             split(line,tokens);
         } // If we hit end of file, note end of step or if not, get the next LDraw line
 
@@ -840,6 +846,7 @@ int Gui::drawPage(
                     && ! pliIgnore
                     && ! partIgnore
                     && ! buildModPliIgnore
+                    && ! ghostPart
                     && ! synthBegin) {
                 QString colorType = color+type;
 
@@ -4564,14 +4571,16 @@ int Gui::getBOMParts(
       QString type;
       QString line = lpub->ldrawFile.readLine(current.modelName,current.lineNumber).trimmed();
 
-      if (line.startsWith("0 GHOST ")) {
+      // MLCad GHOST parts are drawn but not listed in the bill of materials
+      const bool ghostPart = line.startsWith("0 GHOST ");
+      if (ghostPart) {
           line = line.mid(8).trimmed();
         }
 
       switch (line.toLatin1()[0]) {
         case '1':
 
-          if (! displayModel && ! partIgnore && ! pliIgnore && ! buildModIgnore && ! synthBegin) {
+          if (! displayModel && ! partIgnore && ! pliIgnore && ! buildModIgnore && ! synthBegin && ! ghostPart) {
 
               split(line,token);
 
@@ -5081,8 +5090,8 @@ void Gui::drawPage(DrawPageFlags &dpFlags)
 //*/
         // set next step index and test index is display page index - i.e. refresh a page
         if (Preferences::buildModEnabled) {
-            displayPageIndx = Gui::exporting() ? Gui::displayPageNum : Gui::displayPageNum - 1;
-            firstPage       = ! Gui::topOfPages.size() || Gui::topOfPages.size() < displayPageIndx;
+            displayPageIndx = Gui::displayPageNum - 1;
+            firstPage       = displayPageIndx < 0 || ! Gui::topOfPages.size() || Gui::topOfPages.size() < displayPageIndx;
 
             if (!firstPage) {
                 if (Gui::topOfPages.size() > displayPageIndx) {

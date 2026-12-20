@@ -1,0 +1,20 @@
+0 Build mod inside a step group
+0 Name: bm_multistep.ldr
+0 Author: LPub3D-BB tests
+0 !LPUB MULTI_STEP BEGIN
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+0 // blue brick floats
+0 !LPUB BUILD_MOD BEGIN "ms"
+1 1 0 -100 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 !LPUB BUILD_MOD END_MOD
+1 1 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 !LPUB BUILD_MOD END
+0 STEP
+1 14 60 0 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP
+0 !LPUB MULTI_STEP END
+0 // blue brick drops into place
+0 !LPUB BUILD_MOD REMOVE "ms"
+1 2 0 -48 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP
