@@ -5418,15 +5418,15 @@ int LDrawFile::getTopOfStep(const int &modelIndex, const int &lineNumber)
     int stepIndex = _buildModStepIndexes.indexOf({ modelIndex, lineNumber });
 
     if (stepIndex == BM_INVALID_INDEX) {
-        stepIndex = _buildModStepIndexes.size() - 1;
-        do {
+        // there are no step indexes when no model is loaded
+        for (stepIndex = _buildModStepIndexes.size() - 1; stepIndex >= 0; --stepIndex) {
             QVector<int> topOfStep = _buildModStepIndexes.at(stepIndex);
             if (topOfStep.at(BM_STEP_MODEL_KEY) == modelIndex) {
                 if (topOfStep.at(BM_STEP_LINE_KEY) <= lineNumber) {
                     break;
                 }
             }
-        } while (--stepIndex >= 0);
+        }
     }
 
     if (stepIndex == BM_INVALID_INDEX)
