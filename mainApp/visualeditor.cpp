@@ -334,6 +334,20 @@ void Gui::create3DActions()
     lpub->actions.insert(SaveBuildModArrowsAct->objectName(), Action(QStringLiteral("3DViewer.Tools.Build Modification.Save Arrow Positions"), SaveBuildModArrowsAct));
     connect(SaveBuildModArrowsAct, SIGNAL(triggered()), this, SLOT(saveBuildModArrowPositions()));
 
+    QIcon SaveVisualEditorChangesIcon;
+    SaveVisualEditorChangesIcon.addFile(":/resources/save.png");
+    SaveVisualEditorChangesAct = new QAction(SaveVisualEditorChangesIcon,tr("Save Changes"),this);
+    SaveVisualEditorChangesAct->setObjectName("SaveVisualEditorChangesAct.4");
+    SaveVisualEditorChangesAct->setEnabled(false);
+    SaveVisualEditorChangesAct->setToolTip(tr("Save the Visual Editor changes to this step (Ctrl+Enter)"));
+    SaveVisualEditorChangesAct->setStatusTip(tr("Save moved, rotated, added or deleted parts and moved arrows to the current step"));
+    SaveVisualEditorChangesAct->setShortcuts(QList<QKeySequence>()
+                                             << QKeySequence(QStringLiteral("Ctrl+Return"))
+                                             << QKeySequence(QStringLiteral("Ctrl+Enter")));
+    SaveVisualEditorChangesAct->setShortcutContext(Qt::ApplicationShortcut);
+    lpub->actions.insert(SaveVisualEditorChangesAct->objectName(), Action(QStringLiteral("3DViewer.Tools.Save Changes"), SaveVisualEditorChangesAct));
+    connect(SaveVisualEditorChangesAct, SIGNAL(triggered()), this, SLOT(saveVisualEditorChanges()));
+
     QIcon SelectBuildModArrowIcon;
     SelectBuildModArrowIcon.addFile(":/resources/buildmodarrowselect.png");
     SelectBuildModArrowIcon.addFile(":/resources/buildmodarrowselect16.png");
@@ -783,6 +797,8 @@ void Gui::create3DMenus()
      RotationSnapAct->setMenu(SnapAngleMenu);
 
      BuildModMenu = new QMenu(tr("Build Modification"),this);
+     BuildModMenu->addAction(SaveVisualEditorChangesAct);
+     BuildModMenu->addSeparator();
      BuildModMenu->addAction(CreateBuildModAct);
      BuildModMenu->addSeparator();
      BuildModMenu->addAction(UpdateBuildModAct);
@@ -859,6 +875,8 @@ void Gui::create3DMenus()
      // Camera menu
      ViewerMenu->addMenu(gMainWindow->GetCameraMenu());
      // Tools menu
+     gMainWindow->GetToolsMenu()->addSeparator();
+     gMainWindow->GetToolsMenu()->addAction(SaveVisualEditorChangesAct);
      gMainWindow->GetToolsMenu()->addSeparator();
      gMainWindow->GetToolsMenu()->addAction(gMainWindow->mActions[LC_EDIT_ACTION_SELECT]);
      gMainWindow->GetToolsMenu()->addAction(gMainWindow->mActions[LC_EDIT_ACTION_BUILD_MOD]);
@@ -982,6 +1000,16 @@ void Gui::create3DToolBars()
     gMainWindow->GetStandardToolBar()->addAction(MovementSnapAct);
     gMainWindow->GetStandardToolBar()->addAction(RotationSnapAct);
 
+    {
+        // One clear button to store the Visual Editor changes, shown with its text
+        QToolBar *ToolsToolBar = gMainWindow->GetToolsToolBar();
+        QList<QAction*> ToolsActions = ToolsToolBar->actions();
+        QAction *Before = ToolsActions.isEmpty() ? nullptr : ToolsActions.first();
+        ToolsToolBar->insertAction(Before, SaveVisualEditorChangesAct);
+        ToolsToolBar->insertSeparator(Before);
+        if (QToolButton *SaveButton = qobject_cast<QToolButton*>(ToolsToolBar->widgetForAction(SaveVisualEditorChangesAct)))
+            SaveButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    }
     gMainWindow->GetToolsToolBar()->addAction(gMainWindow->mActions[LC_EDIT_ACTION_SELECT]);
     gMainWindow->GetToolsToolBar()->addAction(gMainWindow->mActions[LC_EDIT_ACTION_BUILD_MOD]);
     gMainWindow->GetToolsToolBar()->addAction(SelectBuildModArrowAct);
@@ -1440,6 +1468,7 @@ void Gui::UpdateVisualEditUndoRedo(const QString& UndoText, const QString& RedoT
     visualEditUndoRedoText = visualEditUndo ? UndoText :
                              visualEditRedo ? RedoText : QString();
 
+    enableSaveVisualEditorChangesAction();
 }
 
 void Gui::statusBarMsg(QString msg)
@@ -2625,6 +2654,8 @@ void Gui::enableVisualBuildModEditAction()
     gMainWindow->mActions[LC_EDIT_ACTION_BUILD_MOD]->setIcon(BuildModIcon);
     gMainWindow->mActions[LC_EDIT_ACTION_BUILD_MOD]->setShortcut(BuildModShortcut);
     gMainWindow->mActions[LC_EDIT_ACTION_BUILD_MOD]->setEnabled(buildModEnabled);
+
+    enableSaveVisualEditorChangesAction();
 }
 
 void Gui::showDefaultCameraProperties()
@@ -3465,15 +3496,12 @@ void Gui::ReloadVisualEditor() {
      };
  }
 
- void Gui::saveBuildModArrowPositions()
+ // Build mod arrow pieces of the Visual Editor model with their current position
+ static QList<BuildModArrowPiece> viewerBuildModArrowPieces(lcModel *ActiveModel)
  {
-     Step *currentStep = lpub->currentStep;
-     lcView* ActiveView = GetActiveView();
-     lcModel* ActiveModel = ActiveView ? ActiveView->GetActiveModel() : nullptr;
-     if (!currentStep || !ActiveModel)
-         return;
-
      QList<BuildModArrowPiece> Pieces;
+     if (!ActiveModel)
+         return Pieces;
      for (const std::unique_ptr<lcPiece>& Piece : ActiveModel->GetPieces())
      {
          if (!isBuildModArrowPiece(Piece->GetID()))
@@ -3487,6 +3515,111 @@ void Gui::ReloadVisualEditor() {
              ArrowPiece.numbers[i] = Numbers[i];
          Pieces.append(ArrowPiece);
      }
+     return Pieces;
+ }
+
+ // True when arrows of the current step were moved or rotated and not saved yet
+ bool Gui::visualEditorArrowsChanged()
+ {
+     // only look at the pieces after an edit in the Visual Editor: while a page or
+     // project is (re)loaded the active model may not be valid
+     if (!VisualEditChangeTriggers.contains(visualEditUndoRedoText))
+         return false;
+     if (!lpub->currentStep || lpub->viewerStepKey.isEmpty() || !lcGetActiveProject())
+         return false;
+     if (static_cast<Options::Mt>(lcGetActiveProject()->GetImageType()) != Options::CSI)
+         return false;
+     lcView* ActiveView = GetActiveView();
+     lcModel* ActiveModel = ActiveView ? ActiveView->GetActiveModel() : nullptr;
+     if (!ActiveModel)
+         return false;
+     return countMovedBuildModArrowPieces(lpub->currentStep, lpub->viewerStepKey, viewerBuildModArrowPieces(ActiveModel)) > 0;
+ }
+
+ // True when parts of the current step were moved, rotated, added or deleted and not saved yet
+ bool Gui::visualEditorPartsChanged()
+ {
+     if (!Preferences::buildModEnabled || !lpub->currentStep)
+         return false;
+     if (!VisualEditChangeTriggers.contains(visualEditUndoRedoText))
+         return false;
+     return CreateBuildModAct->isEnabled() || UpdateBuildModAct->isEnabled();
+ }
+
+ void Gui::enableSaveVisualEditorChangesAction()
+ {
+     if (!SaveVisualEditorChangesAct || !visualEditDockWindow)
+         return;
+     const bool Changed = visualEditorPartsChanged() || visualEditorArrowsChanged();
+     SaveVisualEditorChangesAct->setEnabled(Changed);
+     // File > Save (Ctrl+S) also stores the Visual Editor changes
+     if (lpub->actions.contains(QStringLiteral("saveAct.1")) && !Gui::curFile.isEmpty())
+         getAct(QStringLiteral("saveAct.1"))->setEnabled(Changed || !undoStack->isClean());
+     const QString Title = Changed ? tr("Visual Editor (unsaved)") : tr("Visual Editor");
+     if (visualEditDockWindow->windowTitle() != Title)
+         visualEditDockWindow->setWindowTitle(Title);
+ }
+
+ // Writes the changed parts (build modification) and moved arrows of the current step
+ // as one undo step. Parts go first: an update keeps the arrow lines of the build mod,
+ // after that the arrows get their new position. The page is redrawn once at the end.
+ void Gui::storeVisualEditorChanges(bool Arrows, bool Parts)
+ {
+     Step *currentStep = lpub->currentStep;
+     if (!currentStep)
+         return;
+
+     lcView* ActiveView = GetActiveView();
+     lcModel* ActiveModel = ActiveView ? ActiveView->GetActiveModel() : nullptr;
+     const QList<BuildModArrowPiece> ArrowPieces = Arrows ? viewerBuildModArrowPieces(ActiveModel) : QList<BuildModArrowPiece>();
+     const QString ViewerStepKey = lpub->viewerStepKey;
+     const bool Update = UpdateBuildModAct->isEnabled();
+
+     beginMacro(QStringLiteral("VisualEditorChanges"));
+     if (Parts) {
+         if (Update)
+             updateBuildModification();
+         else
+             createBuildModification();
+     }
+     if (Arrows && lpub->currentStep == currentStep)
+         saveBuildModArrowPieces(currentStep, ViewerStepKey, ArrowPieces);
+     clearVisualEditUndoRedoText();
+     endMacro();
+ }
+
+ // Saves all Visual Editor changes of the current step: moved arrows and changed parts
+ // (as a new or updated build modification). Returns false when nothing was saved.
+ bool Gui::saveVisualEditorChanges()
+ {
+     Step *currentStep = lpub->currentStep;
+     if (!currentStep)
+         return false;
+
+     const int StepNumber = currentStep->stepNumber.number;
+     const bool Arrows = visualEditorArrowsChanged();
+     const bool Parts  = visualEditorPartsChanged();
+
+     if (!Arrows && !Parts) {
+         emit messageSig(LOG_INFO_STATUS, tr("No unsaved Visual Editor changes for step %1.").arg(StepNumber));
+         enableSaveVisualEditorChangesAction();
+         return false;
+     }
+
+     storeVisualEditorChanges(Arrows, Parts);
+     emit messageSig(LOG_INFO_STATUS, tr("Visual Editor changes saved to step %1.").arg(StepNumber));
+     return true;
+ }
+
+ void Gui::saveBuildModArrowPositions()
+ {
+     Step *currentStep = lpub->currentStep;
+     lcView* ActiveView = GetActiveView();
+     lcModel* ActiveModel = ActiveView ? ActiveView->GetActiveModel() : nullptr;
+     if (!currentStep || !ActiveModel)
+         return;
+
+     const QList<BuildModArrowPiece> Pieces = viewerBuildModArrowPieces(ActiveModel);
 
      if (Pieces.isEmpty()) {
          emit messageSig(LOG_INFO, tr("This step has no build mod arrows.<br>"
@@ -5464,10 +5597,11 @@ bool Gui::saveBuildModification()
     if (static_cast<Mt>(lcGetActiveProject()->GetImageType()) != CSI)
         return true;     // continue
 
-    if (!VisualEditChangeTriggers.contains(visualEditUndoRedoText))
+    // an arrow move also sets the undo text; only a part change enables Create/Update
+    const bool PartsChanged  = visualEditorPartsChanged();
+    const bool ArrowsChanged = visualEditorArrowsChanged();
+    if (!PartsChanged && !ArrowsChanged)
         return true;     // continue
-
-    clearVisualEditUndoRedoText();
 
     QMessageBox box;
     box.setWindowIcon(QIcon());
@@ -5475,14 +5609,19 @@ bool Gui::saveBuildModification()
     box.setTextFormat (Qt::RichText);
     box.setWindowTitle(tr ("%1 Save Model Change").arg(VER_PRODUCTNAME_STR));
     box.setWindowFlags (Qt::Dialog | Qt::CustomizeWindowHint | Qt::WindowTitleHint);
-    QString title = setBuildModificationKey()
+    QString title = !PartsChanged
+             ? tr("Save the moved build mod arrows of step %1 ?")
+                  .arg(currentStep->stepNumber.number)
+             : setBuildModificationKey()
              ? tr("Save build modification <b>'%1'</b> model changes to step %2 ?")
                   .arg(getBuildModificationKey()).arg(currentStep->stepNumber.number)
              : tr("Save model changes as build modification to step %1 ?")
                   .arg(currentStep->stepNumber.number);
     box.setText (title);
+    box.setInformativeText(tr("Tip: press <b>Ctrl+Enter</b> or <b>Save Changes</b> in the Visual Editor toolbar "
+                              "to save right away."));
     box.setStandardButtons (QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel);
-    box.setDefaultButton   (QMessageBox::Cancel);
+    box.setDefaultButton   (QMessageBox::Yes);
     switch (box.exec())
     {
     default:
@@ -5490,12 +5629,14 @@ bool Gui::saveBuildModification()
         return false; // cancel request
 
     case QMessageBox::Yes:
-        updateBuildModification();
+        storeVisualEditorChanges(ArrowsChanged, PartsChanged);
         break;       // apply changes
 
     case QMessageBox::No:
         break;       // discard changes and continue
     }
+
+    clearVisualEditUndoRedoText();
 
     return true;
 }
@@ -5524,6 +5665,7 @@ void Gui::clearVisualEditUndoRedoText()
         CreateBuildModAct->setEnabled(false);
         UpdateBuildModAct->setEnabled(false);
     }
+    enableSaveVisualEditorChangesAction();
 }
 
 /*********************************************

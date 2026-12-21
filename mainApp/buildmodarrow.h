@@ -199,6 +199,10 @@ void addBuildModArrowPieces(Step *step, const QString &viewerStepKey,
 int saveBuildModArrowPieces(Step *step, const QString &viewerStepKey,
                             const QList<BuildModArrowPiece> &pieces);
 
+// Returns the number of arrow pieces moved or rotated in the Visual Editor (nothing is written).
+int countMovedBuildModArrowPieces(Step *step, const QString &viewerStepKey,
+                                  const QList<BuildModArrowPiece> &pieces);
+
 // Places arrow pieceId with its tip at tip and, when hasTail, its tail at tail
 // (viewer coordinates); without a tail the arrow keeps its direction and length.
 int placeBuildModArrow(Step *step, const QString &viewerStepKey, const QString &pieceId,
