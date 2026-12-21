@@ -324,15 +324,20 @@ void Gui::createPartCallout()
     }
     if (!openFile(fileName))
         return;
-    // Build page 1 first (resets the build mod states), then jump forward to
-    // the page we were on; the jump registers the build mods of the pages in
-    // between. Displaying that page directly fails with build mods.
+    // Show page 1, then step page by page to the page we were on, exactly as
+    // the Next Page button does. Build mod states (BEGIN/REMOVE...) are set
+    // while the pages are processed in order; displaying the page directly or
+    // jumping forward right after loading leaves them unset, so parts of
+    // earlier build mods float or 'not registered' errors follow.
     Gui::displayPageNum = 1 + Gui::pa;
     Gui::pageDirection = PAGE_NEXT;
     Gui::displayPage();
-    if (goToPage > Gui::displayPageNum && !Gui::abortProcess()) {
-        Gui::displayPageNum = goToPage;
-        Gui::pageDirection = PAGE_JUMP_FORWARD;
+    while (Gui::displayPageNum < goToPage && !Gui::abortProcess()) {
+        countPages();
+        if (Gui::displayPageNum >= Gui::maxPages)
+            break;
+        Gui::pageDirection = PAGE_NEXT;
+        ++Gui::displayPageNum;
         Gui::displayPage();
     }
 

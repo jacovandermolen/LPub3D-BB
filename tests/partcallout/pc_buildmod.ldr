@@ -1,0 +1,31 @@
+0 Part callout in a model with build mods
+0 Name: pc_buildmod.ldr
+0 Author: LPub3D-BB tests
+0 !LPUB MULTI_STEP BEGIN
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+1 4 80 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+0 !LPUB BUILD_MOD BEGIN "m1"
+1 1 0 -100 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 !LPUB BUILD_MOD END_MOD
+1 1 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 !LPUB BUILD_MOD END
+0 STEP
+0 !LPUB BUILD_MOD REMOVE "m1"
+1 14 80 -24 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP
+0 !LPUB MULTI_STEP END
+0 // page 2: red brick floats above its place
+0 !LPUB BUILD_MOD BEGIN "m2"
+1 4 0 -150 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 !LPUB BUILD_MOD END_MOD
+1 4 0 -48 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 !LPUB BUILD_MOD END
+0 STEP
+0 // page 3: red brick in place; select the green 1x2 for the callout
+0 !LPUB BUILD_MOD REMOVE "m2"
+1 2 90 -48 0 0 0 1 0 1 0 -1 0 0 3004.dat
+0 STEP
+0 // page 4: white 1x1 on top
+1 15 0 -72 0 1 0 0 0 1 0 0 0 1 3005.dat
+0 STEP
