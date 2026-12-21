@@ -57,6 +57,7 @@
 #include "separatorcombobox.h"
 #include "waitingspinnerwidget.h"
 #include "lc_application.h"
+#include "headerfooteritems.h"
 
 // Set to enable write parts output file for debugging // TODO: delete from header
 #ifndef WRITE_PARTS_DEBUG
@@ -5607,6 +5608,9 @@ void Gui::pagesCounted()
 
     if (Gui::maxPages > 1)
         Gui::maxPages--;
+
+    // LPub3D-BB: first and last step page for the progress bar
+    HeaderFooter::setStepPageRange(Gui::firstStepPageNum, Gui::lastStepPageNum, Gui::maxPages);
 
 /*
 #ifdef QT_DEBUG_MODE

@@ -653,6 +653,95 @@ public slots:
 
 /***********************************************************************
  *
+ * LPub3D-BB: Header / footer text
+ *
+ **********************************************************************/
+
+class PageHeaderFooterTextMeta;
+class PageHeaderFooterTextGui : public MetaGui
+{
+  Q_OBJECT
+public:
+  PageHeaderFooterTextGui(
+    PageHeaderFooterTextMeta *meta,
+    QGroupBox                *parent = nullptr);
+  ~PageHeaderFooterTextGui() {}
+
+  virtual void apply(QString &topLevelFile);
+
+private:
+  PageHeaderFooterTextMeta *meta;
+  bool displayModified;
+  bool contentModified;
+  bool alignmentModified;
+  bool fontModified;
+  bool colorModified;
+
+  QCheckBox   *displayCheck;
+  QLineEdit   *contentEdit;
+  QComboBox   *alignmentCombo;
+  QLabel      *fontExample;
+  QLabel      *colorExample;
+
+public slots:
+  void displayChanged(bool);
+  void contentChanged(QString const &);
+  void alignmentChanged(int);
+  void browseFont(bool);
+  void browseColor(bool);
+};
+
+/***********************************************************************
+ *
+ * LPub3D-BB: Progress bar
+ *
+ **********************************************************************/
+
+class ProgressBarMeta;
+class QDoubleSpinBox;
+class ProgressBarGui : public MetaGui
+{
+  Q_OBJECT
+public:
+  ProgressBarGui(
+    ProgressBarMeta *meta,
+    QGroupBox       *parent = nullptr);
+  ~ProgressBarGui() {}
+
+  virtual void apply(QString &topLevelFile);
+
+private:
+  ProgressBarMeta *meta;
+  bool displayModified;
+  bool barColorModified;
+  bool fillColorModified;
+  bool thicknessModified;
+  bool partModified;
+  bool partColorModified;
+  bool partSizeModified;
+
+  QCheckBox      *displayCheck;
+  QLabel         *barColorExample;
+  QLabel         *fillColorExample;
+  QLabel         *partColorExample;
+  QLineEdit      *partEdit;
+  QDoubleSpinBox *thicknessSpin;
+  QDoubleSpinBox *partSizeSpin;
+
+  void setColorExample(QLabel *label, const QColor &color, const QString &toolTip);
+
+public slots:
+  void displayChanged(bool);
+  void browseBarColor(bool);
+  void browseFillColor(bool);
+  void browsePartColor(bool);
+  void partChanged(QString const &);
+  void thicknessChanged(double);
+  void partSizeChanged(double);
+};
+
+/***********************************************************************
+ *
  * Fade Steps
  *
  **********************************************************************/

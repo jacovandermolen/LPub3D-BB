@@ -38,6 +38,7 @@
 #include "step.h"
 #include "lpub.h"
 #include "lpub_preferences.h"
+#include "headerfooteritems.h"
 
 PageBackgroundItem::PageBackgroundItem(
   Page   *_page,
@@ -197,6 +198,9 @@ void PageBackgroundItem::contextMenuEvent(QGraphicsSceneContextMenuEvent *event)
       commonMenus.addAction(refreshPageCacheAction,menu,name);
   }
 
+  // LPub3D-BB: header/footer text and progress bar settings
+  QAction *headerFooterAction        = menu.addAction(QObject::tr("Header, Footer and Progress Bar..."));
+
   QAction *selectedAction            = menu.exec(event->screenPos());
 
   if (selectedAction == nullptr) {
@@ -247,6 +251,11 @@ void PageBackgroundItem::contextMenuEvent(QGraphicsSceneContextMenuEvent *event)
       } else if (selectedAction == refreshPageCacheAction) {
         clearPageCache(relativeType,page,Options::MON/*Clear All Page Images*/);
       }
+  }
+
+  if (selectedAction == headerFooterAction) {
+      HeaderFooterDialog::getHeaderFooter(page->meta);
+      return;
   }
 
   if (selectedAction == perStepAction) {
