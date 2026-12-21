@@ -1071,6 +1071,9 @@ public:
   void enableVisualBuildModActions();
 
   void enableVisualBuildModEditAction();
+  void enableSaveVisualEditorChangesAction();
+  bool visualEditorPartsChanged();
+  bool visualEditorArrowsChanged();
 
   bool setBuildModificationKey(Rc key = OkRc);
 
@@ -1547,6 +1550,8 @@ public slots:
   void loadBuildModification();
   void updateBuildModification();
   void saveBuildModArrowPositions();
+  bool saveVisualEditorChanges();
+  void storeVisualEditorChanges(bool Arrows, bool Parts);
   void selectNextBuildModArrow();
   void placeBuildModArrowByClicking();
   void deleteBuildModification();
@@ -2063,7 +2068,7 @@ private:
   bool eventFilter(QObject *object, QEvent *event) override;
 
   QDockWidget       *commandEditDockWindow;
-  QDockWidget       *visualEditDockWindow;
+  QDockWidget       *visualEditDockWindow = nullptr;
   QDockWidget       *previewDockWindow;
 
   QMenu *getMenu(const QString &objectName);
@@ -2118,6 +2123,7 @@ private:
   QAction *LoadBuildModAct;
   QAction *UpdateBuildModAct;
   QAction *SaveBuildModArrowsAct;
+  QAction *SaveVisualEditorChangesAct = nullptr;
   QAction *SelectBuildModArrowAct;
   QAction *PlaceBuildModArrowAct;
   QAction *DeleteBuildModAct;

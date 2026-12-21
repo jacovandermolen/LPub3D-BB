@@ -1319,18 +1319,33 @@ int writeArrowChanges(Step *step, QList<ArrowChange> changes)
     gui->beginMacro(QStringLiteral("BuildModArrowPositions"));
     for (const ArrowChange &change : changes) {
         const ArrowViewerInfo &info = change.info;
-        if (simplified(readModelLine(info.modelName, info.modelIndex, info.lineNumber)) != info.beginText)
-            continue;   // the file has changed since the step was loaded
         const int size = lpub->ldrawFile.size(info.modelName);
-        int end = info.lineNumber;
-        for (int i = info.lineNumber + 1; i < size; ++i) {
+        int begin = info.lineNumber;
+        if (simplified(readModelLine(info.modelName, info.modelIndex, begin)) != info.beginText) {
+            // lines moved since the step was loaded (e.g. a build modification of the
+            // same step was saved first): look for the same arrow nearest to its old line
+            begin = -1;
+            for (int d = 1; d < size && begin < 0; ++d) {
+                for (const int i : { info.lineNumber - d, info.lineNumber + d }) {
+                    if (i >= 0 && i < size &&
+                        simplified(readModelLine(info.modelName, info.modelIndex, i)) == info.beginText) {
+                        begin = i;
+                        break;
+                    }
+                }
+            }
+            if (begin < 0)
+                continue;   // the arrow is no longer in the file
+        }
+        int end = begin;
+        for (int i = begin + 1; i < size; ++i) {
             const QString line = readModelLine(info.modelName, info.modelIndex, i);
             if (BuildModArrow::isEndLine(line)) { end = i; break; }
             if (BuildModArrow::isBeginLine(line)) break;
         }
-        for (int i = end; i >= info.lineNumber; --i)
+        for (int i = end; i >= begin; --i)
             gui->deleteLine(Where(info.modelName, info.modelIndex, i));
-        int at = info.lineNumber;
+        int at = begin;
         for (const QString &line : change.arrow.lines())
             gui->insertLine(Where(info.modelName, info.modelIndex, at++), line);
         ++saved;
@@ -1342,6 +1357,32 @@ int writeArrowChanges(Step *step, QList<ArrowChange> changes)
 }
 
 } // namespace
+
+static bool arrowPieceMoved(const BuildModArrowPiece &piece, const ArrowViewerInfo &info)
+{
+    for (int i = 0; i < 12; ++i)
+        if (qAbs(piece.numbers[i] - info.numbers[i]) > (i < 3 ? 0.01f : 0.0001f))
+            return true;
+    return false;
+}
+
+int countMovedBuildModArrowPieces(const QString &viewerStepKey, const QList<BuildModArrowPiece> &pieces)
+{
+    if (!viewerArrows().contains(viewerStepKey))
+        return 0;
+    const QVector<ArrowViewerInfo> infos = viewerArrows().value(viewerStepKey);
+    int moved = 0;
+    for (const BuildModArrowPiece &piece : pieces) {
+        bool ok = false;
+        QString id = piece.id;
+        id.remove(0, int(ArrowPiecePrefix.size()));
+        id.remove(QRegularExpression("\\.ldr$", QRegularExpression::CaseInsensitiveOption));
+        const int number = id.toInt(&ok);
+        if (ok && number >= 1 && number <= infos.size() && arrowPieceMoved(piece, infos.at(number - 1)))
+            ++moved;
+    }
+    return moved;
+}
 
 int saveBuildModArrowPieces(Step *step, const QString &viewerStepKey, const QList<BuildModArrowPiece> &pieces)
 {
@@ -1362,10 +1403,7 @@ int saveBuildModArrowPieces(Step *step, const QString &viewerStepKey, const QLis
             continue;
         const ArrowViewerInfo &info = infos.at(number - 1);
 
-        bool moved = false;
-        for (int i = 0; i < 12 && !moved; ++i)
-            moved = qAbs(piece.numbers[i] - info.numbers[i]) > (i < 3 ? 0.01f : 0.0001f);
-        if (!moved)
+        if (!arrowPieceMoved(piece, info))
             continue;
 
         // viewer -> model

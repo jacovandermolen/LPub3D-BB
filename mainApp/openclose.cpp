@@ -773,6 +773,10 @@ int Gui::whichFile(int option) {
 
 void Gui::save()
 {
+  // store unsaved Visual Editor changes of the current step first
+  if (gui->visualEditorPartsChanged() || gui->visualEditorArrowsChanged())
+    gui->saveVisualEditorChanges();
+
   gui->disableWatcher();
 
   QString file = Gui::curFile;
