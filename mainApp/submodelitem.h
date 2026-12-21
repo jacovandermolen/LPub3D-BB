@@ -174,6 +174,7 @@ class SubModel : public Placement {
     }
 
     void clear();
+    void deleteParts();
 
     int  sizeSubModel(Meta *, PlacementType, bool _perStep);
     int  sizeSubModel(ConstrainData::PliConstrain, unsigned height);

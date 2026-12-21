@@ -61,10 +61,13 @@ private:
   void collectReferencedFiles(const QString &absFilePath,
                               QSet<QString> &files) const;
   static bool addDefaultSettings(const QString &modelFile);
+  static bool addCoverPages(const QString &modelFile, bool front, bool back);
 
   QString      m_fileName;
   QCheckBox   *m_copyBox;
   QCheckBox   *m_defaultsBox;
+  QCheckBox   *m_frontCoverBox;
+  QCheckBox   *m_backCoverBox;
   QLineEdit   *m_folderEdit;
   QPushButton *m_browseButton;
   QLabel      *m_folderLabel;

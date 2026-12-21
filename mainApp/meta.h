@@ -3912,6 +3912,7 @@ public:
   HighContrastColorMeta highContrast;
   BoolMeta             parseNoStep;
   BoolMeta             coverPageViewEnabled;
+  BoolMeta             coverPageModelImage;
   BoolMeta             setSubstituteAsUnofficialPart;
   LoadUnoffPartsMeta   loadUnoffPartsInEditor;
 

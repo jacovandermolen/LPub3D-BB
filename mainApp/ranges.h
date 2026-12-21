@@ -128,6 +128,7 @@ class Page : public Steps {
     bool displayInstanceCount;
     int  instances;
     int  stepNumber;
+    QString coverModelImage;   // rendered image of the whole model for the front cover
     Page()
     {
       displayPage          = DT_DEFAULT;
@@ -159,6 +160,7 @@ class Page : public Steps {
       placeSubModel        = false;
       instances            = 1;
       stepNumber           = 0;
+      coverModelImage.clear();
       for (int i = 0; i < insertPixmaps.size(); i++) {
         InsertPixmapItem *pixmap = insertPixmaps[i];
         delete pixmap;
