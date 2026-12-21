@@ -330,6 +330,7 @@ Highlighter::Highlighter(QTextDocument *parent)
         QStringLiteral("\\bCONTRAST\\b"),
         QStringLiteral("\\bCOUNT_GROUP_STEPS\\b"),
         QStringLiteral("\\bCOVER_PAGE\\b"),
+        QStringLiteral("\\bCOVER_PAGE_MODEL_IMAGE\\b"),
         QStringLiteral("\\bCOVER_PAGE_MODEL_VIEW_ENABLED\\b"),
         QStringLiteral("\\bCROSS\\b"),
         QStringLiteral("\\bCSI_ANNOTATION\\b"),

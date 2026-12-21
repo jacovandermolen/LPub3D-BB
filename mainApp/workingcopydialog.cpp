@@ -40,6 +40,8 @@ namespace {
 const QString enabledKey    = QStringLiteral("%1/WorkingCopyEnabled").arg(SETTINGS);
 const QString rootFolderKey = QStringLiteral("%1/WorkingCopyRootFolder").arg(SETTINGS);
 const QString defaultsKey   = QStringLiteral("%1/WorkingCopyAddDefaults").arg(SETTINGS);
+const QString frontCoverKey = QStringLiteral("%1/WorkingCopyAddFrontCover").arg(SETTINGS);
+const QString backCoverKey  = QStringLiteral("%1/WorkingCopyAddBackCover").arg(SETTINGS);
 
 /*
  * Default settings written into a fresh copy of a model as LPub meta
@@ -176,6 +178,16 @@ WorkingCopyDialog::WorkingCopyDialog(const QString &fileName, QWidget *parent)
   m_defaultsBox->setChecked(Settings.value(defaultsKey, true).toBool());
   layout->addWidget(m_defaultsBox);
 
+  m_frontCoverBox = new QCheckBox(tr("Add a front cover page with an image of the finished model"), this);
+  m_frontCoverBox->setToolTip(tr("Skipped when the model already has a front cover page."));
+  m_frontCoverBox->setChecked(Settings.value(frontCoverKey, true).toBool());
+  layout->addWidget(m_frontCoverBox);
+
+  m_backCoverBox = new QCheckBox(tr("Add a back cover page"), this);
+  m_backCoverBox->setToolTip(tr("Skipped when the model already has a back cover page."));
+  m_backCoverBox->setChecked(Settings.value(backCoverKey, true).toBool());
+  layout->addWidget(m_backCoverBox);
+
   m_folderLabel = new QLabel(tr("Working folder:"), this);
   layout->addWidget(m_folderLabel);
 
@@ -201,6 +213,8 @@ WorkingCopyDialog::WorkingCopyDialog(const QString &fileName, QWidget *parent)
 void WorkingCopyDialog::copyToggled(bool checked)
 {
   m_defaultsBox->setEnabled(checked);
+  m_frontCoverBox->setEnabled(checked);
+  m_backCoverBox->setEnabled(checked);
   m_folderLabel->setEnabled(checked);
   m_folderEdit->setEnabled(checked);
   m_browseButton->setEnabled(checked);
@@ -380,6 +394,13 @@ bool WorkingCopyDialog::makeCopy(QString &copiedFileName)
                          .arg(QDir::toNativeSeparators(targetModel)));
   }
 
+  if ((m_frontCoverBox->isChecked() || m_backCoverBox->isChecked()) &&
+      !addCoverPages(targetModel, m_frontCoverBox->isChecked(), m_backCoverBox->isChecked())) {
+    QMessageBox::warning(this, windowTitle(),
+                         tr("The cover pages could not be added to\n%1")
+                         .arg(QDir::toNativeSeparators(targetModel)));
+  }
+
   QSettings marker(targetDir.filePath(markerFileName), QSettings::IniFormat);
   marker.setValue(QStringLiteral("WorkingFolder/Original"), QDir::toNativeSeparators(m_fileName));
   marker.setValue(QStringLiteral("WorkingFolder/Created"), QDateTime::currentDateTime().toString(Qt::ISODate));
@@ -452,6 +473,111 @@ bool WorkingCopyDialog::addDefaultSettings(const QString &modelFile)
   return ok;
 }
 
+/*
+ * Add a front cover page at the start and a back cover page at the end of
+ * the first (top level) model in modelFile, like Edit > Insert Front Cover
+ * Page and Append Back Cover Page do. The front cover page shows an image of
+ * the finished model. Cover pages the model already has are kept.
+ */
+bool WorkingCopyDialog::addCoverPages(const QString &modelFile, bool front, bool back)
+{
+  QFile file(modelFile);
+  if (!file.open(QIODevice::ReadOnly))
+    return false;
+  const QByteArray content = file.readAll();
+  file.close();
+
+  const QByteArray eol = content.contains("\r\n") ? QByteArray("\r\n") : QByteArray("\n");
+  QList<QByteArray> lines = content.split('\n');
+  for (QByteArray &line : lines)
+    if (line.endsWith('\r'))
+      line.chop(1);
+  const bool endsWithNewline = !lines.isEmpty() && lines.last().isEmpty();
+  if (endsWithNewline)
+    lines.removeLast();
+
+  static const QRegularExpression fileRx(QStringLiteral("^\\s*0\\s+(?:FILE|NOFILE)\\b"), QRegularExpression::CaseInsensitiveOption);
+  static const QRegularExpression stepRx(QStringLiteral("^\\s*0\\s+(?:STEP|ROTSTEP)\\b"), QRegularExpression::CaseInsensitiveOption);
+  static const QRegularExpression globalRx(QStringLiteral("^\\s*0\\s+!?LPUB\\s+.*\\bGLOBAL\\b"), QRegularExpression::CaseInsensitiveOption);
+  static const QRegularExpression frontRx(QStringLiteral("^\\s*0\\s+!?LPUB\\s+INSERT\\s+COVER_PAGE(?:\\s+FRONT)?\\s*$"), QRegularExpression::CaseInsensitiveOption);
+  static const QRegularExpression backRx(QStringLiteral("^\\s*0\\s+!?LPUB\\s+INSERT\\s+COVER_PAGE\\s+BACK\\s*$"), QRegularExpression::CaseInsensitiveOption);
+
+  // The top level model runs from the first line to the next 0 FILE or 0 NOFILE.
+  int modelEnd = lines.size();
+  bool seenFile = false;
+  for (int i = 0; i < lines.size(); i++) {
+    const QString line = QString::fromUtf8(lines.at(i));
+    if (fileRx.match(line).hasMatch()) {
+      if (line.trimmed().mid(1).trimmed().startsWith(QLatin1String("NOFILE"), Qt::CaseInsensitive)) {
+        modelEnd = i;
+        break;
+      }
+      if (seenFile) {
+        modelEnd = i;
+        break;
+      }
+      seenFile = true;
+    } else if (!seenFile && !line.trimmed().isEmpty()) {
+      seenFile = true;                  // plain LDR file without 0 FILE
+    }
+  }
+
+  bool hasFront = false, hasBack = false;
+  for (int i = 0; i < modelEnd; i++) {
+    const QString line = QString::fromUtf8(lines.at(i));
+    hasFront |= frontRx.match(line).hasMatch();
+    hasBack  |= backRx.match(line).hasMatch();
+  }
+
+  bool changed = false;
+
+  if (back && !hasBack) {
+    // Last non-empty line of the top level model
+    int last = modelEnd - 1;
+    while (last >= 0 && lines.at(last).trimmed().isEmpty())
+      last--;
+    QList<QByteArray> backLines;
+    if (last < 0 || !stepRx.match(QString::fromUtf8(lines.at(last))).hasMatch())
+      backLines << QByteArray("0 STEP");
+    backLines << QByteArray("0 !LPUB INSERT COVER_PAGE BACK");
+    for (int i = 0; i < backLines.size(); i++)
+      lines.insert(last + 1 + i, backLines.at(i));
+    changed = true;
+  }
+
+  if (front && !hasFront) {
+    // After the header and the GLOBAL settings, before the first step content.
+    int insertAt = 0;
+    while (insertAt < modelEnd && isHeaderLine(lines.at(insertAt), insertAt))
+      insertAt++;
+    while (insertAt < modelEnd) {
+      const QByteArray trimmed = lines.at(insertAt).trimmed();
+      if (trimmed.isEmpty() || globalRx.match(QString::fromUtf8(trimmed)).hasMatch())
+        insertAt++;
+      else
+        break;
+    }
+    while (insertAt > 0 && lines.at(insertAt - 1).trimmed().isEmpty())
+      insertAt--;
+    lines.insert(insertAt, QByteArray("0 !LPUB INSERT COVER_PAGE FRONT"));
+    lines.insert(insertAt + 1, QByteArray("0 STEP"));
+    changed = true;
+  }
+
+  if (!changed)
+    return true;
+
+  QByteArray result = lines.join(eol);
+  if (endsWithNewline)
+    result += eol;
+
+  if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+    return false;
+  const bool ok = file.write(result) == result.size();
+  file.close();
+  return ok;
+}
+
 bool WorkingCopyDialog::prepare(QWidget *parent, QString &fileName)
 {
   // Already working on a copy: open it as is.
@@ -466,6 +592,8 @@ bool WorkingCopyDialog::prepare(QWidget *parent, QString &fileName)
     QSettings Settings;
     Settings.setValue(enabledKey, dialog.m_copyBox->isChecked());
     Settings.setValue(defaultsKey, dialog.m_defaultsBox->isChecked());
+    Settings.setValue(frontCoverKey, dialog.m_frontCoverBox->isChecked());
+    Settings.setValue(backCoverKey, dialog.m_backCoverBox->isChecked());
 
     if (!dialog.m_copyBox->isChecked())
       return true;

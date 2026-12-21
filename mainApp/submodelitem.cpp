@@ -181,6 +181,18 @@ void SubModel::clear()
   parts.clear();
 }
 
+void SubModel::deleteParts()
+{
+  for (SubModelPart *part : std::as_const(parts)) {
+    delete part->pixmap;
+    part->pixmap = nullptr;
+    delete part->instanceText;
+    part->instanceText = nullptr;
+    delete part;
+  }
+  parts.clear();
+}
+
 bool SubModel::rotateModel(QString ldrName, QString subModel, const QString color, bool noCA, bool coverPagePreview)
 {
    subModel = subModel.toLower();

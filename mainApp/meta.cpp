@@ -6890,6 +6890,7 @@ LPubMeta::LPubMeta() : BranchMeta()
   startStepNumber.setValue(1);
   parseNoStep.setValue(false);
   coverPageViewEnabled.setValue(true);
+  coverPageModelImage.setValue(true);
   setSubstituteAsUnofficialPart.setValue(false);
   cameraDDF.setFormats(4,2,"9.99");
   cameraDDF.setRange(1.0f,100.0f);
@@ -6911,6 +6912,7 @@ void LPubMeta::init(BranchMeta *parent, QString name)
   buildModEnabled          .init(this,"BUILD_MOD_ENABLED");
   finalModelEnabled        .init(this,"FINAL_MODEL_ENABLED");
   coverPageViewEnabled     .init(this,"COVER_PAGE_MODEL_VIEW_ENABLED");
+  coverPageModelImage      .init(this,"COVER_PAGE_MODEL_IMAGE");
   loadUnoffPartsInEditor   .init(this,"LOAD_UNOFFICIAL_PARTS_IN_EDITOR");
   setSubstituteAsUnofficialPart.init(this,"SET_SUBMODEL_SUBSTITUTE_AS_UNOFFICIAL_PART");
   pointerBase              .init(this,"POINTER_BASE");

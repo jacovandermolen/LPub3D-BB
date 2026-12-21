@@ -2643,7 +2643,32 @@ int Gui::addCoverPageAttributes(
       }
 
       // CoverImage (Front Cover) //~~~~~~~~~~~~~~~~
-      if (displayCoverImage) {
+      // LPub3D-BB: without a cover image file, show the rendered model image
+      if (page->meta.LPub.page.coverImage.file.value().isEmpty() &&
+          !page->coverModelImage.isEmpty() && QFileInfo(page->coverModelImage).isFile()) {
+          QPixmap qpixmap;
+          qpixmap.load(page->coverModelImage);
+          if (!qpixmap.isNull()) {
+              // The image is rendered to fit the page; the cover image scale still applies
+              qreal picScale = double(page->meta.LPub.page.coverImage.picScale.value());
+              PageAttributeImageMeta modelImageMeta = page->meta.LPub.page.coverImage;
+              modelImageMeta.fill.setValue(Aspect);
+              pixmapCoverImageFront
+                      = new PageAttributePixmapItem(
+                          page,
+                          qpixmap,
+                          modelImageMeta,
+                          pageBkGrndItem);
+              page->addPageAttributePixmap(pixmapCoverImageFront);
+              pixmapCoverImageFront->setTransformationMode(Qt::SmoothTransformation);
+              pixmapCoverImageFront->setScale(picScale,picScale);
+              int margin[2] = {0, 0};
+              plPage.placeRelative(pixmapCoverImageFront, margin);
+              pixmapCoverImageFront->setPos(pixmapCoverImageFront->loc[XX],pixmapCoverImageFront->loc[YY]);
+              pixmapCoverImageFront->relativeToSize[0] = plPage.size[XX];
+              pixmapCoverImageFront->relativeToSize[1] = plPage.size[YY];
+          }
+      } else if (displayCoverImage) {
           if (!page->meta.LPub.page.coverImage.file.value().isEmpty()) {
               fileInfo.setFile(LPub::getFilePath(page->meta.LPub.page.coverImage.file.value()));
               if (fileInfo.exists()) {

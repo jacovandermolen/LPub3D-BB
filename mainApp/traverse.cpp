@@ -2942,6 +2942,63 @@ int Gui::drawPage(
                                 }
                             } // Load the Visual Editor on Step
 
+                            // LPub3D-BB: render the whole (finished) model as image for the front cover page
+                            if (coverPage && lpub->page.frontCover && curMeta.LPub.coverPageModelImage.value()) {
+                                if (step == nullptr) {
+                                    if (range == nullptr) {
+                                        range = Gui::newRange(steps,opts.calledOut);
+                                    }
+                                    step = new Step(topOfStep,
+                                                    range,
+                                                    0 /* stepNum */,
+                                                    curMeta,
+                                                    false /* calledOut */,
+                                                    false /* multiStep */);
+                                }
+                                if (step) {
+                                    step->setBottomOfStep(opts.current);
+                                    emit gui->messageSig(LOG_INFO_STATUS, tr("Render model image for front cover page..."));
+                                    const float savedModelScale = steps->meta.LPub.subModel.modelScale.value();
+                                    steps->meta.LPub.subModel.showStepNum.setValue(0);
+                                    // Render the model with the submodel display settings, at the given model scale
+                                    auto renderCoverModel = [&](float modelScale) -> QString {
+                                        QString image;
+                                        steps->meta.LPub.subModel.modelScale.setValue(modelScale);
+                                        step->subModel.viewerSubmodel = false;
+                                        step->subModel.setSubModel(topOfStep.modelName,steps->meta);
+                                        if (step->subModel.sizeSubModel(&steps->meta,relativeType,true) == 0 &&
+                                            QFileInfo(step->subModel.imageName).isFile())
+                                            image = step->subModel.imageName;
+                                        // The model image is drawn by the cover page; drop the submodel display item
+                                        step->subModel.deleteParts();
+                                        return image;
+                                    };
+                                    QString image = renderCoverModel(savedModelScale);
+                                    // Render again at the scale that fills about 70% x 60% of the page
+                                    QImage firstImage(image);
+                                    if (!firstImage.isNull() && steps->meta.LPub.subModel.imageSize.value(XX) <= 0) {
+                                        const qreal pageW = LPub::pageSize(steps->meta.LPub.page, XX);
+                                        const qreal pageH = LPub::pageSize(steps->meta.LPub.page, YY);
+                                        const qreal fit = qMin(pageW * 0.70 / firstImage.width(), pageH * 0.60 / firstImage.height());
+                                        const float fittedScale = float(qRound(savedModelScale * fit * 100.0) / 100.0);
+                                        if (fittedScale > 0.0f && qAbs(fittedScale - savedModelScale) > 0.01f) {
+                                            const QString fitted = renderCoverModel(fittedScale);
+                                            if (!fitted.isEmpty())
+                                                image = fitted;
+                                        }
+                                    }
+                                    steps->meta.LPub.subModel.modelScale.setValue(savedModelScale);
+                                    // Let the cover page model preview below set its own viewer step key
+                                    step->viewerStepKey.clear();
+                                    if (!image.isEmpty()) {
+                                        lpub->page.coverModelImage = image;
+                                    } else {
+                                        emit gui->messageSig(LOG_ERROR, tr("Failed to render the model image for the front cover page of %1.")
+                                                                           .arg(topOfStep.modelName));
+                                    }
+                                }
+                            } // front cover page model image
+
                             // Load the top model into the visual editor on cover page
                             if (coverPage && Preferences::modeGUI && !Gui::exportingObjects()) {
                                 if (curMeta.LPub.coverPageViewEnabled.value()) {

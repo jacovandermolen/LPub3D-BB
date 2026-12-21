@@ -6363,10 +6363,14 @@ void Gui::enableActions()
   gui->getAct("copyFileNameToClipboardAct.1")->setEnabled(true);
   gui->getAct("copyFilePathToClipboardAct.1")->setEnabled(true);
 
-  gui->getMenu("setupMenu")->setEnabled(true);
-  gui->getMenu("cacheMenu")->setEnabled(true);
-  gui->getMenu("exportMenu")->setEnabled(true);
-  gui->getMenu("loadStatusMenu")->setEnabled(true);
+  if (QMenu *menu = gui->getMenu("setupMenu")) // no menus in console mode
+    menu->setEnabled(true);
+  if (QMenu *menu = gui->getMenu("cacheMenu")) // no menus in console mode
+    menu->setEnabled(true);
+  if (QMenu *menu = gui->getMenu("exportMenu")) // no menus in console mode
+    menu->setEnabled(true);
+  if (QMenu *menu = gui->getMenu("loadStatusMenu")) // no menus in console mode
+    menu->setEnabled(true);
 
   //Visual Editor
   //ViewerExportMenu->setEnabled(true); // Hide Visual Editor step export functions
@@ -6437,10 +6441,14 @@ void Gui::disableActions()
 
   gui->setPageLineEdit->setEnabled(false);
 
-  gui->getMenu("setupMenu")->setEnabled(false);
-  gui->getMenu("cacheMenu")->setEnabled(false);
-  gui->getMenu("exportMenu")->setEnabled(false);
-  gui->getMenu("loadStatusMenu")->setEnabled(false);
+  if (QMenu *menu = gui->getMenu("setupMenu")) // no menus in console mode
+    menu->setEnabled(false);
+  if (QMenu *menu = gui->getMenu("cacheMenu")) // no menus in console mode
+    menu->setEnabled(false);
+  if (QMenu *menu = gui->getMenu("exportMenu")) // no menus in console mode
+    menu->setEnabled(false);
+  if (QMenu *menu = gui->getMenu("loadStatusMenu")) // no menus in console mode
+    menu->setEnabled(false);
   gui->openWithMenu->setEnabled(false);
 
   // Visual Editor
