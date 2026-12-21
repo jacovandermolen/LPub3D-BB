@@ -549,13 +549,42 @@ void Gui::cyclePageDisplay(const int inputPageNum, bool silent/*true*/, bool fil
     gui->setPageLineEdit->setText(saveCyclePageLineEdit);
   }
 
-  if (cycleEachPage && !atStartOfPages) {
+  // Navigation to another page (Last Page, the page drop down or a typed page number) with
+  // build modifications enabled and Cycle Each Page off. This used to go through the cycle
+  // below, which replaced the requested page by the displayed page, so the navigation
+  // stayed on (or went back to) the displayed page.
+  const bool buildModNavigation = cycleEachPage && Preferences::buildModEnabled &&
+                                  !saveCycleEachPage && !cyclePages && !fileReload &&
+                                  !Gui::m_lastDisplayedPage &&
+                                  goToPageNum != saveCycleDisplayPageNum;
+
+  if (buildModNavigation) {
+    const int movement = goToPageNum - saveCycleDisplayPageNum;
+    if (movement < 0) {
+      // backward: as Previous Page and First Page do
+      Gui::pageDirection = movement == -1 ? PAGE_PREVIOUS : PAGE_JUMP_BACKWARD;
+      Gui::displayPageNum = goToPageNum;
+      Gui::displayPage();
+    } else {
+      // forward: build the first page, which resets the build mod states, then jump forward
+      // to the requested page. The jump forward sets the build mod states of the pages in
+      // between without building those pages.
+      Gui::displayPageNum = 1 + Gui::pa;
+      Gui::pageDirection = saveCycleDisplayPageNum > 1 + Gui::pa ? PAGE_JUMP_BACKWARD : PAGE_NEXT;
+      Gui::displayPage();
+      if (goToPageNum > Gui::displayPageNum && !Gui::abortProcess()) {
+        Gui::pageDirection = goToPageNum - Gui::displayPageNum == 1 ? PAGE_NEXT : PAGE_JUMP_FORWARD;
+        Gui::displayPageNum = goToPageNum;
+        Gui::displayPage();
+      }
+    }
+  } else if (cycleEachPage && !atStartOfPages) {
+    // goToPageNum is the page to show at the end of the cycle: the requested page or, for a
+    // redraw, the displayed page.
     const int requestedPageNum = goToPageNum;
-    if (!Gui::m_lastDisplayedPage)
-      goToPageNum = saveCycleDisplayPageNum;
     Gui::displayPageNum = 1 + Gui::pa;
-    if (move == PAGE_NO_DIRECTION)
-      setDirection(move);
+    move = PAGE_NO_DIRECTION;
+    setDirection(move);
     if (move > PAGE_NEXT && requestedPageNum == saveCycleDisplayPageNum) {
       // redraw after an edit before the displayed page: rebuild the first page to reset
       // the build mod states, then jump forward to the displayed page. The jump forward
@@ -568,6 +597,9 @@ void Gui::cyclePageDisplay(const int inputPageNum, bool silent/*true*/, bool fil
         Gui::displayPage();
       }
     } else if (move > PAGE_NEXT) {
+      // continuousPageDialog reads the page range from the page line edit
+      if (!Gui::m_lastDisplayedPage)
+        gui->setPageLineEdit->setText(QString::number(requestedPageNum));
       cycleDisplay();
       gui->enableActions();
     } else {

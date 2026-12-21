@@ -39,6 +39,7 @@
 #include <QFileInfo>
 #if (QT_VERSION >= QT_VERSION_CHECK(5, 0, 0))
 #include <QtConcurrent>
+#include <memory>
 #endif
 
 #include "lpub_preferences.h"
@@ -2343,6 +2344,11 @@ int Gui::drawPage(
 
                         // set BuildMod action for current step
                         if (lpub->ldrawFile.setViewerStepHasBuildModAction(buildModStepKey, true))
+                            gui->setBuildModAction(buildMod.key, buildModStepIndex, rc);
+                        else if (!buildModStepKey.isEmpty() && !lpub->ldrawFile.viewerStepContentExist(buildModStepKey))
+                            // the step of the previous action was not drawn yet, e.g. after a jump
+                            // forward past its page: nothing to preserve, it is drawn with the
+                            // current build mod state when its page is displayed
                             gui->setBuildModAction(buildMod.key, buildModStepIndex, rc);
                         else
                             emit gui->parseErrorSig(tr("Could not preserve previous BuildMod %1 action for key '%2'.<br>Step or key was not found.")
@@ -5063,6 +5069,38 @@ void Gui::countPages()
    }
 }
 
+// Options for a page count that runs on after drawPage() returned: holds its own copies of
+// the page size, flags and model stack that FindPageOptions refers to.
+class BackgroundCountPageOptions
+{
+public:
+    BackgroundCountPageOptions(const FindPageOptions &_opts)
+        :
+          pageSize  (_opts.pageSize),
+          flags     (_opts.flags),
+          modelStack(_opts.modelStack),
+          opts      (_opts.pageNum,
+                     _opts.current,
+                     pageSize,
+                     flags,
+                     modelStack,
+                     _opts.pageDisplayed,
+                     _opts.displayModel,
+                     _opts.updateViewer,
+                     _opts.isMirrored,
+                     _opts.printing,
+                     _opts.stepNumber,
+                     _opts.contStepNumber,
+                     _opts.groupStepNumber,
+                     _opts.renderModelColour,
+                     _opts.renderParentModel)
+    {  }
+    PageSizeData         pageSize;
+    FindPageFlags        flags;
+    QList<SubmodelStack> modelStack;
+    FindPageOptions      opts;
+};
+
 void Gui::drawPage(DrawPageFlags &dpFlags)
 {
     Gui::setPageProcessRunning(PROC_DISPLAY_PAGE);
@@ -5283,12 +5321,26 @@ void Gui::drawPage(DrawPageFlags &dpFlags)
 
         auto countPage = [&] (int modelStackCount)
         {
+            const bool waitForCount = Gui::exporting() || Gui::ContinuousPage() || Gui::countWaitForFinished() || Gui::suspendFileDisplay || modelStackCount;
+            QFuture<int> future;
+            if (waitForCount) {
 #if QT_VERSION >= QT_VERSION_CHECK(6,0,0)
-            QFuture<int> future = QtConcurrent::run(CountPageWorker::countPage, &lpub->meta, &lpub->ldrawFile, std::ref(opts), addLine);
+                future = QtConcurrent::run(CountPageWorker::countPage, &lpub->meta, &lpub->ldrawFile, std::ref(opts), addLine);
 #else
-            QFuture<int> future = QtConcurrent::run(CountPageWorker::countPage,&lpub->meta,&lpub->ldrawFile,opts,addLine);
+                future = QtConcurrent::run(CountPageWorker::countPage,&lpub->meta,&lpub->ldrawFile,opts,addLine);
 #endif
-            if (Gui::exporting() || Gui::ContinuousPage() || Gui::countWaitForFinished() || Gui::suspendFileDisplay || modelStackCount) {
+            } else {
+                // The count runs on after drawPage() returns, so it must not use opts, fpFlags,
+                // pageSize or modelStack, which are local to drawPage() (use after free crash).
+                // Give it its own copies. pageNum (Gui::maxPages) and current (gui->current)
+                // stay shared, as the count reports through them.
+                auto countOpts = std::make_shared<BackgroundCountPageOptions>(opts);
+                const QString countAddLine = addLine;
+                future = QtConcurrent::run([countOpts, countAddLine]() {
+                    return CountPageWorker::countPage(&lpub->meta, &lpub->ldrawFile, countOpts->opts, countAddLine);
+                });
+            }
+            if (waitForCount) {
 /*
 #ifdef QT_DEBUG_MODE
           if (modelStackCount) {

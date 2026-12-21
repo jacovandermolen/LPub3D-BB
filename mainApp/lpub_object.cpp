@@ -390,7 +390,10 @@ bool LPub::OpenProject(const NativeOptions* Options, int Type/*NATIVE_VIEW*/, bo
         if (Loaded)
         {
             gApplication->SetProject(Loader);
-            lcView::UpdateProjectViews(Loader);
+            // An image render project has no views. SetProject() keeps the model tabs of the
+            // previous project for it, but deleted that project: do not look at those views.
+            if (!Loader->IsRenderImage())
+                lcView::UpdateProjectViews(Loader);
         }
         else
             delete Loader;
