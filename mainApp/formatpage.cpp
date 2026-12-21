@@ -2352,6 +2352,87 @@ int Gui::addContentPageAttributes(
   return 0;
 }
 
+/*
+ * LPub3D-BB: place the text items of a cover page. An item can be placed
+ * relative to the page, the page header, the page footer or another text
+ * item on the same page. Items are placed after the item they depend on.
+ * When that item is not shown (or items depend on each other in a circle),
+ * the item is placed on the page with the fallback placement.
+ */
+static void placeCoverPageTextItems(
+    const QList<PageAttributeTextItem *> &items,
+    Placement       &plPage,
+    PlacementHeader *pageHeader,
+    PlacementFooter *pageFooter,
+    RectPlacement    fallback)
+{
+    QList<PageAttributeTextItem *> pending;
+    QHash<int, PageAttributeTextItem *> byType;
+    for (PageAttributeTextItem *item : items) {
+        if (item) {
+            pending.append(item);
+            byType.insert(item->relativeType, item);
+        }
+    }
+
+    QSet<Placement *> placed;
+    auto place = [&] (PageAttributeTextItem *item, Placement *target) {
+        target->appendRelativeTo(item);
+        target->placeRelative(item);
+        item->setPos(item->loc[XX], item->loc[YY]);
+        placed.insert(item);
+    };
+
+    bool progress = true;
+    while (!pending.isEmpty() && progress) {
+        progress = false;
+        for (int i = 0; i < pending.size(); ) {
+            PageAttributeTextItem *item = pending.at(i);
+            const PlacementData pld = item->placement.value();
+            Placement *target = nullptr;
+            bool ready = true;
+            switch (pld.relativeTo) {
+            case PageType:
+                target = &plPage;
+                break;
+            case PageHeaderType:
+                target = pageHeader;
+                break;
+            case PageFooterType:
+                target = pageFooter;
+                break;
+            default: {
+                PageAttributeTextItem *other = byType.value(pld.relativeTo, nullptr);
+                if (other && other != item) {
+                    if (placed.contains(other))
+                        target = other;
+                    else
+                        ready = false;             // place the other item first
+                }
+                break;
+            }
+            }
+            if (!ready) {
+                i++;
+                continue;
+            }
+            if (!target) {
+                item->placement.setValue(fallback, PageType);
+                target = &plPage;
+            }
+            place(item, target);
+            pending.removeAt(i);
+            progress = true;
+        }
+    }
+
+    // Items that depend on each other in a circle
+    for (PageAttributeTextItem *item : std::as_const(pending)) {
+        item->placement.setValue(fallback, PageType);
+        place(item, &plPage);
+    }
+}
+
 int Gui::addCoverPageAttributes(
     Page                *page,
     PageBackgroundItem  *pageBkGrndItem,
@@ -2482,124 +2563,11 @@ int Gui::addCoverPageAttributes(
 
       // Placements...
 
-      // Title (Front Cover) //~~~~~~~~~~~~~~~~
-      if (displayTitleFront) {
-          plPage.appendRelativeTo(titleFront);
-          plPage.placeRelative(titleFront);
-          titleFront->setPos(titleFront->loc[XX],titleFront->loc[YY]);
-      }
-
-      // ModelName (Front Cover) Placement //~~~~~~~~~~~~~~~~
-      if (displayModelNameFront) {                                   // display attribute On ?
-          if (modelNameFrontPld.relativeTo == PageTitleType) {       // default relativeTo ?
-              if (displayTitleFront) {                               // display and not break default relativeTo ?
-                  if (!breakTitleFrontRelativeTo) {
-                      titleFront->appendRelativeTo(modelNameFront);
-                      titleFront->placeRelative(modelNameFront);
-                  } else
-                      titleFront->placement.setValue(RightInside,PageType);
-              } else {                                               // break or no display default relativeTo ?
-                  plPage.appendRelativeTo(modelNameFront);
-                  plPage.placeRelative(modelNameFront);
-              }
-          } else {                                                   // placement changed so place as is
-              plPage.appendRelativeTo(modelNameFront);
-              plPage.placeRelative(modelNameFront);
-          }
-          modelNameFront->setPos(modelNameFront->loc[XX],modelNameFront->loc[YY]);
-      }
-
-      // Author (Front Cover) Placement //~~~~~~~~~~~~~~~~
-      if (displayAuthorFront) {
-          if (authorFrontPld.relativeTo == PageTitleType) {
-              if (displayTitleFront && !breakTitleFrontRelativeTo) {
-                  titleFront->appendRelativeTo(authorFront);
-                  titleFront->placeRelative(authorFront);
-              } else {
-                  authorFront->placement.setValue(LeftInside,PageType);
-                  plPage.appendRelativeTo(authorFront);
-                  plPage.placeRelative(authorFront);
-              }
-          } else {
-              plPage.appendRelativeTo(authorFront);
-              plPage.placeRelative(authorFront);
-          }
-          authorFront->setPos(authorFront->loc[XX],authorFront->loc[YY]);
-      }
-
-      // Parts (Front Cover) Placement //~~~~~~~~~~~~~~~~
-      if (displayPartsFront) {
-          if (PartsFrontPld.relativeTo == PageAuthorType) {
-              if (displayAuthorFront && !breakAuthorFrontRelativeTo) {
-                  authorFront->appendRelativeTo(partsFront);
-                  authorFront->placeRelative(partsFront);
-              } else {
-                  partsFront->placement.setValue(RightInside,PageType);
-                  plPage.appendRelativeTo(partsFront);
-                  plPage.placeRelative(partsFront);
-              }
-          } else {
-              plPage.appendRelativeTo(partsFront);
-              plPage.placeRelative(partsFront);
-          }
-          partsFront->setPos(partsFront->loc[XX],partsFront->loc[YY]);
-      }
-
-      // ModelDesc (Front Cover) Placement //~~~~~~~~~~~~~~~~
-      if (displayModelDescFront) {
-          if (modelDescFrontPld.relativeTo == PagePartsType) {
-              if (displayPartsFront && !breakPartsFrontRelativeTo) {
-                  partsFront->appendRelativeTo(modelDescFront);
-                  partsFront->placeRelative(modelDescFront);
-              } else {
-                  modelDescFront->placement.setValue(RightInside,PageType);
-                  plPage.appendRelativeTo(modelDescFront);
-                  plPage.placeRelative(modelDescFront);
-              }
-          } else {
-              plPage.appendRelativeTo(modelDescFront);
-              plPage.placeRelative(modelDescFront);
-          }
-          modelDescFront->setPos(modelDescFront->loc[XX],modelDescFront->loc[YY]);
-      }
-
-      // PublishDesc (Front Cover) Placement //~~~~~~~~~~~~~~~~
-      if (displayPublishDescFront) {
-          if (publishDescFrontPld.relativeTo == PageModelDescType) {
-              if (displayModelDescFront && !breakModelDescFrontRelativeTo) {
-                  modelDescFront->appendRelativeTo(publishDescFront);
-                  modelDescFront->placeRelative(publishDescFront);
-              } else {
-                  publishDescFront->placement.setValue(RightInside,PageType);
-                  plPage.appendRelativeTo(publishDescFront);
-                  plPage.placeRelative(publishDescFront);
-              }
-          } else {
-              plPage.appendRelativeTo(publishDescFront);
-              plPage.placeRelative(publishDescFront);
-          }
-          publishDescFront->setPos(publishDescFront->loc[XX],publishDescFront->loc[YY]);
-      }
-
-      // Category (Front Cover) Placement //~~~~~~~~~~~~~~~~
-      /*
-      if (displayCategoryFront) {
-          if (categoryFrontPld.relativeTo == PagePartsType) {
-              if (displayPartsFront && !breakPartsFrontRelativeTo) {
-                  partsFront->appendRelativeTo(categoryFront);
-                  partsFront->placeRelative(categoryFront);
-              } else  {
-                  categoryFront->placement.setValue(RightInside,PageType);
-                  plPage.appendRelativeTo(categoryFront);
-                  plPage.placeRelative(categoryFront);
-              }
-          } else {
-              plPage.appendRelativeTo(categoryFront);
-              plPage.placeRelative(categoryFront);
-          }
-          categoryFront->setPos(categoryFront->loc[XX],categoryFront->loc[YY]);
-      }
-     */
+      // LPub3D-BB: each text item can be placed relative to the page, the
+      // page header, the page footer or any other text item on this page.
+      placeCoverPageTextItems({titleFront, modelNameFront, authorFront, partsFront,
+                               modelDescFront, publishDescFront},
+                              plPage, pageHeader, pageFooter, LeftInside);
 
       QFileInfo fileInfo;
       // DocumentLogo (Front Cover) //~~~~~~~~~~~~~~~~
@@ -2816,122 +2784,12 @@ int Gui::addCoverPageAttributes(
 
       // Placements...
 
-      // Title (Back Cover) Initialization //~~~~~~~~~~~~~~~~
-      if (displayTitleBack) {
-          plPage.appendRelativeTo(titleBack);
-          plPage.placeRelative(titleBack);
-          titleBack->setPos(titleBack->loc[XX],titleBack->loc[YY]);
-        }
+      // LPub3D-BB: each text item can be placed relative to the page, the
+      // page header, the page footer or any other text item on this page.
+      placeCoverPageTextItems({titleBack, authorBack, copyrightBack, urlBack,
+                               emailBack, disclaimerBack, plugBack},
+                              plPage, pageHeader, pageFooter, CenterCenter);
 
-      // Author (Back Cover) Placement //~~~~~~~~~~~~~~~~
-      if (displayAuthorBack) {
-          if (authorBackPld.relativeTo == PageTitleType) {
-              if (displayTitleBack && !breakTitleBackRelativeTo) {
-                  titleBack->appendRelativeTo(authorBack);
-                  titleBack->placeRelative(authorBack);
-              } else if (authorBackPld.relativeTo == PageTitleType) {
-                  authorBack->placement.setValue(CenterCenter,PageType);
-                  plPage.appendRelativeTo(authorBack);
-                  plPage.placeRelative(authorBack);
-              }
-          } else {
-              plPage.appendRelativeTo(authorBack);
-              plPage.placeRelative(authorBack);
-          }
-          authorBack->setPos(authorBack->loc[XX],authorBack->loc[YY]);
-      }
-
-      // Copyright (Back Cover) Placement //~~~~~~~~~~~~~~~~
-      if (displayCopyrightBack) {
-          if (copyrightBackPld.relativeTo == PageAuthorType) {
-              if (displayAuthorBack && !breakAuthorBackRelativeTo) {
-                  authorBack->appendRelativeTo(copyrightBack);
-                  authorBack->placeRelative(copyrightBack);
-              } else if (copyrightBackPld.relativeTo == PageAuthorType) {
-                  copyrightBack->placement.setValue(LeftInside,PageType);
-                  plPage.appendRelativeTo(copyrightBack);
-                  plPage.placeRelative(copyrightBack);
-              }
-          } else {
-              plPage.appendRelativeTo(copyrightBack);
-              plPage.placeRelative(copyrightBack);
-          }
-          copyrightBack->setPos(copyrightBack->loc[XX],copyrightBack->loc[YY]);
-      }
-
-      // Url (Back Cover) Placement //~~~~~~~~~~~~~~~~
-      if (displayUrlBack) {
-          urlBackPld = urlBack->placement.value();
-          if (urlBackPld.relativeTo == PageCopyrightType) {
-              if (displayCopyrightBack && !breakCopyrightBackRelativeTo) {
-                  copyrightBack->appendRelativeTo(urlBack);
-                  copyrightBack->placeRelative(urlBack);
-              } else if (urlBackPld.relativeTo == PageCopyrightType) {
-                  urlBack->placement.setValue(LeftInside,PageType);
-                  plPage.appendRelativeTo(urlBack);
-                  plPage.placeRelative(urlBack);
-              }
-          } else {
-              plPage.appendRelativeTo(urlBack);
-              plPage.placeRelative(urlBack);
-          }
-          urlBack->setPos(urlBack->loc[XX],urlBack->loc[YY]);
-      }
-
-      // Email (Back Cover) Placement //~~~~~~~~~~~~~~~~
-      if (displayEmailBack) {
-          emailBackPld = emailBack->placement.value();
-          if (emailBackPld.relativeTo == PageURLType) {
-              if (displayUrlBack && !breakURLBackRelativeTo) {
-                  urlBack->appendRelativeTo(emailBack);
-                  urlBack->placeRelative(emailBack);
-              } else if (emailBackPld.relativeTo == PageURLType) {
-                  emailBack->placement.setValue(RightInside,PageType);
-                  plPage.appendRelativeTo(emailBack);
-                  plPage.placeRelative(emailBack);
-              }
-          } else {
-              plPage.appendRelativeTo(emailBack);
-              plPage.placeRelative(emailBack);
-          }
-          emailBack->setPos(emailBack->loc[XX],emailBack->loc[YY]);
-      }
-
-      // Disclaimer (Back Cover) Placement //~~~~~~~~~~~~~~~~
-      if (displayDisclaimerBack) {                                 // display attribute On ?
-          if (disclaimerBackPld.relativeTo == PageEmailType) {     // default relativeTo ?
-              if (displayEmailBack && !breakEmailBackRelativeTo) { // display and not break default relativeTo ?
-                  emailBack->appendRelativeTo(disclaimerBack);
-                  emailBack->placeRelative(disclaimerBack);
-              } else {                                             // break or no display default relativeTo ?
-                  disclaimerBack->placement.setValue(RightInside,PageType);
-                  plPage.appendRelativeTo(disclaimerBack);
-                  plPage.placeRelative(disclaimerBack);
-              }
-          } else {                                                 // // placement changed so place as is
-              plPage.appendRelativeTo(disclaimerBack);
-              plPage.placeRelative(disclaimerBack);
-          }
-          disclaimerBack->setPos(disclaimerBack->loc[XX],disclaimerBack->loc[YY]);
-      }
-
-      // Plug (Back Cover) Placement //~~~~~~~~~~~~~~~~
-      if (displayPlugBack) {
-          if (plugBackPld.relativeTo == PageDisclaimerType) {
-              if (displayDisclaimerBack && !breakDisclaimerBackRelativeTo) {
-                  disclaimerBack->appendRelativeTo(plugBack);
-                  disclaimerBack->placeRelative(plugBack);
-              } else {
-                  plugBack->placement.setValue(RightInside,PageType);
-                  plPage.appendRelativeTo(plugBack);
-                  plPage.placeRelative(plugBack);
-              }
-          } else {
-              plPage.appendRelativeTo(plugBack);
-              plPage.placeRelative(plugBack);
-          }
-          plugBack->setPos(plugBack->loc[XX],plugBack->loc[YY]);
-      }
 
       // DocumentLogoBack (Back Cover) Placement //~~~~~~~~~~~~~~~~
       QFileInfo fileInfo;
@@ -2976,7 +2834,7 @@ int Gui::addCoverPageAttributes(
 
       // PlugImage (Back Cover) Placement //~~~~~~~~~~~~~~~~
       if (displayPlugImageBack) {
-          if (!page->meta.LPub.page.documentLogoBack.file.value().isEmpty()) {
+          if (!page->meta.LPub.page.plugImage.file.value().isEmpty()) {
               fileInfo.setFile(LPub::getFilePath(page->meta.LPub.page.plugImage.file.value()));
               if (fileInfo.exists()) {
                   qreal picScale   = double(page->meta.LPub.page.plugImage.picScale.value());

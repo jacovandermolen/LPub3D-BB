@@ -347,9 +347,9 @@ QString Preferences::disclaimer                 = QString(QObject::tr("LEGO® is
 QString Preferences::copyright                  = QString(QObject::tr("Copyright © %1").arg(QDate::currentDate().toString("yyyy")));
 QString Preferences::plugImage                  = QString(":/resources/LPub64.png");
 QString Preferences::plug                       = QString(QObject::tr("Instructions configured and generated using %1 %2\nDownload %1 at %3\n")
-                                                          .arg(QString::fromLatin1(VER_PRODUCTNAME_STR),
+                                                          .arg(QStringLiteral("LPub3D-BB"),
                                                                QString::fromLatin1(VER_FILEVERSION_STR).replace("\"",""),
-                                                               QString::fromLatin1(VER_HOMEPAGE_GITHUB_STR)));
+                                                               QStringLiteral("https://github.com/jacovandermolen/LPub3D-BB")));
 QString Preferences::systemTheme                = THEME_DEFAULT;
 QString Preferences::displayTheme               = THEME_DEFAULT;
 
