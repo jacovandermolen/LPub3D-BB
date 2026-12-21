@@ -67,8 +67,8 @@ lcMainWindow::lcMainWindow(QMainWindow *parent) : QMainWindow(parent)
 	mAddKeys = false;
 	mMoveSnapEnabled = true;
 	mAngleSnapEnabled = true;
-	mMoveXYSnapIndex = 4;
-	mMoveZSnapIndex = 3;
+	mMoveXYSnapIndex = 5; // LPub3D-BB: 1 stud (20 LDU)
+	mMoveZSnapIndex = 6;  // LPub3D-BB: 1 brick (24 LDU)
 	mAngleSnapIndex = 5;
 	mRelativeTransform = true;
 	mLocalTransform = false;

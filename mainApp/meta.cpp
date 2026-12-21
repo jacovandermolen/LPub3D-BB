@@ -5621,7 +5621,7 @@ RotateIconMeta::RotateIconMeta() : BranchMeta()
   borderData.margin[0] = DEFAULT_MARGIN;
   borderData.margin[1] = DEFAULT_MARGIN;
   border.setValueInches(borderData);
-  background.setValue(BackgroundData::BgTransparent);
+  background.setValue(BackgroundData::BgColor,"#ffffff"); // LPub3D-BB: white by default
   margin.setValuesInches(0.0f,0.0f);
   BorderData arrowData;
   arrowData.type = BorderData::BdrSquare;
@@ -5661,6 +5661,17 @@ void RotateIconMeta::init(BranchMeta *parent, QString name)
  * The Top Level LPub Metas
  *---------------------------------------------------------------*/
 
+/* LPub3D-BB: pointers get a white border (0.016 in) by default */
+static void setDefaultPointerBorder(PointerAttribMeta &pointerAttrib)
+{
+  PointerAttribData data = pointerAttrib.valueInches();
+  data.borderData.color      = "#ffffff";
+  data.borderData.line       = BorderData::BdrLnSolid;
+  data.borderData.thickness  = 0.016f;
+  data.borderData.useDefault = false;
+  pointerAttrib.setValueInches(data);
+}
+
 PageMeta::PageMeta() : BranchMeta()
 {
   size.setValuesInches(8.2677f,11.6929f);
@@ -5679,7 +5690,8 @@ PageMeta::PageMeta() : BranchMeta()
   borderData.margin[1] = DEFAULT_MARGIN;
   border.setValueInches(borderData);
 
-  background.setValue(BackgroundData::BgSubmodelColor);
+  background.setValue(BackgroundData::BgColor,"#cecece"); // LPub3D-BB: light grey by default
+  setDefaultPointerBorder(pointerAttrib);
   dpn.setValue(true);
   togglePnPlacement.setValue(false);
   number.placement.setValue(BottomRightInsideCorner,PageType);
@@ -6048,7 +6060,7 @@ PliMeta::PliMeta() : BranchMeta()
 {
   placement.setValue(RightTopOutside,StepNumberType);
   BorderData borderData;
-  borderData.type = BorderData::BdrSquare;
+  borderData.type = BorderData::BdrRound;
   borderData.line = BorderData::BdrLnSolid;
   borderData.color = "Black";
   borderData.thickness = DEFAULT_LINE_THICKNESS;
@@ -6056,7 +6068,7 @@ PliMeta::PliMeta() : BranchMeta()
   borderData.margin[0] = DEFAULT_MARGIN;
   borderData.margin[1] = DEFAULT_MARGIN;
   border.setValueInches(borderData);
-  background.setValue(BackgroundData::BgColor,"#ffffff");
+  background.setValue(BackgroundData::BgColor,"#9ecaff");
   margin.setValuesInches(0.0f,0.0f);
   // instance - default
   // annotate - default
@@ -6074,7 +6086,7 @@ PliMeta::PliMeta() : BranchMeta()
   subModelColor.setValue(DEFAULT_SUBMODEL_COLOR_03);
   subModelColor.setValue(DEFAULT_SUBMODEL_COLOR_04);
   part.margin.setValuesInches(0.05f,0.03f);
-  instance.font.setValuePoints("Arial,36,-1,255,75,0,0,0,0,0");
+  instance.font.setValuePoints("Arial,18,-1,255,75,0,0,0,0,0");
   instance.margin.setValuesInches(0.0f,0.0f);
 
   //annotate.font.setValuePoints("Arial,36,-1,255,75,0,0,0,0,0");   // Rem at revision 226 11/06/15
@@ -6395,13 +6407,13 @@ CalloutMeta::CalloutMeta() : BranchMeta()
   stepNum.placement.setValue(LeftTopOutside,PartsListType);
   sep.setValueInches("Black",DEFAULT_LINE_THICKNESS,DEFAULT_MARGINS);
   BorderData borderData;
-  borderData.type = BorderData::BdrSquare;
+  borderData.type = BorderData::BdrRound;
   borderData.line = BorderData::BdrLnSolid;
   borderData.color = "Black";
   borderData.thickness = DEFAULT_LINE_THICKNESS;
   borderData.radius    = 15;
-  borderData.margin[0] = DEFAULT_MARGIN;
-  borderData.margin[1] = DEFAULT_MARGIN;
+  borderData.margin[0] = 0.05f;  // LPub3D-BB default
+  borderData.margin[1] = 0.25f;  // LPub3D-BB default
   border.setValueInches(borderData);
   // subModelFont - default
   instance.font.setValuePoints("Arial,24,-1,255,75,0,0,0,0,0");
@@ -6418,7 +6430,8 @@ CalloutMeta::CalloutMeta() : BranchMeta()
   // freeform
   alloc.setValue(Vertical);
   pli.placement.setValue(TopLeftOutside,CsiType);
-  pli.perStep.setValue(true);
+  pli.perStep.setValue(false); // LPub3D-BB: no parts list per callout by default
+  setDefaultPointerBorder(pointerAttrib);
   // Submodel
   subModel.placement.setValue(RightTopOutside,StepNumberType);
   subModel.show.setValue(true);

@@ -733,7 +733,7 @@ void PointerItem::contextMenuEvent(QGraphicsSceneContextMenuEvent *event)
   }
 
   QAction *resetBorderAttributesAction = nullptr;
-  if (! pad.borderData.useDefault) {
+  if (! pad.borderData.useDefault && borderAttribTop != undefined) {
       resetBorderAttributesAction      = lpub->getAct("resetBorderAttributesAction.1");
       commonMenus.addAction(resetBorderAttributesAction,menu);
   }
