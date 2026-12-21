@@ -271,6 +271,19 @@ PlacementDialog::PlacementDialog(
 #endif
 //*/
 
+  // LPub3D-BB: text items on a cover page can be placed relative to the page,
+  // the page header, the page footer and every other text item on that page.
+  static const QList<int> frontCoverTexts = { Tt, Mnt, At, Pt, Mdt, Pdt };
+  static const QList<int> backCoverTexts  = { Tt, At, Ct, Urlt, Et, Dt, Plt };
+  const QList<int> &coverTexts = pageType == FrontCoverPage ? frontCoverTexts : backCoverTexts;
+  const bool coverText = (pageType == FrontCoverPage || pageType == BackCoverPage) &&
+                         coverTexts.contains(int(placedType));
+  if (coverText) {
+    oks << Page << Ph << Pf;
+    for (int type : coverTexts)
+      if (type != int(placedType))
+        oks << type;
+  } else
   switch (parentType) {
   case StepGroupType:  //parent type
       switch (placedType) {

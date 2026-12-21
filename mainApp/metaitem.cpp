@@ -2873,12 +2873,32 @@ bool MetaItem::frontCoverPageExist()
 
 bool MetaItem::backCoverPageExist()
 {
-  rx.setPattern("^0 !?LPUB INSERT COVER_PAGE(?: BACK)?$");
-  int end = lpub->ldrawFile.size(lpub->ldrawFile.topLevelFile());
-  Where here(lpub->ldrawFile.topLevelFile(), 0, end); //start at bottom of file
-  if (!here.lineNumber)
-      return false;
-  return Gui::stepContains(here, rx);
+  // LPub3D-BB: scan the last step of the main model from the bottom up.
+  // Gui::stepContains() scans forward, so starting it at the end of the
+  // file never found the back cover page; Append Back Cover Page and the
+  // page setup then added a new back cover page each time.
+  static const QRegularExpression backRx("^0\\s+!?LPUB\\s+INSERT\\s+COVER_PAGE\\s+BACK\\s*$");
+  static const QRegularExpression stepRx("^0\\s+(?:STEP|ROTSTEP)\\b");
+  const QString modelName = lpub->ldrawFile.topLevelFile();
+  const int numLines = lpub->ldrawFile.size(modelName);
+  bool skippedLastStep = false;
+  for (int lineNumber = numLines - 1; lineNumber >= 0; --lineNumber) {
+      const QString line = lpub->ldrawFile.readLine(modelName, lineNumber).trimmed();
+      if (line.isEmpty() || line == QLatin1String("0") || line.startsWith(QLatin1String("0 NOFILE")))
+          continue;
+      if (line.contains(backRx))
+          return true;
+      if (line.contains(stepRx)) {
+          if (skippedLastStep)
+              return false;
+          skippedLastStep = true;              // a STEP may close the back cover page
+          continue;
+      }
+      if (!line.startsWith(QLatin1String("0 ")))
+          return false;                        // a part line: not a cover page step
+      skippedLastStep = true;                  // meta lines of the last step
+  }
+  return false;
 }
 
 void MetaItem::appendCoverPage()
