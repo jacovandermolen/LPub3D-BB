@@ -66,6 +66,8 @@
         <file alias="buildmodarrows16.png">resources/buildmodarrows16.png</file>
         <file alias="buildmodarrowselect.png">resources/buildmodarrowselect.png</file>
         <file alias="buildmodarrowselect16.png">resources/buildmodarrowselect16.png</file>
+        <file alias="buildmodarrowplace.png">resources/buildmodarrowplace.png</file>
+        <file alias="buildmodarrowplace16.png">resources/buildmodarrowplace16.png</file>
         <file alias="builtincommanddescriptions.json">resources/builtincommanddescriptions.json</file>
         <file alias="builtinsnippets.json">resources/builtinsnippets.json</file>
         <file alias="builtwithqt.png">resources/builtwithqt.png</file>

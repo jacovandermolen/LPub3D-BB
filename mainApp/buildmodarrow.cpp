@@ -1300,6 +1300,49 @@ void addBuildModArrowPieces(Step *step, const QString &viewerStepKey, const QStr
     viewerArrows().insert(viewerStepKey, infos);
 }
 
+namespace {
+
+struct ArrowChange { ArrowViewerInfo info; BuildModArrow arrow; };
+
+int writeArrowChanges(Step *step, QList<ArrowChange> changes)
+{
+    if (changes.isEmpty())
+        return 0;
+
+    // bottom up so the line numbers stay valid
+    std::sort(changes.begin(), changes.end(), [](const ArrowChange &a, const ArrowChange &b) {
+        return a.info.lineNumber > b.info.lineNumber;
+    });
+
+    const QString pngFile = step->pngName.isEmpty() ? QString() : QFileInfo(step->pngName).fileName();
+    int saved = 0;
+    gui->beginMacro(QStringLiteral("BuildModArrowPositions"));
+    for (const ArrowChange &change : changes) {
+        const ArrowViewerInfo &info = change.info;
+        if (simplified(readModelLine(info.modelName, info.modelIndex, info.lineNumber)) != info.beginText)
+            continue;   // the file has changed since the step was loaded
+        const int size = lpub->ldrawFile.size(info.modelName);
+        int end = info.lineNumber;
+        for (int i = info.lineNumber + 1; i < size; ++i) {
+            const QString line = readModelLine(info.modelName, info.modelIndex, i);
+            if (BuildModArrow::isEndLine(line)) { end = i; break; }
+            if (BuildModArrow::isBeginLine(line)) break;
+        }
+        for (int i = end; i >= info.lineNumber; --i)
+            gui->deleteLine(Where(info.modelName, info.modelIndex, i));
+        int at = info.lineNumber;
+        for (const QString &line : change.arrow.lines())
+            gui->insertLine(Where(info.modelName, info.modelIndex, at++), line);
+        ++saved;
+    }
+    if (saved && !pngFile.isEmpty())
+        QFile::remove(QDir::currentPath() + QDir::separator() + Paths::assemDir + QDir::separator() + pngFile);
+    gui->endMacro();
+    return saved;
+}
+
+} // namespace
+
 int saveBuildModArrowPieces(Step *step, const QString &viewerStepKey, const QList<BuildModArrowPiece> &pieces)
 {
     if (!step || !viewerArrows().contains(viewerStepKey))
@@ -1307,8 +1350,7 @@ int saveBuildModArrowPieces(Step *step, const QString &viewerStepKey, const QLis
     const QVector<ArrowViewerInfo> infos = viewerArrows().value(viewerStepKey);
     const QVector3D view = stepViewDirection(step);
 
-    struct Change { ArrowViewerInfo info; BuildModArrow arrow; };
-    QList<Change> changes;
+    QList<ArrowChange> changes;
 
     for (const BuildModArrowPiece &piece : pieces) {
         bool ok = false;
@@ -1355,40 +1397,44 @@ int saveBuildModArrowPieces(Step *step, const QString &viewerStepKey, const QLis
                 roll += 180.0;
             arrow.roll = qRound(roll * 10.0) / 10.0;
         }
-        changes << Change{ info, arrow };
+        changes << ArrowChange{ info, arrow };
     }
 
-    if (changes.isEmpty())
+    return writeArrowChanges(step, changes);
+}
+
+int placeBuildModArrow(Step *step, const QString &viewerStepKey, const QString &pieceId,
+                       const QVector3D &tip, bool hasTail, const QVector3D &tail)
+{
+    if (!step || !viewerArrows().contains(viewerStepKey))
         return 0;
+    const QVector<ArrowViewerInfo> infos = viewerArrows().value(viewerStepKey);
+    QString id = pieceId;
+    id.remove(0, int(ArrowPiecePrefix.size()));
+    id.remove(QRegularExpression("\\.ldr$", QRegularExpression::CaseInsensitiveOption));
+    bool ok = false;
+    const int number = id.toInt(&ok);
+    if (!ok || number < 1 || number > infos.size())
+        return 0;
+    const ArrowViewerInfo &info = infos.at(number - 1);
 
-    // bottom up so the line numbers stay valid
-    std::sort(changes.begin(), changes.end(), [](const Change &a, const Change &b) {
-        return a.info.lineNumber > b.info.lineNumber;
-    });
-
-    const QString pngFile = step->pngName.isEmpty() ? QString() : QFileInfo(step->pngName).fileName();
-    int saved = 0;
-    gui->beginMacro(QStringLiteral("BuildModArrowPositions"));
-    for (const Change &change : changes) {
-        const ArrowViewerInfo &info = change.info;
-        if (simplified(readModelLine(info.modelName, info.modelIndex, info.lineNumber)) != info.beginText)
-            continue;   // the file has changed since the step was loaded
-        const int size = lpub->ldrawFile.size(info.modelName);
-        int end = info.lineNumber;
-        for (int i = info.lineNumber + 1; i < size; ++i) {
-            const QString line = readModelLine(info.modelName, info.modelIndex, i);
-            if (BuildModArrow::isEndLine(line)) { end = i; break; }
-            if (BuildModArrow::isBeginLine(line)) break;
-        }
-        for (int i = end; i >= info.lineNumber; --i)
-            gui->deleteLine(Where(info.modelName, info.modelIndex, i));
-        int at = info.lineNumber;
-        for (const QString &line : change.arrow.lines())
-            gui->insertLine(Where(info.modelName, info.modelIndex, at++), line);
-        ++saved;
+    // viewer -> model
+    BuildModArrow arrow = info.arrow;
+    const QVector3D to = mulT(info.R, tip - info.t);
+    QVector3D from;
+    if (hasTail) {
+        from = mulT(info.R, tail - info.t);
+    } else {
+        // keep direction and length
+        const QVector3D axis = info.arrow.to - info.arrow.from;
+        from = to - axis;
     }
-    if (saved && !pngFile.isEmpty())
-        QFile::remove(QDir::currentPath() + QDir::separator() + Paths::assemDir + QDir::separator() + pngFile);
-    gui->endMacro();
-    return saved;
+    if ((to - from).length() < 1.0f)
+        return 0;
+    arrow.placement = BuildModArrow::Free;
+    arrow.from = from;
+    arrow.to = to;
+    arrow.view = stepViewDirection(step);
+    arrow.roll = 0.0;
+    return writeArrowChanges(step, QList<ArrowChange>() << ArrowChange{ info, arrow });
 }

@@ -25,6 +25,8 @@
 
 #include "lpub.h"
 #include "buildmodarrow.h"
+#include <QTimer>
+#include <memory>
 #include "editwindow.h"
 #include "lpub_preferences.h"
 #include "messageboxresizable.h"
@@ -340,6 +342,16 @@ void Gui::create3DActions()
     SelectBuildModArrowAct->setStatusTip(tr("Select the next build mod arrow of this step, also when it is hidden behind parts"));
     lpub->actions.insert(SelectBuildModArrowAct->objectName(), Action(QStringLiteral("3DViewer.Tools.Build Modification.Select Next Arrow"), SelectBuildModArrowAct));
     connect(SelectBuildModArrowAct, SIGNAL(triggered()), this, SLOT(selectNextBuildModArrow()));
+
+    QIcon PlaceBuildModArrowIcon;
+    PlaceBuildModArrowIcon.addFile(":/resources/buildmodarrowplace.png");
+    PlaceBuildModArrowIcon.addFile(":/resources/buildmodarrowplace16.png");
+    PlaceBuildModArrowAct = new QAction(PlaceBuildModArrowIcon,tr("Place Arrow by Clicking"),this);
+    PlaceBuildModArrowAct->setObjectName("PlaceBuildModArrowAct.4");
+    PlaceBuildModArrowAct->setCheckable(true);
+    PlaceBuildModArrowAct->setStatusTip(tr("Click where the selected arrow points to, then where it starts; points snap to studs and holes"));
+    lpub->actions.insert(PlaceBuildModArrowAct->objectName(), Action(QStringLiteral("3DViewer.Tools.Build Modification.Place Arrow by Clicking"), PlaceBuildModArrowAct));
+    connect(PlaceBuildModArrowAct, SIGNAL(triggered()), this, SLOT(placeBuildModArrowByClicking()));
 
     QIcon ApplyBuildModIcon;
     ApplyBuildModIcon.addFile(":/resources/buildmodapply.png");
@@ -775,6 +787,7 @@ void Gui::create3DMenus()
      BuildModMenu->addSeparator();
      BuildModMenu->addAction(UpdateBuildModAct);
      BuildModMenu->addAction(SelectBuildModArrowAct);
+     BuildModMenu->addAction(PlaceBuildModArrowAct);
      BuildModMenu->addAction(SaveBuildModArrowsAct);
      BuildModMenu->addSeparator();
      BuildModMenu->addAction(ApplyBuildModAct);
@@ -972,6 +985,7 @@ void Gui::create3DToolBars()
     gMainWindow->GetToolsToolBar()->addAction(gMainWindow->mActions[LC_EDIT_ACTION_SELECT]);
     gMainWindow->GetToolsToolBar()->addAction(gMainWindow->mActions[LC_EDIT_ACTION_BUILD_MOD]);
     gMainWindow->GetToolsToolBar()->addAction(SelectBuildModArrowAct);
+    gMainWindow->GetToolsToolBar()->addAction(PlaceBuildModArrowAct);
     gMainWindow->GetToolsToolBar()->addAction(SaveBuildModArrowsAct);
     gMainWindow->GetToolsToolBar()->addAction(gMainWindow->mActions[LC_EDIT_ACTION_ROTATE]);
     gMainWindow->GetToolsToolBar()->addAction(gMainWindow->mActions[LC_EDIT_ACTION_ROTATESTEP]);
@@ -3355,6 +3369,100 @@ void Gui::ReloadVisualEditor() {
 
      const size_t Next = Focused == size_t(-1) ? 0 : (Focused + 1) % Arrows.size();
      ActiveModel->ClearSelectionAndSetFocus(Arrows[Next], LC_PIECE_SECTION_POSITION, false);
+ }
+
+ /*
+  * Place the selected build mod arrow with two clicks: first the point the
+  * arrow points to, then the point where it starts. Both points snap to the
+  * stud/hole grid of the clicked part (10 LDU across, 2 LDU in height).
+  * Clicking next to the parts for the start keeps the arrow's direction and
+  * length; clicking next to the parts for the tip cancels.
+  */
+ void Gui::placeBuildModArrowByClicking()
+ {
+     auto Stop = [this] (const QString &Message)
+     {
+         lcView::mLPubPointPicker = nullptr;
+         PlaceBuildModArrowAct->setChecked(false);
+         if (!Message.isEmpty())
+             statusBarMsg(Message);
+     };
+
+     if (!PlaceBuildModArrowAct->isChecked()) {
+         Stop(tr("Place arrow cancelled."));
+         return;
+     }
+
+     lcView* ActiveView = GetActiveView();
+     lcModel* ActiveModel = ActiveView ? ActiveView->GetActiveModel() : nullptr;
+     if (!ActiveModel || !lpub->currentStep) {
+         Stop(QString());
+         return;
+     }
+
+     // the arrow to place: the focused arrow, else the first one
+     lcPiece* Arrow = nullptr;
+     for (const std::unique_ptr<lcPiece>& Piece : ActiveModel->GetPieces())
+     {
+         if (!isBuildModArrowPiece(Piece->GetID()))
+             continue;
+         if (!Arrow || Piece->IsFocused())
+             Arrow = Piece.get();
+         if (Piece->IsFocused())
+             break;
+     }
+     if (!Arrow) {
+         Stop(QString());
+         emit messageSig(LOG_INFO, tr("This step has no build mod arrows in the Visual Editor.<br>"
+                                      "Add arrows with the step context menu 'Build Mod Arrows...'."), LOG_SHOW_DIALOG);
+         return;
+     }
+     // selected, so the clicks go through it to the parts behind
+     ActiveModel->ClearSelectionAndSetFocus(Arrow, LC_PIECE_SECTION_POSITION, false);
+
+     const QString ArrowId = Arrow->GetID();
+     const QString StepKey = lpub->viewerStepKey;
+     auto Tip = std::make_shared<QVector3D>();
+     auto HaveTip = std::make_shared<bool>(false);
+
+     // LeoCAD world point on Piece -> LDraw viewer coordinates, snapped to the part's grid
+     auto SnapPoint = [] (const lcVector3& Point, lcPiece* Piece)
+     {
+         const lcMatrix44 Inverse = lcMatrix44AffineInverse(Piece->mModelWorld);
+         const lcVector3 Local = lcMul31(Point, Inverse);
+         // LeoCAD local (x, y, z) = LDraw local (x, z, -y)
+         lcVector3 Snapped(qRound(Local.x / 10.0f) * 10.0f,
+                           qRound(Local.y / 10.0f) * 10.0f,
+                           qRound(Local.z / 2.0f) * 2.0f);
+         const lcVector3 World = lcMul31(Snapped, Piece->mModelWorld);
+         return QVector3D(World.x, -World.z, World.y);
+     };
+
+     statusBarMsg(tr("Place arrow: click the point on a part where the arrow points to."));
+
+     lcView::mLPubPointPicker = [=] (const lcVector3& Point, lcPiece* Piece)
+     {
+         if (!*HaveTip) {
+             if (!Piece) {
+                 Stop(tr("Place arrow cancelled."));
+                 return;
+             }
+             *Tip = SnapPoint(Point, Piece);
+             *HaveTip = true;
+             statusBarMsg(tr("Place arrow: now click where the arrow starts, or next to the parts to keep its direction and length."));
+             return;
+         }
+         const bool HasTail = Piece != nullptr;
+         const QVector3D Tail = HasTail ? SnapPoint(Point, Piece) : QVector3D();
+         Stop(QString());
+         // the page and the Visual Editor are loaded again after the change
+         QTimer::singleShot(0, this, [=] () {
+             if (!lpub->currentStep || !placeBuildModArrow(lpub->currentStep, StepKey, ArrowId, *Tip, HasTail, Tail))
+                 statusBarMsg(tr("The arrow could not be placed there."));
+             else
+                 statusBarMsg(tr("Arrow placed."));
+         });
+     };
  }
 
  void Gui::saveBuildModArrowPositions()
