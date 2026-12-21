@@ -6407,7 +6407,7 @@ CalloutMeta::CalloutMeta() : BranchMeta()
   stepNum.placement.setValue(LeftTopOutside,PartsListType);
   sep.setValueInches("Black",DEFAULT_LINE_THICKNESS,DEFAULT_MARGINS);
   BorderData borderData;
-  borderData.type = BorderData::BdrSquare;
+  borderData.type = BorderData::BdrRound;
   borderData.line = BorderData::BdrLnSolid;
   borderData.color = "Black";
   borderData.thickness = DEFAULT_LINE_THICKNESS;
