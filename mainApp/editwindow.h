@@ -280,6 +280,20 @@ protected:
     int                _pageIndx;
     int                _saveSubfileIndex;
 
+    // Cursor, scroll position and focus of the user's edit, put back after
+    // Update or Redraw from the editor so typing continues in place
+    struct EditorViewState {
+        QString file;
+        bool valid  = false;
+        bool focus  = false;
+        int  line   = 0;
+        int  column = 0;
+        int  scroll = 0;
+    } _viewState;
+    bool               _keepUserCursor = false;
+    void saveEditorViewState();
+    void restoreEditorViewState();
+
     static QRegularExpression rx;
 
     QMenu         *removeMenu;
