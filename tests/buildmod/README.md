@@ -15,6 +15,7 @@ Small models that use only parts from LeoCAD's built-in library
 | `bm_arrow_flat.ldr` | Flat arrows (`STYLE FLAT`, placed along the movement): behind the brick that is put in halfway (step 2) and as push arrow after `BUILD_MOD REMOVE` (step 3). No edge lines. |
 | `bm_bufexchg.ldr` | Classic MLCad `BUFEXCHG` + `GHOST`; the ghost copy is drawn but not counted in the parts list. |
 | `bm_many_pages.ldr` | 14 pages, build mod "modA" (steps 3-5) and "modB" (steps 9-11). Go to page 10 and change something on that page (e.g. via the Build Mod Arrows dialog): only page 10 is redrawn, not pages 1 to 10 again. A change on an earlier page (e.g. deleting build mod "modB" while on page 11) rebuilds page 1 and then jumps to page 11 without building the pages in between. |
+| `bm_submodel_jump.mpd` | Build mod inside submodel `sub2.ldr`, used as callout in step 2 of the main model: the green plate floats in the submodel's step 1 and is put in place in its step 2 (`BUILD_MOD REMOVE` in the submodel). In steps 3 to 8 of the main model the green plate must sit on the blue brick, also after jumping straight to the last page (Last Page, typed page number) without visiting step 2 first. |
 
 Expected result: in each floating step the parts list shows the part once
 (1x); in the later step the part sits in its final place and is not listed
