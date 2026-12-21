@@ -36,9 +36,10 @@
  * FALSE drops the callout's own parts list and lists the called out parts
  * in the parts list of the step instead, where the builder looks for them.
  *
- * Because a new submodel changes the structure of the model, the model is
- * saved and reloaded after the conversion. The pointer is added afterwards,
- * because computing its default tip needs the reloaded (rendered) model.
+ * The new submodel is added to the loaded model and the lines are changed
+ * with undoable edits, so only the displayed page is redrawn (no save and
+ * reload, which would process every page again). The pointer is added
+ * afterwards, because computing its default tip needs the rendered step.
  */
 
 #include <QButtonGroup>
@@ -87,13 +88,6 @@ public:
         pointerBox = new QCheckBox(QObject::tr("Add a pointer to where the part goes"), this);
         pointerBox->setChecked(true);
         layout->addWidget(pointerBox);
-
-        QLabel *note = new QLabel(QObject::tr("The model is saved and reloaded to create the callout."), this);
-        note->setWordWrap(true);
-        QFont font = note->font();
-        font.setItalic(true);
-        note->setFont(font);
-        layout->addWidget(note);
 
         QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
         connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
@@ -276,16 +270,9 @@ void Gui::createPartCallout()
     contents << partLines
              << QLatin1String("0 STEP");
 
-    /* Replace the part lines in the step by the callout reference (bottom up) */
-
-    for (int i = lineNumbers.size() - 1; i > 0; --i)
-        lpub->ldrawFile.deleteLine(modelName, lineNumbers.at(i));
-
-    const int refLine = lineNumbers.first();
-    lpub->ldrawFile.replaceLine(modelName, refLine, QString("1 16 0 0 0 1 0 0 0 1 0 0 0 1 %1").arg(calloutName));
-    lpub->ldrawFile.insertLine(modelName, refLine + 1, QLatin1String("0 !LPUB CALLOUT END"));
-    lpub->ldrawFile.insertLine(modelName, refLine, QLatin1String("0 !LPUB CALLOUT PLI PER_STEP FALSE"));
-    lpub->ldrawFile.insertLine(modelName, refLine, QLatin1String("0 !LPUB CALLOUT BEGIN"));
+    /* Add the callout submodel to the loaded model (no save and reload:
+       reloading means processing all pages again to set the build mod
+       states, which is slow on a large model). */
 
     // A single LDR file has to become a multi-part file to hold the new submodel.
     QString subFilePath;
@@ -308,38 +295,22 @@ void Gui::createPartCallout()
                            subFilePath,
                            description);
 
+    /* Replace the part lines in the step by the callout reference (bottom up).
+       These edits are undoable; the end of the macro redraws this page only,
+       like any other edit on the displayed page. */
+
+    const int refLine = lineNumbers.first();
+    beginMacro("createPartCallout");
+    for (int i = lineNumbers.size() - 1; i > 0; --i)
+        deleteLine(Where(modelName, modelIndex, lineNumbers.at(i)));
+    replaceLine(Where(modelName, modelIndex, refLine), QString("1 16 0 0 0 1 0 0 0 1 0 0 0 1 %1").arg(calloutName));
+    insertLine(Where(modelName, modelIndex, refLine + 1), QLatin1String("0 !LPUB CALLOUT END"));
+    insertLine(Where(modelName, modelIndex, refLine), QLatin1String("0 !LPUB CALLOUT PLI PER_STEP FALSE"));
+    insertLine(Where(modelName, modelIndex, refLine), QLatin1String("0 !LPUB CALLOUT BEGIN"));
+    endMacro();
+
     emit messageSig(LOG_INFO, tr("Part callout %1 created for %2 part(s) at %3 line %4.")
                                  .arg(calloutName).arg(partLines.size()).arg(modelName).arg(refLine + 1));
-
-    /* Save and reload so all model structures know the new submodel */
-
-    const int goToPage = Gui::displayPageNum;
-    const QString fileName = Gui::getCurFile();
-    disableWatcher();
-    bool saved = saveFile(fileName);
-    enableWatcher();
-    if (!saved) {
-        QMessageBox::warning(this, title, tr("The model could not be saved. The callout was not created."));
-        return;
-    }
-    if (!openFile(fileName))
-        return;
-    // Show page 1, then step page by page to the page we were on, exactly as
-    // the Next Page button does. Build mod states (BEGIN/REMOVE...) are set
-    // while the pages are processed in order; displaying the page directly or
-    // jumping forward right after loading leaves them unset, so parts of
-    // earlier build mods float or 'not registered' errors follow.
-    Gui::displayPageNum = 1 + Gui::pa;
-    Gui::pageDirection = PAGE_NEXT;
-    Gui::displayPage();
-    while (Gui::displayPageNum < goToPage && !Gui::abortProcess()) {
-        countPages();
-        if (Gui::displayPageNum >= Gui::maxPages)
-            break;
-        Gui::pageDirection = PAGE_NEXT;
-        ++Gui::displayPageNum;
-        Gui::displayPage();
-    }
 
     /* Add the pointer - the default tip is found by rendering the step */
 
