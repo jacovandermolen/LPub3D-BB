@@ -1714,14 +1714,19 @@ void EditWindow::contentsChange(
       return;
   }
 
-  bool isUndo = _isUndo;
-  bool isRedo = _isRedo;
   _isUndo = _isRedo = false;
 
   if (!Preferences::saveOnUpdate || charsAdded || charsRemoved)
      updateDisabled(false);
 
-  emit contentsChangeSig(fileName, isUndo, isRedo, position, charsRemoved, addedChars);
+  // The editor's own undo/redo is passed on as an ordinary edit with the
+  // exact text that changed. It used to undo the last 'commandEdit' on the
+  // application undo stack instead, but that holds one entry per typed key
+  // while the editor undoes a whole typed word at once: the model file then
+  // no longer matched the editor and later typing landed on the wrong place.
+  // An ordinary edit also does not redraw the page or reload the editor, so
+  // the cursor stays put and the editor keeps its own undo history.
+  emit contentsChangeSig(fileName, false/*isUndo*/, false/*isRedo*/, position, charsRemoved, addedChars);
 }
 
 void EditWindow::openFolderSelect(const QString& absoluteFilePath)
@@ -2399,6 +2404,14 @@ void EditWindow::showLine(int lineNumber, int lineType)
   showLineType = lineType;
   showLineNumber = lineNumber;
 
+  // Do not pull the cursor away while the user is typing in the displayed
+  // page, e.g. when the page is redrawn after Update
+  if (_keepUserCursor ||
+      (_textEdit->hasFocus() && stepLines.isInScope(_textEdit->textCursor().blockNumber()))) {
+    highlightCurrentLine();
+    return;
+  }
+
   if (Preferences::editorBufferedPaging &&
       showLineNumber > Preferences::editorLinesPerPage &&
       showLineNumber > _pageIndx) {
@@ -2845,6 +2858,44 @@ void EditWindow::loadFinished()
 #endif
 }
 
+void EditWindow::saveEditorViewState()
+{
+    const QTextCursor cursor = _textEdit->textCursor();
+    _viewState.valid  = !modelFileEdit() && !_textEdit->document()->isEmpty();
+    _viewState.file   = fileName;
+    _viewState.focus  = _textEdit->hasFocus();
+    _viewState.line   = cursor.blockNumber();
+    _viewState.column = cursor.positionInBlock();
+    _viewState.scroll = _textEdit->verticalScrollBar()->value();
+}
+
+void EditWindow::restoreEditorViewState()
+{
+    if (!_viewState.valid)
+        return;
+    _viewState.valid = false;
+
+    // Only keep the user's place when they were working in the editor
+    // and the same file is still displayed
+    if (!_viewState.focus || _viewState.file != fileName || isReadOnly)
+        return;
+
+    QTextDocument *document = _textEdit->document();
+    const QTextBlock block = document->findBlockByNumber(qMin(_viewState.line, document->blockCount() - 1));
+    if (!block.isValid())
+        return;
+
+    QTextCursor cursor(block);
+    cursor.setPosition(block.position() + qMin(_viewState.column, block.length() - 1));
+    _textEdit->setTextCursor(cursor);
+    _textEdit->verticalScrollBar()->setValue(_viewState.scroll);
+    _textEdit->setFocus(Qt::OtherFocusReason);
+
+    // a page redraw still queued calls showLine(); do not move the cursor then
+    _keepUserCursor = true;
+    QTimer::singleShot(0, this, [this]() { _keepUserCursor = false; });
+}
+
 void EditWindow::contentLoaded()
 {
     if (futureWatcher.future().result()) {
@@ -2916,7 +2967,9 @@ void EditWindow::redraw()
 {
   if (modelFileEdit() && Preferences::saveOnRedraw)
       saveFile();
+  saveEditorViewState();
   emit redrawSig();
+  restoreEditorViewState();
 }
 
 void EditWindow::update(bool state)
@@ -2924,7 +2977,9 @@ void EditWindow::update(bool state)
   if (modelFileEdit() && Preferences::saveOnUpdate)
       saveFile();
   updateDisabled(state);
+  saveEditorViewState();
   emit updateSig();
+  restoreEditorViewState();
 }
 
 void EditWindow::deleteSelection()
@@ -3697,7 +3752,9 @@ void TextEditor::gotoLine(int line)
 
 void TextEditor::mouseDoubleClickEvent(QMouseEvent *event)
 {
-    QWidget::mouseDoubleClickEvent(event);
+    // Pass the event to QPlainTextEdit (not QWidget) so a double-click selects
+    // the word and the text control's mouse state stays consistent
+    QPlainTextEdit::mouseDoubleClickEvent(event);
     if (modelFileEdit()) {
         if ( event->button() == Qt::LeftButton && Preferences::editorPreviewOnDoubleClick) {
             emit triggerPreviewLine();
@@ -3708,7 +3765,11 @@ void TextEditor::mouseDoubleClickEvent(QMouseEvent *event)
 
 void TextEditor::mouseReleaseEvent(QMouseEvent *event)
 {
-  QWidget::mouseReleaseEvent(event);
+  // Pass the event to QPlainTextEdit (not QWidget). Without the release the
+  // text control never finished the click: a click inside selected text did not
+  // move the cursor (typing then replaced the whole selection) and the next
+  // mouse drag could move the selected text to another line (drag and drop).
+  QPlainTextEdit::mouseReleaseEvent(event);
   if (event->button() == Qt::LeftButton) {
      emit highlightSelectedParts();
   }

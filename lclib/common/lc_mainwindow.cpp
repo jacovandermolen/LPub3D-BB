@@ -2063,7 +2063,16 @@ void lcMainWindow::SetCurrentModelTab(lcModel* Model)
 	mModelTabWidget->setCurrentWidget(TabWidget);
 
 	ViewWidget->show();
-	ViewWidget->setFocus();
+/*** LPub3D Mod - keep keyboard focus in a text field ***/
+	// A page redraw loads a new step into the Visual Editor. Do not take the
+	// keyboard focus away from the Command Editor (or another text field) the
+	// user is typing in, else the next keys go to the Visual Editor.
+	QWidget* FocusWidget = QApplication::focusWidget();
+	const bool TypingInTextField = qobject_cast<QPlainTextEdit*>(FocusWidget) || qobject_cast<QTextEdit*>(FocusWidget) ||
+	                               qobject_cast<QLineEdit*>(FocusWidget) || qobject_cast<QAbstractSpinBox*>(FocusWidget);
+	if (!TypingInTextField)
+		ViewWidget->setFocus();
+/*** LPub3D Mod end ***/
 	NewView->ZoomExtents();
 }
 
