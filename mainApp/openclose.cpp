@@ -1280,6 +1280,30 @@ void Gui::setCurrentFile(const QString &fileName)
   gui->updateRecentFileActions();
 }
 
+namespace {
+/*
+ * Show page goToPage of a (re)loaded model. With build modifications the
+ * build mod states of the pages before goToPage are only set when the pages
+ * are processed in order: build the first page (resets the states), then
+ * jump forward to the page. Displaying the page directly left later
+ * navigation with unregistered build mods ("BuildMod key ... was not found").
+ */
+void displayReloadedPage(int goToPage)
+{
+  const int firstPage = 1 + Gui::pa;
+  if (Preferences::buildModEnabled && goToPage > firstPage) {
+    Gui::displayPageNum = firstPage;
+    Gui::pageDirection = PAGE_NEXT;
+    Gui::displayPage();
+    if (Gui::abortProcess())
+      return;
+    Gui::pageDirection = goToPage - firstPage == 1 ? PAGE_NEXT : PAGE_JUMP_FORWARD;
+  }
+  Gui::displayPageNum = goToPage;
+  Gui::displayPage();
+}
+} // namespace
+
 void Gui::reloadFromDisk()
 {
   if (!QFileInfo(Gui::curFile).isReadable())
@@ -1287,8 +1311,7 @@ void Gui::reloadFromDisk()
   int goToPage = Gui::displayPageNum;
   if (!gui->openFile(Gui::curFile))
     return;
-  Gui::displayPageNum = goToPage;
-  Gui::displayPage();
+  displayReloadedPage(goToPage);
 }
 
 void Gui::fileChanged(const QString &path)
@@ -1322,8 +1345,7 @@ void Gui::fileChanged(const QString &path)
       absoluteFilePath = Gui::curFile;
     if (!gui->openFile(absoluteFilePath))
       return;
-    Gui::displayPageNum = goToPage;
-    Gui::displayPage();
+    displayReloadedPage(goToPage);
   }
 }
 

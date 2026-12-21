@@ -2409,6 +2409,13 @@ int Gui::drawPage(
                     buildModInsert = topOfStep != steps->topOfSteps();
                 if (opts.calledOut)
                     buildModInsert = !buildModExists;
+                // register a build modification that the page scan did not register
+                // yet (e.g. a new mod in a submodel page or in the first step of a
+                // submodel step group)
+                if (!multiStep && !opts.calledOut)
+                    buildModInsert = !buildModExists;
+                else if (!buildModExists)
+                    buildModInsert = true;
                 if (buildModInsert)
                     insertAttribute(buildModAttributes, BM_BEGIN_LINE_NUM, opts.current);
                 // set buildModActions
