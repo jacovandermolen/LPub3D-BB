@@ -236,6 +236,8 @@ Page *Step::page()
  * given a set of parts, generate a CSI
  */
 
+QString Step::userViewerStepKey;
+
 int Step::createCsi(
     QString      const &addLine,
     QStringList  const &csiParts,       // the partially assembles model

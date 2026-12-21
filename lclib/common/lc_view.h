@@ -116,6 +116,12 @@ class lcView : public QObject
 	Q_OBJECT
 
 public:
+/*** LPub3D Mod - pick a point on a piece (build mod arrows) ***/
+	// When set, a left click in a model view picks the point under the mouse
+	// on a piece (Piece is nullptr when no piece was hit) instead of starting a tool.
+	static std::function<void(const lcVector3& Point, lcPiece* Piece)> mLPubPointPicker;
+/*** LPub3D Mod end ***/
+
 /*** LPub3D Mod - preview widget for LPub3D ***/
 	lcView(lcViewType ViewType, lcModel* Model, bool SubstituteView = false);
 /*** LPub3D Mod end ***/

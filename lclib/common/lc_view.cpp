@@ -30,6 +30,10 @@ lcView* lcView::mLastFocusedView;
 std::vector<lcView*> lcView::mViews;
 
 /*** LPub3D Mod - preview widget for LPub3D ***/
+/*** LPub3D Mod - pick a point on a piece (build mod arrows) ***/
+std::function<void(const lcVector3& Point, lcPiece* Piece)> lcView::mLPubPointPicker;
+/*** LPub3D Mod end ***/
+
 lcView::lcView(lcViewType ViewType, lcModel* Model, bool SubstituteView)
 	: mViewType(ViewType), mScene(new lcScene()), mModel(Model), mIsSubstituteView(SubstituteView)
 /*** LPub3D Mod end ***/
@@ -2881,6 +2885,18 @@ void lcView::OnLeftButtonDown()
 
 	if (mViewSphere->OnLeftButtonDown())
 		return;
+
+/*** LPub3D Mod - pick a point on a piece (build mod arrows) ***/
+	if (mLPubPointPicker && mViewType != lcViewType::Preview)
+	{
+		const lcObjectRayTest Hit = RayTest(true, true);
+		lcPiece* Piece = Hit.ObjectSection.Object && Hit.ObjectSection.Object->IsPiece() ? static_cast<lcPiece*>(Hit.ObjectSection.Object) : nullptr;
+		const lcVector3 Point = Piece ? Hit.Start + lcNormalize(Hit.End - Hit.Start) * Hit.Distance : lcVector3(0.0f, 0.0f, 0.0f);
+		const std::function<void(const lcVector3&, lcPiece*)> Picker = mLPubPointPicker;
+		Picker(Point, Piece);
+		return;
+	}
+/*** LPub3D Mod end ***/
 
 /*** LPub3D Mod - preview widget for LPub3D ***/
 	lcTrackTool OverrideTool = lcTrackTool::None;

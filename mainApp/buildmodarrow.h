@@ -82,7 +82,7 @@ struct BuildModArrow
     int       color    = 4;     // LDraw colour code
     QVector3D from;             // tail, LDraw coordinates (LDU)
     QVector3D to;               // tip of the arrow head
-    double    diameter = 6.0;   // shaft width (flat) or diameter (round), LDU
+    double    diameter = 4.0;   // shaft width (flat) or diameter (round), LDU
     Style     style    = Flat;
     QVector3D view     = QVector3D(0.61f, -0.5f, -0.61f); // towards the camera, model coordinates (flat style)
     Placement placement = Free;
@@ -191,5 +191,10 @@ void addBuildModArrowPieces(Step *step, const QString &viewerStepKey,
 // Writes the moved arrow pieces back to the model file; returns the number of arrows saved.
 int saveBuildModArrowPieces(Step *step, const QString &viewerStepKey,
                             const QList<BuildModArrowPiece> &pieces);
+
+// Places arrow pieceId with its tip at tip and, when hasTail, its tail at tail
+// (viewer coordinates); without a tail the arrow keeps its direction and length.
+int placeBuildModArrow(Step *step, const QString &viewerStepKey, const QString &pieceId,
+                       const QVector3D &tip, bool hasTail, const QVector3D &tail);
 
 #endif // BUILDMODARROW_H
