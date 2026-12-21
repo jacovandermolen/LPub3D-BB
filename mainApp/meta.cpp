@@ -5661,6 +5661,17 @@ void RotateIconMeta::init(BranchMeta *parent, QString name)
  * The Top Level LPub Metas
  *---------------------------------------------------------------*/
 
+/* LPub3D-BB: pointers get a white border (0.016 in) by default */
+static void setDefaultPointerBorder(PointerAttribMeta &pointerAttrib)
+{
+  PointerAttribData data = pointerAttrib.valueInches();
+  data.borderData.color      = "#ffffff";
+  data.borderData.line       = BorderData::BdrLnSolid;
+  data.borderData.thickness  = 0.016f;
+  data.borderData.useDefault = false;
+  pointerAttrib.setValueInches(data);
+}
+
 PageMeta::PageMeta() : BranchMeta()
 {
   size.setValuesInches(8.2677f,11.6929f);
@@ -5680,6 +5691,7 @@ PageMeta::PageMeta() : BranchMeta()
   border.setValueInches(borderData);
 
   background.setValue(BackgroundData::BgColor,"#cecece"); // LPub3D-BB: light grey by default
+  setDefaultPointerBorder(pointerAttrib);
   dpn.setValue(true);
   togglePnPlacement.setValue(false);
   number.placement.setValue(BottomRightInsideCorner,PageType);
@@ -6419,6 +6431,7 @@ CalloutMeta::CalloutMeta() : BranchMeta()
   alloc.setValue(Vertical);
   pli.placement.setValue(TopLeftOutside,CsiType);
   pli.perStep.setValue(false); // LPub3D-BB: no parts list per callout by default
+  setDefaultPointerBorder(pointerAttrib);
   // Submodel
   subModel.placement.setValue(RightTopOutside,StepNumberType);
   subModel.show.setValue(true);
