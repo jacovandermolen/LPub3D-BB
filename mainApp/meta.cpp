@@ -5621,7 +5621,7 @@ RotateIconMeta::RotateIconMeta() : BranchMeta()
   borderData.margin[0] = DEFAULT_MARGIN;
   borderData.margin[1] = DEFAULT_MARGIN;
   border.setValueInches(borderData);
-  background.setValue(BackgroundData::BgTransparent);
+  background.setValue(BackgroundData::BgColor,"#ffffff"); // LPub3D-BB: white by default
   margin.setValuesInches(0.0f,0.0f);
   BorderData arrowData;
   arrowData.type = BorderData::BdrSquare;
