@@ -6048,7 +6048,7 @@ PliMeta::PliMeta() : BranchMeta()
 {
   placement.setValue(RightTopOutside,StepNumberType);
   BorderData borderData;
-  borderData.type = BorderData::BdrSquare;
+  borderData.type = BorderData::BdrRound;
   borderData.line = BorderData::BdrLnSolid;
   borderData.color = "Black";
   borderData.thickness = DEFAULT_LINE_THICKNESS;
