@@ -6418,7 +6418,7 @@ CalloutMeta::CalloutMeta() : BranchMeta()
   // freeform
   alloc.setValue(Vertical);
   pli.placement.setValue(TopLeftOutside,CsiType);
-  pli.perStep.setValue(true);
+  pli.perStep.setValue(false); // LPub3D-BB: no parts list per callout by default
   // Submodel
   subModel.placement.setValue(RightTopOutside,StepNumberType);
   subModel.show.setValue(true);
