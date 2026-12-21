@@ -5679,7 +5679,7 @@ PageMeta::PageMeta() : BranchMeta()
   borderData.margin[1] = DEFAULT_MARGIN;
   border.setValueInches(borderData);
 
-  background.setValue(BackgroundData::BgSubmodelColor);
+  background.setValue(BackgroundData::BgColor,"#cecece"); // LPub3D-BB: light grey by default
   dpn.setValue(true);
   togglePnPlacement.setValue(false);
   number.placement.setValue(BottomRightInsideCorner,PageType);
