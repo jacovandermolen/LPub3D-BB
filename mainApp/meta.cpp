@@ -6074,7 +6074,7 @@ PliMeta::PliMeta() : BranchMeta()
   subModelColor.setValue(DEFAULT_SUBMODEL_COLOR_03);
   subModelColor.setValue(DEFAULT_SUBMODEL_COLOR_04);
   part.margin.setValuesInches(0.05f,0.03f);
-  instance.font.setValuePoints("Arial,36,-1,255,75,0,0,0,0,0");
+  instance.font.setValuePoints("Arial,18,-1,255,75,0,0,0,0,0");
   instance.margin.setValuesInches(0.0f,0.0f);
 
   //annotate.font.setValuePoints("Arial,36,-1,255,75,0,0,0,0,0");   // Rem at revision 226 11/06/15
