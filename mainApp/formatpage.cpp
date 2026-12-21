@@ -58,6 +58,7 @@
 #include "dividerpointeritem.h"
 #include "calloutpointeritem.h"
 #include "pagepointeritem.h"
+#include "headerfooteritems.h"
 #include "waitingspinnerwidget.h"
 #if (QT_VERSION >= QT_VERSION_CHECK(5, 0, 0))
 #include <QtConcurrent>
@@ -476,6 +477,10 @@ int Gui::addGraphicsPageItems(
     // Process last page instance count and page attributes
 
     Gui::addContentPageAttributes(page,pageBkGrndItem,pageHeader,pageFooter,pageNumber,plPage,endOfSubmodel);
+
+    // LPub3D-BB: header text, footer text and build progress bar
+
+    HeaderFooter::addPageItems(page,pageBkGrndItem,displayPageNumber ? pageNumber : nullptr,pW,pH);
 
     /* Create any graphics items in the insert list */
 

@@ -3217,6 +3217,61 @@ class PageFooterMeta : public BranchMeta
 };
 
 /*------------------------*/
+
+/*
+ * LPub3D-BB: free text in the page header or footer band of content pages
+ *
+ * 0 !LPUB PAGE HEADER_TEXT DISPLAY TRUE
+ * 0 !LPUB PAGE HEADER_TEXT CONTENT "My model"
+ * 0 !LPUB PAGE HEADER_TEXT ALIGNMENT LEFT|CENTER|RIGHT
+ * 0 !LPUB PAGE HEADER_TEXT FONT "Arial,14,-1,255,50,0,0,0,0,0"
+ * 0 !LPUB PAGE HEADER_TEXT COLOR "#000000"
+ *
+ * The content can use {model}, {page} and {pages}.
+ */
+class PageHeaderFooterTextMeta : public BranchMeta
+{
+public:
+  BoolMeta    display;
+  StringMeta  content;
+  StringMeta  alignment;
+  FontMeta    font;
+  StringMeta  color;
+
+  PageHeaderFooterTextMeta();
+  virtual void init(BranchMeta *parent, QString name);
+};
+
+/*------------------------*/
+
+/*
+ * LPub3D-BB: build progress bar in the page footer of content pages.
+ * A rendered part (default 4073 plate 1x1 round) slides along the bar.
+ *
+ * 0 !LPUB PAGE PROGRESS_BAR DISPLAY TRUE
+ * 0 !LPUB PAGE PROGRESS_BAR BAR_COLOR "#8db9e8"
+ * 0 !LPUB PAGE PROGRESS_BAR FILL_COLOR "#1e5aa8"
+ * 0 !LPUB PAGE PROGRESS_BAR THICKNESS 0.06       (inches)
+ * 0 !LPUB PAGE PROGRESS_BAR PART "4073.dat"
+ * 0 !LPUB PAGE PROGRESS_BAR PART_COLOR 1         (LDraw colour code)
+ * 0 !LPUB PAGE PROGRESS_BAR PART_SIZE 0.30       (inches)
+ */
+class ProgressBarMeta : public BranchMeta
+{
+public:
+  BoolMeta    display;
+  StringMeta  barColor;
+  StringMeta  fillColor;
+  FloatMeta   thickness;
+  StringMeta  part;
+  IntMeta     partColor;
+  FloatMeta   partSize;
+
+  ProgressBarMeta();
+  virtual void init(BranchMeta *parent, QString name);
+};
+
+/*------------------------*/
 /*
 * Scene Object Meta
 */
@@ -3549,6 +3604,11 @@ public:
 
   PageHeaderMeta            pageHeader;
   PageFooterMeta            pageFooter;
+
+  // LPub3D-BB: header/footer text and build progress bar
+  PageHeaderFooterTextMeta  headerText;
+  PageHeaderFooterTextMeta  footerText;
+  ProgressBarMeta           progressBar;
 
   //pageAttributes
   PageAttributeTextMeta     titleFront;              //from LDrawFile: File

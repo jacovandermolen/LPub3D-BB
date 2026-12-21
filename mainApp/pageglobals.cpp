@@ -152,6 +152,34 @@ GlobalPageDialog::GlobalPageDialog(
   tabwidget->addTab(widget,widget->objectName());
 
   /*
+   * LPub3D-BB: Header/Footer tab - header text, footer text and progress bar
+   */
+
+  widget = new QWidget();
+  widget->setObjectName(tr("Header/Footer"));
+  childlayout = new QVBoxLayout();
+  widget->setLayout(childlayout);
+
+  box = new QGroupBox(tr("Header Text"));
+  childlayout->addWidget(box);
+  child = new PageHeaderFooterTextGui(&pageMeta->headerText,box);
+  data->children.append(child);
+
+  box = new QGroupBox(tr("Footer Text"));
+  childlayout->addWidget(box);
+  child = new PageHeaderFooterTextGui(&pageMeta->footerText,box);
+  data->children.append(child);
+
+  box = new QGroupBox(tr("Progress Bar"));
+  childlayout->addWidget(box);
+  child = new ProgressBarGui(&pageMeta->progressBar,box);
+  data->children.append(child);
+
+  childlayout->addSpacerItem(new QSpacerItem(1,1,QSizePolicy::Fixed,QSizePolicy::Expanding));
+
+  tabwidget->addTab(widget,widget->objectName());
+
+  /*
    * Pointers tab
    */
 

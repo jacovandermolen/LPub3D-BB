@@ -441,6 +441,7 @@ HEADERS += \
     pageattributepixmapitem.h \
     pageattributetextitem.h \
     pagebackgrounditem.h \
+    headerfooteritems.h \
     pageorientationdialog.h \
     pagepointer.h \
     pagepointerbackgrounditem.h \
@@ -568,6 +569,7 @@ SOURCES += \
     pageattributepixmapitem.cpp \
     pageattributetextitem.cpp \
     pagebackgrounditem.cpp \
+    headerfooteritems.cpp \
     pageglobals.cpp \
     pageorientationdialog.cpp \
     pagepointer.cpp \
