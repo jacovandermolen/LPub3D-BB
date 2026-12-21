@@ -77,6 +77,7 @@
 #include "application.h"
 #include "lc_partselectionwidget.h"
 #include "lc_http.h"
+#include "lc_mainwindow.h"
 
 #if _MSC_VER > 1310
 // Visual C++ 2005 and later require the source files in UTF-8, and all strings
@@ -7190,6 +7191,24 @@ void Gui::editParamsToolBarVisibilityChanged(bool visible)
     Settings.setValue(QString("%1/%2").arg(SETTINGS,VIEW_EDITPARAMS_TOOLBAR_KEY),visible);
 }
 
+/*
+ * The Command Editor and the Visual Editor are main windows inside a dock, so
+ * Gui::saveState() does not include the layout of their toolbars.
+ */
+static void restoreEditorToolBars(QMainWindow *editor, const QByteArray &state)
+{
+    if (!editor || state.isEmpty() || !editor->restoreState(state))
+        return;
+
+    // The menu to show a toolbar again is opened from a toolbar, so never start without any.
+    const QList<QToolBar *> toolBars = editor->findChildren<QToolBar *>(QString(), Qt::FindDirectChildrenOnly);
+    for (const QToolBar *toolBar : toolBars)
+        if (!toolBar->isHidden() && !toolBar->actions().isEmpty())
+            return;
+    for (QToolBar *toolBar : toolBars)
+        toolBar->show();
+}
+
 void Gui::readSettings()
 {
     QSettings Settings;
@@ -7215,6 +7234,10 @@ void Gui::readSettings()
         restoreGeometry(geometry);
     }
     readVisualEditorSettings(Settings);
+    if (Preferences::modeGUI) {
+        restoreEditorToolBars(editWindow, Settings.value("CommandEditorState").toByteArray());
+        restoreEditorToolBars(gMainWindow, Settings.value("VisualEditorState").toByteArray());
+    }
     resize(size);
     Settings.endGroup();
 
@@ -7234,6 +7257,12 @@ void Gui::writeSettings()
     Settings.setValue("Geometry", saveGeometry());
     Settings.setValue("State", saveState());
     writeVisualEditorSettings(Settings);
+    if (Preferences::modeGUI) {
+        if (editWindow)
+            Settings.setValue("CommandEditorState", editWindow->saveState());
+        if (gMainWindow)
+            Settings.setValue("VisualEditorState", gMainWindow->saveState());
+    }
     Settings.setValue("Size", size());
     Settings.endGroup();
 

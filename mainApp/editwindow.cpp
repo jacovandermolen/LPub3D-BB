@@ -1061,6 +1061,10 @@ void EditWindow::setReadOnly(bool enabled)
 
 int EditWindow::setCurrentStep(const int lineNumber, bool inScope)
 {
+    // no model is loaded
+    if (lpub->ldrawFile.subFileOrder().isEmpty())
+        return INVALID_CURRENT_STEP;
+
     // limit the scope to the current page
     if (inScope) {
         if (!stepLines.isInScope(lineNumber))
