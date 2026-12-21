@@ -6056,7 +6056,7 @@ PliMeta::PliMeta() : BranchMeta()
   borderData.margin[0] = DEFAULT_MARGIN;
   borderData.margin[1] = DEFAULT_MARGIN;
   border.setValueInches(borderData);
-  background.setValue(BackgroundData::BgColor,"#ffffff");
+  background.setValue(BackgroundData::BgColor,"#9ecaff");
   margin.setValuesInches(0.0f,0.0f);
   // instance - default
   // annotate - default
