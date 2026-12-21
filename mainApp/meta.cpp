@@ -6412,8 +6412,8 @@ CalloutMeta::CalloutMeta() : BranchMeta()
   borderData.color = "Black";
   borderData.thickness = DEFAULT_LINE_THICKNESS;
   borderData.radius    = 15;
-  borderData.margin[0] = DEFAULT_MARGIN;
-  borderData.margin[1] = DEFAULT_MARGIN;
+  borderData.margin[0] = 0.05f;  // LPub3D-BB default
+  borderData.margin[1] = 0.25f;  // LPub3D-BB default
   border.setValueInches(borderData);
   // subModelFont - default
   instance.font.setValuePoints("Arial,24,-1,255,75,0,0,0,0,0");
