@@ -2216,7 +2216,8 @@ void LDrawFile::loadMPDFile(const QString &fileName, bool externalFile)
                         const QString statusEntry = QObject::tr("%1|%2|%3").arg(EMPTY_SUBMODEL_LOAD_MSG).arg(subfileName, message);
                         loadStatusEntry(EMPTY_SUBMODEL_LOAD_MSG, statusEntry, subfileName, message);
                     } else {
-                        if (endStepMetaMissing) {
+                        // build mod arrow parts (lpub3d-bb-arrow-N.ldr) are parts, not steps
+                        if (endStepMetaMissing && !subfileName.startsWith(QLatin1String("lpub3d-bb-arrow"), Qt::CaseInsensitive)) {
                             if ((eof = setEndStepMeta(contents))) {
                                 const QString message = QObject::tr("MPD %1 '%2' end STEP and was added by %3 (file: %4, line: %5).")
                                                                     .arg(fileType(), subfileName, VER_PRODUCTNAME_STR, fileInfo.fileName()).arg(lineIndx + 1);
@@ -2345,7 +2346,7 @@ void LDrawFile::loadMPDFile(const QString &fileName, bool externalFile)
                 const QString statusEntry = QObject::tr("%1|%2|%3").arg(EMPTY_SUBMODEL_LOAD_MSG).arg(subfileName, message);
                 loadStatusEntry(EMPTY_SUBMODEL_LOAD_MSG, statusEntry, subfileName, message);
             } else {
-                if (!eof && !eosf) {
+                if (!eof && !eosf && !subfileName.startsWith(QLatin1String("lpub3d-bb-arrow"), Qt::CaseInsensitive)) {
                     if (setEndStepMeta(contents)) {
                         const QString message = QObject::tr("MPD %1 '%2' end STEP and was added by %3 (file: %4, line: %5).")
                                                             .arg(fileType(), subfileName, VER_PRODUCTNAME_STR, fileInfo.fileName()).arg(lineIndx + 1);

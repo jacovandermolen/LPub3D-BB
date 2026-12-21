@@ -66,6 +66,9 @@
 
 #include "lc_colors.h"
 #include "lc_colorpicker.h"
+#include "ldrawcolordialog.h"
+#include "lc_colorlist.h"
+#include <QDoubleSpinBox>
 
 #include "gradients.h"
 #include "pagesizes.h"
@@ -8615,4 +8618,303 @@ void BuildModDialogGui::getBuildMod(QStringList & buildModKeys, int action) {
         if (activeBuildModItem)
             buildModKeys.append(activeBuildModItem->text());
     }
+}
+
+/***********************************************************************
+ *
+ * LPub3D-BB: Header / footer text
+ *
+ **********************************************************************/
+
+namespace {
+  void setLabelColor(QLabel *label, const QColor &color, const QString &toolTip)
+  {
+    label->setAutoFillBackground(true);
+    label->setStyleSheet(QString("QLabel { background-color: rgb(%1, %2, %3); border: 1px solid gray; }")
+                         .arg(color.red()).arg(color.green()).arg(color.blue()));
+    label->setToolTip(toolTip);
+  }
+}
+
+PageHeaderFooterTextGui::PageHeaderFooterTextGui(
+  PageHeaderFooterTextMeta *_meta,
+  QGroupBox                *parent)
+{
+  meta = _meta;
+  displayModified = contentModified = alignmentModified = fontModified = colorModified = false;
+
+  QGridLayout *grid = new QGridLayout(parent);
+  if (parent)
+    parent->setLayout(grid);
+  else
+    setLayout(grid);
+
+  displayCheck = new QCheckBox(tr("Show"), parent);
+  displayCheck->setChecked(meta->display.value());
+  connect(displayCheck, SIGNAL(clicked(bool)), this, SLOT(displayChanged(bool)));
+  grid->addWidget(displayCheck, 0, 0);
+
+  contentEdit = new QLineEdit(meta->content.value(), parent);
+  contentEdit->setPlaceholderText(tr("Text, e.g. {model} - page {page} of {pages}"));
+  contentEdit->setToolTip(tr("Text on every instruction page. You can use {model}, {page} and {pages}."));
+  connect(contentEdit, SIGNAL(textChanged(QString const &)), this, SLOT(contentChanged(QString const &)));
+  grid->addWidget(contentEdit, 0, 1, 1, 4);
+
+  grid->addWidget(new QLabel(tr("Alignment"), parent), 1, 0);
+  alignmentCombo = new QComboBox(parent);
+  alignmentCombo->addItem(tr("Left"), QString("LEFT"));
+  alignmentCombo->addItem(tr("Center"), QString("CENTER"));
+  alignmentCombo->addItem(tr("Right"), QString("RIGHT"));
+  int index = alignmentCombo->findData(meta->alignment.value().toUpper());
+  alignmentCombo->setCurrentIndex(index < 0 ? 1 : index);
+  connect(alignmentCombo, SIGNAL(currentIndexChanged(int)), this, SLOT(alignmentChanged(int)));
+  grid->addWidget(alignmentCombo, 1, 1);
+
+  QFont font;
+  font.fromString(meta->font.valueFoo());
+  fontExample = new QLabel(tr("1234"), parent);
+  fontExample->setFont(font);
+  QPushButton *fontButton = new QPushButton(tr("Font..."), parent);
+  connect(fontButton, SIGNAL(clicked(bool)), this, SLOT(browseFont(bool)));
+  grid->addWidget(fontExample, 1, 2);
+  grid->addWidget(fontButton, 1, 3);
+
+  colorExample = new QLabel(parent);
+  colorExample->setFixedSize(40, 20);
+  QColor color = LDrawColor::color(meta->color.value());
+  setLabelColor(colorExample, color, tr("Hex RGB %1").arg(color.name(QColor::HexRgb).toUpper()));
+  QPushButton *colorButton = new QPushButton(tr("Color..."), parent);
+  connect(colorButton, SIGNAL(clicked(bool)), this, SLOT(browseColor(bool)));
+  QHBoxLayout *colorLayout = new QHBoxLayout;
+  colorLayout->addWidget(colorExample);
+  colorLayout->addWidget(colorButton);
+  grid->addLayout(colorLayout, 1, 4);
+}
+
+void PageHeaderFooterTextGui::displayChanged(bool checked)
+{
+  meta->display.setValue(checked);
+  modified = displayModified = true;
+}
+
+void PageHeaderFooterTextGui::contentChanged(QString const &text)
+{
+  meta->content.setValue(text);
+  modified = contentModified = true;
+  // Typing text means the user wants to see it
+  if (!text.isEmpty() && !displayCheck->isChecked()) {
+    displayCheck->setChecked(true);
+    displayChanged(true);
+  }
+}
+
+void PageHeaderFooterTextGui::alignmentChanged(int index)
+{
+  meta->alignment.setValue(alignmentCombo->itemData(index).toString(), true/*nodelim*/);
+  modified = alignmentModified = true;
+}
+
+void PageHeaderFooterTextGui::browseFont(bool)
+{
+  QFont font;
+  font.fromString(meta->font.valueFoo());
+  bool ok;
+  font = QFontDialog::getFont(&ok, font);
+  if (ok) {
+    meta->font.setValue(font.toString());
+    fontExample->setFont(font);
+    modified = fontModified = true;
+  }
+}
+
+void PageHeaderFooterTextGui::browseColor(bool)
+{
+  QColor qcolor = LDrawColor::color(meta->color.value());
+  QColor newColor = QColorDialog::getColor(qcolor, this);
+  if (newColor.isValid() && qcolor != newColor) {
+    setLabelColor(colorExample, newColor, tr("Hex RGB %1").arg(newColor.name(QColor::HexRgb).toUpper()));
+    meta->color.setValue(newColor.name());
+    modified = colorModified = true;
+  }
+}
+
+void PageHeaderFooterTextGui::apply(QString &topLevelFile)
+{
+  MetaItem mi;
+  if (contentModified)
+    mi.setGlobalMeta(topLevelFile, &meta->content);
+  if (alignmentModified)
+    mi.setGlobalMeta(topLevelFile, &meta->alignment);
+  if (fontModified)
+    mi.setGlobalMeta(topLevelFile, &meta->font);
+  if (colorModified)
+    mi.setGlobalMeta(topLevelFile, &meta->color);
+  if (displayModified)
+    mi.setGlobalMeta(topLevelFile, &meta->display);
+}
+
+/***********************************************************************
+ *
+ * LPub3D-BB: Progress bar
+ *
+ **********************************************************************/
+
+ProgressBarGui::ProgressBarGui(
+  ProgressBarMeta *_meta,
+  QGroupBox       *parent)
+{
+  meta = _meta;
+  displayModified = barColorModified = fillColorModified = thicknessModified =
+  partModified = partColorModified = partSizeModified = false;
+
+  const bool dpi = lpub->page.meta.LPub.resolution.type() == DPI;
+  const double factor = dpi ? 1.0 : 2.54;
+  const QString unit = dpi ? tr("inch") : tr("cm");
+
+  QGridLayout *grid = new QGridLayout(parent);
+  if (parent)
+    parent->setLayout(grid);
+  else
+    setLayout(grid);
+
+  displayCheck = new QCheckBox(tr("Show progress bar in the page footer"), parent);
+  displayCheck->setChecked(meta->display.value());
+  connect(displayCheck, SIGNAL(clicked(bool)), this, SLOT(displayChanged(bool)));
+  grid->addWidget(displayCheck, 0, 0, 1, 4);
+
+  auto addColorRow = [&](int row, const QString &text, QLabel *&example, const QColor &color, const QString &toolTip, const char *slot)
+  {
+    grid->addWidget(new QLabel(text, parent), row, 0);
+    example = new QLabel(parent);
+    example->setFixedSize(40, 20);
+    setLabelColor(example, color, toolTip);
+    grid->addWidget(example, row, 1);
+    QPushButton *button = new QPushButton(tr("Change..."), parent);
+    connect(button, SIGNAL(clicked(bool)), this, slot);
+    grid->addWidget(button, row, 2);
+  };
+
+  QColor color = LDrawColor::color(meta->barColor.value());
+  addColorRow(1, tr("Bar color"), barColorExample, color,
+              tr("Hex RGB %1").arg(color.name(QColor::HexRgb).toUpper()), SLOT(browseBarColor(bool)));
+  color = LDrawColor::color(meta->fillColor.value());
+  addColorRow(2, tr("Progress color"), fillColorExample, color,
+              tr("Hex RGB %1").arg(color.name(QColor::HexRgb).toUpper()), SLOT(browseFillColor(bool)));
+
+  grid->addWidget(new QLabel(tr("Bar thickness (%1)").arg(unit), parent), 3, 0);
+  thicknessSpin = new QDoubleSpinBox(parent);
+  thicknessSpin->setDecimals(3);
+  thicknessSpin->setSingleStep(0.01);
+  thicknessSpin->setRange(double(meta->thickness._min) * factor, double(meta->thickness._max) * factor);
+  thicknessSpin->setValue(double(meta->thickness.value()) * factor);
+  connect(thicknessSpin, SIGNAL(valueChanged(double)), this, SLOT(thicknessChanged(double)));
+  grid->addWidget(thicknessSpin, 3, 1, 1, 2);
+
+  grid->addWidget(new QLabel(tr("Part"), parent), 4, 0);
+  partEdit = new QLineEdit(meta->part.value(), parent);
+  partEdit->setToolTip(tr("LDraw part that slides along the bar, e.g. 4073.dat (plate 1 x 1 round)"));
+  connect(partEdit, SIGNAL(textChanged(QString const &)), this, SLOT(partChanged(QString const &)));
+  grid->addWidget(partEdit, 4, 1, 1, 2);
+
+  const QString code = QString::number(meta->partColor.value());
+  color = LDrawColor::color(code);
+  addColorRow(5, tr("Part color"), partColorExample, color,
+              tr("%1 (%2)").arg(LDrawColor::name(code), code), SLOT(browsePartColor(bool)));
+
+  grid->addWidget(new QLabel(tr("Part size (%1)").arg(unit), parent), 6, 0);
+  partSizeSpin = new QDoubleSpinBox(parent);
+  partSizeSpin->setDecimals(3);
+  partSizeSpin->setSingleStep(0.05);
+  partSizeSpin->setRange(double(meta->partSize._min) * factor, double(meta->partSize._max) * factor);
+  partSizeSpin->setValue(double(meta->partSize.value()) * factor);
+  connect(partSizeSpin, SIGNAL(valueChanged(double)), this, SLOT(partSizeChanged(double)));
+  grid->addWidget(partSizeSpin, 6, 1, 1, 2);
+}
+
+void ProgressBarGui::setColorExample(QLabel *label, const QColor &color, const QString &toolTip)
+{
+  setLabelColor(label, color, toolTip);
+}
+
+void ProgressBarGui::displayChanged(bool checked)
+{
+  meta->display.setValue(checked);
+  modified = displayModified = true;
+}
+
+void ProgressBarGui::browseBarColor(bool)
+{
+  QColor qcolor = LDrawColor::color(meta->barColor.value());
+  QColor newColor = QColorDialog::getColor(qcolor, this);
+  if (newColor.isValid() && qcolor != newColor) {
+    setColorExample(barColorExample, newColor, tr("Hex RGB %1").arg(newColor.name(QColor::HexRgb).toUpper()));
+    meta->barColor.setValue(newColor.name());
+    modified = barColorModified = true;
+  }
+}
+
+void ProgressBarGui::browseFillColor(bool)
+{
+  QColor qcolor = LDrawColor::color(meta->fillColor.value());
+  QColor newColor = QColorDialog::getColor(qcolor, this);
+  if (newColor.isValid() && qcolor != newColor) {
+    setColorExample(fillColorExample, newColor, tr("Hex RGB %1").arg(newColor.name(QColor::HexRgb).toUpper()));
+    meta->fillColor.setValue(newColor.name());
+    modified = fillColorModified = true;
+  }
+}
+
+void ProgressBarGui::browsePartColor(bool)
+{
+  const int initial = meta->partColor.value();
+  int colorIndex = -1;
+  QColor newColor = LDrawColorDialog::getLDrawColor(initial, colorIndex, this);
+  if (colorIndex >= 0 && colorIndex < int(gColorList.size())) {
+    const int code = int(gColorList[colorIndex].Code);
+    if (code != initial) {
+      const QString codeString = QString::number(code);
+      setColorExample(partColorExample, newColor, tr("%1 (%2)").arg(LDrawColor::name(codeString), codeString));
+      meta->partColor.setValue(code);
+      modified = partColorModified = true;
+    }
+  }
+}
+
+void ProgressBarGui::partChanged(QString const &text)
+{
+  meta->part.setValue(text.trimmed());
+  modified = partModified = true;
+}
+
+void ProgressBarGui::thicknessChanged(double value)
+{
+  const bool dpi = lpub->page.meta.LPub.resolution.type() == DPI;
+  meta->thickness.setValue(float(dpi ? value : value / 2.54));
+  modified = thicknessModified = true;
+}
+
+void ProgressBarGui::partSizeChanged(double value)
+{
+  const bool dpi = lpub->page.meta.LPub.resolution.type() == DPI;
+  meta->partSize.setValue(float(dpi ? value : value / 2.54));
+  modified = partSizeModified = true;
+}
+
+void ProgressBarGui::apply(QString &topLevelFile)
+{
+  MetaItem mi;
+  if (barColorModified)
+    mi.setGlobalMeta(topLevelFile, &meta->barColor);
+  if (fillColorModified)
+    mi.setGlobalMeta(topLevelFile, &meta->fillColor);
+  if (thicknessModified)
+    mi.setGlobalMeta(topLevelFile, &meta->thickness);
+  if (partModified)
+    mi.setGlobalMeta(topLevelFile, &meta->part);
+  if (partColorModified)
+    mi.setGlobalMeta(topLevelFile, &meta->partColor);
+  if (partSizeModified)
+    mi.setGlobalMeta(topLevelFile, &meta->partSize);
+  if (displayModified)
+    mi.setGlobalMeta(topLevelFile, &meta->display);
 }

@@ -40,6 +40,8 @@
 #include "paths.h"
 #include "ldrawcolordialog.h"
 #include "lc_colors.h"
+#include "version.h"
+#include "declarations.h"
 
 namespace {
 
@@ -52,6 +54,20 @@ QString num(double value)
     if (qAbs(value) < 0.0005)
         value = 0.0;
     QString s = QString::number(value, 'f', 3);
+    if (s.contains('.')) {
+        while (s.endsWith('0'))
+            s.chop(1);
+        if (s.endsWith('.'))
+            s.chop(1);
+    }
+    return s;
+}
+
+QString num6(double value)
+{
+    if (qAbs(value) < 0.0000005)
+        value = 0.0;
+    QString s = QString::number(value, 'f', 6);
     if (s.contains('.')) {
         while (s.endsWith('0'))
             s.chop(1);
@@ -296,9 +312,116 @@ QStringList BuildModArrow::lines() const
 {
     QStringList out;
     out << beginLine();
-    out << geometry();
+    if (partName.isEmpty()) {
+        out << geometry();
+    } else {
+        // one part line, so other LDraw editors see the arrow as a movable part;
+        // PLI IGN keeps it out of the parts list and the BOM
+        const QVector3D axis = to - from;
+        const QVector3D d = axis.length() > 0.001f ? axis.normalized() : QVector3D(1, 0, 0);
+        const QVector3D w = widthDirection();
+        const QVector3D n = QVector3D::crossProduct(d, w);
+        out << QStringLiteral("0 !LPUB PLI BEGIN IGN");
+        out << QString("1 %1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13 %14")
+               .arg(color)
+               .arg(num(from.x()), num(from.y()), num(from.z()))
+               .arg(num6(d.x()), num6(w.x()), num6(n.x()))
+               .arg(num6(d.y()), num6(w.y()), num6(n.y()))
+               .arg(num6(d.z()), num6(w.z()), num6(n.z()))
+               .arg(partName);
+        out << QStringLiteral("0 !LPUB PLI END");
+    }
     out << QStringLiteral("0 !LPUB ARROW END");
     return out;
+}
+
+QVector3D BuildModArrow::widthDirection() const
+{
+    const QVector3D axis = to - from;
+    const QVector3D d = axis.length() > 0.001f ? axis.normalized() : QVector3D(1, 0, 0);
+    if (style == Flat) {
+        QVector3D w = QVector3D::crossProduct(d, view);
+        if (w.length() < 0.001f)
+            w = QVector3D::crossProduct(d, qAbs(d.y()) < 0.9f ? QVector3D(0, 1, 0) : QVector3D(1, 0, 0));
+        w.normalize();
+        if (qAbs(roll) > 0.001) {
+            QMatrix4x4 rotation;
+            rotation.rotate(float(roll), d);
+            w = rotation.map(w).normalized();
+        }
+        return w;
+    }
+    return QVector3D::crossProduct(d, qAbs(d.y()) < 0.9f ? QVector3D(0, 1, 0) : QVector3D(1, 0, 0)).normalized();
+}
+
+QStringList BuildModArrow::partContents() const
+{
+    // the same arrow along +X, flat in the X-Y plane, in the colour of the part line
+    BuildModArrow local = *this;
+    local.from  = QVector3D(0, 0, 0);
+    local.to    = QVector3D((to - from).length(), 0, 0);
+    local.view  = QVector3D(0, 0, -1);
+    local.roll  = 0.0;
+    local.color = 16;
+    QStringList out;
+    out << QString("0 Build mod arrow")
+        << QString("0 Name: %1").arg(partName)
+        << QString("0 Author: %1").arg(QLatin1String(VER_PRODUCTNAME_STR))
+        << QStringLiteral("0 !LDRAW_ORG Unofficial_Part")
+        << QStringLiteral("0 BFC NOCERTIFY");
+    out << local.geometry();
+    return out;
+}
+
+bool BuildModArrow::isPartLine(const QString &line)
+{
+    const QStringList t = line.split(QRegularExpression("\\s+"), Qt::SkipEmptyParts);
+    return t.size() >= 15 && t.at(0) == QLatin1String("1") && isBuildModArrowPiece(t.at(14));
+}
+
+double BuildModArrow::rollFor(const QVector3D &d, const QVector3D &w, const QVector3D &view)
+{
+    QVector3D w0 = QVector3D::crossProduct(d, view);
+    if (w0.length() < 0.001f)
+        w0 = QVector3D::crossProduct(d, qAbs(d.y()) < 0.9f ? QVector3D(0, 1, 0) : QVector3D(1, 0, 0));
+    w0.normalize();
+    double roll = qRadiansToDegrees(qAtan2(double(QVector3D::dotProduct(QVector3D::crossProduct(w0, w), d)),
+                                           double(QVector3D::dotProduct(w0, w))));
+    // the flat arrow looks the same when turned half a round
+    if (roll > 90.0)
+        roll -= 180.0;
+    else if (roll < -90.0)
+        roll += 180.0;
+    return qRound(roll * 10.0) / 10.0;
+}
+
+bool BuildModArrow::parseBlock(const QStringList &block, const QVector3D &view, BuildModArrow &arrow)
+{
+    if (block.isEmpty() || !parseBeginLine(block.first(), arrow))
+        return false;
+    for (const QString &line : block) {
+        if (!isPartLine(line))
+            continue;
+        const QStringList t = line.split(QRegularExpression("\\s+"), Qt::SkipEmptyParts);
+        // the part line wins: it may have been moved in another editor
+        const float length = (arrow.to - arrow.from).length();
+        const QVector3D pos(t.at(2).toFloat(), t.at(3).toFloat(), t.at(4).toFloat());
+        const QVector3D d = QVector3D(t.at(5).toFloat(), t.at(8).toFloat(), t.at(11).toFloat()).normalized();
+        const QVector3D w = QVector3D(t.at(6).toFloat(), t.at(9).toFloat(), t.at(12).toFloat()).normalized();
+        arrow.partName = t.at(14);
+        arrow.color = t.at(1).toInt();
+        arrow.view = view;
+        if ((arrow.from - pos).length() > 0.01f ||
+            (arrow.to - (pos + d * length)).length() > 0.01f) {
+            arrow.placement = Free;
+            arrow.from = pos;
+            arrow.to = pos + d * length;
+        }
+        if (arrow.style == Flat)
+            arrow.roll = rollFor(d, w, view);
+        break;
+    }
+    return true;
 }
 
 /* ------------------ BuildModArrowDialog ------------------ */
@@ -787,7 +910,8 @@ void hideBuildModArrowsOfOtherSteps(QStringList &csiParts,
 {
     auto isGeometry = [](const QString &line) {
         const QString t = line.trimmed();
-        return !t.isEmpty() && t.at(0) >= QLatin1Char('2') && t.at(0) <= QLatin1Char('5');
+        return (!t.isEmpty() && t.at(0) >= QLatin1Char('2') && t.at(0) <= QLatin1Char('5')) ||
+               BuildModArrow::isPartLine(t);
     };
 
     // quick exit: no geometry lines from earlier steps
@@ -885,6 +1009,10 @@ QStringList buildModArrowMenuLabels(Step *step)
     return labels;
 }
 
+namespace {
+void storeArrowPart(BuildModArrow &arrow);
+}
+
 void editBuildModArrows(Step *step, int targetIndex, QWidget *parent)
 {
     if (!step)
@@ -912,18 +1040,23 @@ void editBuildModArrows(Step *step, int targetIndex, QWidget *parent)
         QList<Block> blocks;
         QList<BuildModArrow> arrows;
         for (int i = target.first + 1; i < target.last; ++i) {
+            if (!BuildModArrow::isBeginLine(readModelLine(target.modelName, target.modelIndex, i)))
+                continue;
+            int end = i;
+            while (end < target.last &&
+                   !BuildModArrow::isEndLine(readModelLine(target.modelName, target.modelIndex, end)))
+                ++end;
+            if (end >= target.last)
+                end = i; // no END line: only the begin line belongs to the arrow
+            QStringList block;
+            for (int j = i; j <= end; ++j)
+                block << readModelLine(target.modelName, target.modelIndex, j);
             BuildModArrow arrow;
-            if (BuildModArrow::parseBeginLine(readModelLine(target.modelName, target.modelIndex, i), arrow)) {
-                int end = i;
-                while (end < target.last &&
-                       !BuildModArrow::isEndLine(readModelLine(target.modelName, target.modelIndex, end)))
-                    ++end;
-                if (end >= target.last)
-                    end = i; // no END line: only the begin line belongs to the arrow
+            if (BuildModArrow::parseBlock(block, view, arrow)) {
                 blocks << Block{ i, end };
                 arrows << arrow;
-                i = end;
             }
+            i = end;
         }
 
         // movement of the build mod parts
@@ -965,7 +1098,8 @@ void editBuildModArrows(Step *step, int targetIndex, QWidget *parent)
 
         int insertAt = target.insertAt - removedBeforeInsert;
         int inserted = 0;
-        for (const BuildModArrow &arrow : newArrows) {
+        for (BuildModArrow &arrow : newArrows) {
+            storeArrowPart(arrow);   // arrows are written as a part line + arrow part file
             for (const QString &line : arrow.lines()) {
                 gui->insertLine(Where(target.modelName, target.modelIndex, insertAt++), line);
                 ++inserted;
@@ -988,7 +1122,8 @@ void editBuildModArrows(Step *step, int targetIndex, QWidget *parent)
 
 namespace {
 
-const QLatin1String ArrowPiecePrefix("lpub3d-bb-arrow-");
+const QLatin1String ArrowPiecePrefix("lpub3d-bb-arrow");          // arrow parts and viewer pieces
+const QLatin1String ArrowViewPrefix("lpub3d-bb-arrowview-");       // viewer pieces of old (loose line) arrows
 
 // One arrow shown as a movable piece in the Visual Editor.
 struct ArrowViewerInfo
@@ -1000,7 +1135,8 @@ struct ArrowViewerInfo
     BuildModArrow arrow;
     QVector3D     R[3];               // model -> viewer rotation, columns
     QVector3D     t;                  // model -> viewer translation
-    float         numbers[12];        // type 1 values written for the piece
+    float         numbers[12];        // type 1 values of the piece in the viewer
+    QString       pieceId;            // piece file name in the viewer
 };
 
 QHash<QString, QVector<ArrowViewerInfo> > &viewerArrows()
@@ -1235,7 +1371,7 @@ void addBuildModArrowPieces(Step *step, const QString &viewerStepKey, const QStr
 
         // inline file with the geometry in arrow coordinates
         const int number = infos.size() + 1;
-        const QString name = QString("%1%2.ldr").arg(ArrowPiecePrefix).arg(number);
+        const QString name = QString("%1%2.ldr").arg(ArrowViewPrefix).arg(number);
         files << QString("0 FILE %1").arg(name)
               << QString("0 Build mod arrow %1").arg(number)
               << QString("0 Name: %1").arg(name)
@@ -1273,6 +1409,7 @@ void addBuildModArrowPieces(Step *step, const QString &viewerStepKey, const QStr
             info.numbers[i] = value.toFloat();   // as the Visual Editor reads it
             line += " " + value;
         }
+        info.pieceId = name;
         pieceLines << line + " " + name;
         clearLines += v.geometry;
         infos << info;
@@ -1301,6 +1438,119 @@ void addBuildModArrowPieces(Step *step, const QString &viewerStepKey, const QStr
 }
 
 namespace {
+
+// A free arrow part name (lpub3d-bb-arrow-N.ldr)
+QString newArrowPartName()
+{
+    for (int n = 1; ; ++n) {
+        const QString name = QString("lpub3d-bb-arrow-%1.ldr").arg(n);
+        if (!lpub->ldrawFile.contains(name))
+            return name;
+    }
+}
+
+// Adds or updates the arrow part file in the model (written as 0 FILE in the MPD)
+void storeArrowPart(BuildModArrow &arrow)
+{
+    if (arrow.partName.isEmpty())
+        arrow.partName = newArrowPartName();
+    QStringList contents = arrow.partContents();
+    if (lpub->ldrawFile.contains(arrow.partName)) {
+        lpub->ldrawFile.setContents(arrow.partName, contents);
+        return;
+    }
+    if (!lpub->ldrawFile.isMpd())
+        lpub->ldrawFile.setMpd(true);
+    QDateTime now = QDateTime::currentDateTime();
+    lpub->ldrawFile.insert(arrow.partName, contents, now, UNOFFICIAL_PART,
+                           false/*displayModel*/, false/*generated*/, false/*includeFile*/,
+                           false/*dataFile*/, QString(), QStringLiteral("Build mod arrow"));
+}
+
+bool parseTypeOne(const QString &line, QVector3D &pos, QVector3D M[3], QString *name = nullptr)
+{
+    const QStringList t = line.split(QRegularExpression("\\s+"), Qt::SkipEmptyParts);
+    if (t.size() < 15 || t.at(0) != QLatin1String("1"))
+        return false;
+    pos = QVector3D(t.at(2).toFloat(), t.at(3).toFloat(), t.at(4).toFloat());
+    for (int j = 0; j < 3; ++j)  // columns
+        M[j] = QVector3D(t.at(5 + j).toFloat(), t.at(8 + j).toFloat(), t.at(11 + j).toFloat());
+    if (name)
+        *name = t.at(14);
+    return true;
+}
+
+// Arrow given as a part line: the viewer shows the part itself. Model -> viewer
+// transformation from the part line in the file and in the viewer content.
+bool nativeArrowInfo(Step *step, const QString &viewerStepKey, const QString &pieceId, ArrowViewerInfo &info)
+{
+    const QStringList rotated = lpub->ldrawFile.getViewerStepRotatedContents(viewerStepKey);
+    QVector3D q, N[3];
+    bool found = false;
+    for (const QString &line : rotated) {
+        QString name;
+        if (parseTypeOne(line, q, N, &name) && name.compare(pieceId, Qt::CaseInsensitive) == 0) {
+            found = true;
+            break;
+        }
+    }
+    if (!found)
+        return false;
+
+    const Where top = step->topOfStep();
+    const int lastLine = stepLastLine(step);
+    const QVector3D view = stepViewDirection(step);
+    for (int i = top.lineNumber; i <= lastLine; ++i) {
+        const QString beginText = readModelLine(top.modelName, top.modelIndex, i);
+        if (!BuildModArrow::isBeginLine(beginText))
+            continue;
+        QStringList block;
+        int end = i;
+        for (; end <= lastLine; ++end) {
+            block << readModelLine(top.modelName, top.modelIndex, end);
+            if (end > i && BuildModArrow::isEndLine(block.last()))
+                break;
+        }
+        BuildModArrow arrow;
+        if (!BuildModArrow::parseBlock(block, view, arrow) || arrow.partName.compare(pieceId, Qt::CaseInsensitive) != 0) {
+            i = end;
+            continue;
+        }
+        QVector3D p, M[3];
+        for (const QString &line : block)
+            if (BuildModArrow::isPartLine(line))
+                parseTypeOne(line, p, M);
+        // R = N * M^T
+        for (int j = 0; j < 3; ++j)
+            info.R[j] = N[0] * M[0][j] + N[1] * M[1][j] + N[2] * M[2][j];
+        info.t = q - mul(info.R, p);
+        info.modelName  = top.modelName;
+        info.modelIndex = top.modelIndex;
+        info.lineNumber = i;
+        info.beginText  = simplified(beginText);
+        info.arrow      = arrow;
+        info.pieceId    = pieceId;
+        const float numbers[12] = { q.x(), q.y(), q.z(),
+                                    N[0].x(), N[1].x(), N[2].x(),
+                                    N[0].y(), N[1].y(), N[2].y(),
+                                    N[0].z(), N[1].z(), N[2].z() };
+        for (int k = 0; k < 12; ++k)
+            info.numbers[k] = numbers[k];
+        return true;
+    }
+    return false;
+}
+
+bool findArrowInfo(Step *step, const QString &viewerStepKey, const QString &pieceId, ArrowViewerInfo &info)
+{
+    for (const ArrowViewerInfo &i : viewerArrows().value(viewerStepKey)) {
+        if (i.pieceId.compare(pieceId, Qt::CaseInsensitive) == 0) {
+            info = i;
+            return true;
+        }
+    }
+    return nativeArrowInfo(step, viewerStepKey, pieceId, info);
+}
 
 struct ArrowChange { ArrowViewerInfo info; BuildModArrow arrow; };
 
@@ -1345,8 +1595,10 @@ int writeArrowChanges(Step *step, QList<ArrowChange> changes)
         }
         for (int i = end; i >= begin; --i)
             gui->deleteLine(Where(info.modelName, info.modelIndex, i));
+        BuildModArrow arrow = change.arrow;
+        storeArrowPart(arrow);
         int at = begin;
-        for (const QString &line : change.arrow.lines())
+        for (const QString &line : arrow.lines())
             gui->insertLine(Where(info.modelName, info.modelIndex, at++), line);
         ++saved;
     }
@@ -1366,19 +1618,14 @@ static bool arrowPieceMoved(const BuildModArrowPiece &piece, const ArrowViewerIn
     return false;
 }
 
-int countMovedBuildModArrowPieces(const QString &viewerStepKey, const QList<BuildModArrowPiece> &pieces)
+int countMovedBuildModArrowPieces(Step *step, const QString &viewerStepKey, const QList<BuildModArrowPiece> &pieces)
 {
-    if (!viewerArrows().contains(viewerStepKey))
+    if (!step)
         return 0;
-    const QVector<ArrowViewerInfo> infos = viewerArrows().value(viewerStepKey);
     int moved = 0;
     for (const BuildModArrowPiece &piece : pieces) {
-        bool ok = false;
-        QString id = piece.id;
-        id.remove(0, int(ArrowPiecePrefix.size()));
-        id.remove(QRegularExpression("\\.ldr$", QRegularExpression::CaseInsensitiveOption));
-        const int number = id.toInt(&ok);
-        if (ok && number >= 1 && number <= infos.size() && arrowPieceMoved(piece, infos.at(number - 1)))
+        ArrowViewerInfo info;
+        if (findArrowInfo(step, viewerStepKey, piece.id, info) && arrowPieceMoved(piece, info))
             ++moved;
     }
     return moved;
@@ -1386,22 +1633,16 @@ int countMovedBuildModArrowPieces(const QString &viewerStepKey, const QList<Buil
 
 int saveBuildModArrowPieces(Step *step, const QString &viewerStepKey, const QList<BuildModArrowPiece> &pieces)
 {
-    if (!step || !viewerArrows().contains(viewerStepKey))
+    if (!step)
         return 0;
-    const QVector<ArrowViewerInfo> infos = viewerArrows().value(viewerStepKey);
     const QVector3D view = stepViewDirection(step);
 
     QList<ArrowChange> changes;
 
     for (const BuildModArrowPiece &piece : pieces) {
-        bool ok = false;
-        QString id = piece.id;
-        id.remove(0, int(ArrowPiecePrefix.size()));
-        id.remove(QRegularExpression("\\.ldr$", QRegularExpression::CaseInsensitiveOption));
-        const int number = id.toInt(&ok);
-        if (!ok || number < 1 || number > infos.size())
+        ArrowViewerInfo info;
+        if (!findArrowInfo(step, viewerStepKey, piece.id, info))
             continue;
-        const ArrowViewerInfo &info = infos.at(number - 1);
 
         if (!arrowPieceMoved(piece, info))
             continue;
@@ -1420,21 +1661,7 @@ int saveBuildModArrowPieces(Step *step, const QString &viewerStepKey, const QLis
         arrow.from = from;
         arrow.to = from + d * length;
         arrow.view = view;
-        arrow.roll = 0.0;
-        if (arrow.style == BuildModArrow::Flat) {
-            QVector3D w0 = QVector3D::crossProduct(d, view);
-            if (w0.length() < 0.001f)
-                w0 = QVector3D::crossProduct(d, qAbs(d.y()) < 0.9f ? QVector3D(0, 1, 0) : QVector3D(1, 0, 0));
-            w0.normalize();
-            double roll = qRadiansToDegrees(qAtan2(double(QVector3D::dotProduct(QVector3D::crossProduct(w0, w), d)),
-                                                   double(QVector3D::dotProduct(w0, w))));
-            // the flat arrow looks the same when turned half a round
-            if (roll > 90.0)
-                roll -= 180.0;
-            else if (roll < -90.0)
-                roll += 180.0;
-            arrow.roll = qRound(roll * 10.0) / 10.0;
-        }
+        arrow.roll = arrow.style == BuildModArrow::Flat ? BuildModArrow::rollFor(d, w, view) : 0.0;
         changes << ArrowChange{ info, arrow };
     }
 
@@ -1444,17 +1671,9 @@ int saveBuildModArrowPieces(Step *step, const QString &viewerStepKey, const QLis
 int placeBuildModArrow(Step *step, const QString &viewerStepKey, const QString &pieceId,
                        const QVector3D &tip, bool hasTail, const QVector3D &tail)
 {
-    if (!step || !viewerArrows().contains(viewerStepKey))
+    ArrowViewerInfo info;
+    if (!step || !findArrowInfo(step, viewerStepKey, pieceId, info))
         return 0;
-    const QVector<ArrowViewerInfo> infos = viewerArrows().value(viewerStepKey);
-    QString id = pieceId;
-    id.remove(0, int(ArrowPiecePrefix.size()));
-    id.remove(QRegularExpression("\\.ldr$", QRegularExpression::CaseInsensitiveOption));
-    bool ok = false;
-    const int number = id.toInt(&ok);
-    if (!ok || number < 1 || number > infos.size())
-        return 0;
-    const ArrowViewerInfo &info = infos.at(number - 1);
 
     // viewer -> model
     BuildModArrow arrow = info.arrow;

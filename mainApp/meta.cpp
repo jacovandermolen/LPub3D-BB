@@ -4352,6 +4352,57 @@ void PageFooterMeta::init(BranchMeta *parent, QString name)
 }
 
 /* ------------------ */
+
+PageHeaderFooterTextMeta::PageHeaderFooterTextMeta() : BranchMeta()
+{
+  display.setValue(false);
+  content.setValue(QString());
+  alignment.setValue("CENTER");
+  font.setValuePoints("Arial,14,-1,255,50,0,0,0,0,0");
+  color.setValue("#000000");
+}
+
+void PageHeaderFooterTextMeta::init(BranchMeta *parent, QString name)
+{
+  AbstractMeta::init(parent, name);
+  display.init(this, "DISPLAY");
+  content.init(this, "CONTENT");
+  alignment.init(this, "ALIGNMENT", OkRc, "");
+  font.init(this, "FONT", OkRc, "\"");
+  color.init(this, "COLOR");
+}
+
+/* ------------------ */
+
+ProgressBarMeta::ProgressBarMeta() : BranchMeta()
+{
+  display.setValue(true);           // LPub3D-BB: shown by default, like recent LEGO instructions
+  barColor.setValue("#8db9e8");
+  fillColor.setValue("#1e5aa8");
+  thickness.setRange(0.01f,1.0f);
+  thickness.setFormats(5,3,"9.999");
+  thickness.setValue(0.06f);
+  part.setValue("4073.dat");
+  partColor.setRange(0,100000);
+  partColor.setValue(1);            // LDraw Blue
+  partSize.setRange(0.05f,3.0f);
+  partSize.setFormats(5,3,"9.999");
+  partSize.setValue(0.30f);
+}
+
+void ProgressBarMeta::init(BranchMeta *parent, QString name)
+{
+  AbstractMeta::init(parent, name);
+  display.init(this, "DISPLAY");
+  barColor.init(this, "BAR_COLOR");
+  fillColor.init(this, "FILL_COLOR");
+  thickness.init(this, "THICKNESS");
+  part.init(this, "PART");
+  partColor.init(this, "PART_COLOR");
+  partSize.init(this, "PART_SIZE");
+}
+
+/* ------------------ */
 /*
 * Scene Object Meta - Z depth management
 */
@@ -5951,6 +6002,9 @@ void PageMeta::init(BranchMeta *parent, QString name)
 
   pageHeader.init(this, "PAGE_HEADER");
   pageFooter.init(this, "PAGE_FOOTER");
+  headerText.init(this, "HEADER_TEXT");
+  footerText.init(this, "FOOTER_TEXT");
+  progressBar.init(this, "PROGRESS_BAR");
 
   titleFront.init(this, "DOCUMENT_TITLE_FRONT");
   titleBack.init(this, "DOCUMENT_TITLE_BACK");

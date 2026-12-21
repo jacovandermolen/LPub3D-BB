@@ -91,6 +91,7 @@ struct BuildModArrow
     double    shift    = 0.0;   // ALONG: sideways shift (on screen)
     bool      reverse  = false; // ALONG: point against the movement
     double    roll     = 0.0;   // flat arrow: rotation around its own axis, degrees
+    QString   partName;         // arrow part file (lpub3d-bb-arrow-N.ldr); empty: loose lines (old format)
 
     // ALONG: set from and to from the movement
     void place(const BuildModMovement &movement);
@@ -99,7 +100,13 @@ struct BuildModArrow
 
     QString     beginLine() const;
     QStringList geometry() const;
-    QStringList lines() const;  // begin line + geometry + end line
+    QStringList lines() const;  // begin line + part line (or geometry) + end line
+    QVector3D   widthDirection() const;   // across the arrow (flat arrow plane)
+    QStringList partContents() const;     // arrow part file: geometry in arrow coordinates
+    // reads an arrow block (BEGIN .. END lines); a part line sets place and turn
+    static bool parseBlock(const QStringList &block, const QVector3D &view, BuildModArrow &arrow);
+    static bool isPartLine(const QString &line);
+    static double rollFor(const QVector3D &d, const QVector3D &w, const QVector3D &view);
 
     static bool parseBeginLine(const QString &line, BuildModArrow &arrow);
     static bool isBeginLine(const QString &line);
@@ -193,7 +200,7 @@ int saveBuildModArrowPieces(Step *step, const QString &viewerStepKey,
                             const QList<BuildModArrowPiece> &pieces);
 
 // Returns the number of arrow pieces moved or rotated in the Visual Editor (nothing is written).
-int countMovedBuildModArrowPieces(const QString &viewerStepKey,
+int countMovedBuildModArrowPieces(Step *step, const QString &viewerStepKey,
                                   const QList<BuildModArrowPiece> &pieces);
 
 // Places arrow pieceId with its tip at tip and, when hasTail, its tail at tail

@@ -3533,7 +3533,7 @@ void Gui::ReloadVisualEditor() {
      lcModel* ActiveModel = ActiveView ? ActiveView->GetActiveModel() : nullptr;
      if (!ActiveModel)
          return false;
-     return countMovedBuildModArrowPieces(lpub->viewerStepKey, viewerBuildModArrowPieces(ActiveModel)) > 0;
+     return countMovedBuildModArrowPieces(lpub->currentStep, lpub->viewerStepKey, viewerBuildModArrowPieces(ActiveModel)) > 0;
  }
 
  // True when parts of the current step were moved, rotated, added or deleted and not saved yet
@@ -4259,7 +4259,8 @@ void Gui::ReloadVisualEditor() {
                      QString PartId = LineStream.readAll().trimmed();
                      QByteArray CleanId = PartId.toLatin1().toUpper().replace('\\', '/');
 
-                     if (Library->IsPrimitive(CleanId.constData()))
+                     // build mod arrow part lines are kept as file lines (they are not viewer step pieces)
+                     if (Library->IsPrimitive(CleanId.constData()) || isBuildModArrowPiece(PartId))
                      {
                          LPubFileLines.append(OriginalLine);
                      }
@@ -4567,43 +4568,42 @@ void Gui::ReloadVisualEditor() {
              // Set step stream (of lines) to content list
              ViewerModContents = QString(ViewerModContentsString).split(rx, SkipEmptyParts);
 
-             // The step's build mod arrows reach the Visual Editor content as loose type 2-5
-             // lines; they must not be copied into the build modification as such.
-             {
-                 QSet<QString> ArrowGeometry;
-                 const int StepEnd = Bottom > Top ? Bottom : lpub->ldrawFile.size(ModelName);
-                 bool InArrow = false;
-                 for (int i = Top; i < StepEnd; ++i) {
-                     const QString StepLine = lpub->ldrawFile.readLine(ModelName, i).trimmed();
-                     if (BuildModArrow::isBeginLine(StepLine))
-                         InArrow = true;
-                     else if (BuildModArrow::isEndLine(StepLine))
-                         InArrow = false;
-                     else if (InArrow)
-                         ArrowGeometry.insert(StepLine);
+             // Keep the build mod arrow blocks (ARROW BEGIN..END) of the modification.
+             // They are not viewer pieces, so they are not rebuilt from the viewer
+             // content above: remove any partial copies and put the original blocks
+             // back at the end of the modified content (above END_MOD).
+             if (Update && BuildModBegin >= 0 && BuildModAction > BuildModBegin) {
+                 const QStringList &FileContents = lpub->ldrawFile.contents(ModelName);
+                 QStringList ArrowBlockLines;
+                 bool InArrowBlock = false;
+                 for (int i = BuildModBegin + 1; i < BuildModAction && i < FileContents.size(); ++i) {
+                     const QString &FileLine = FileContents.at(i);
+                     if (BuildModArrow::isBeginLine(FileLine))
+                         InArrowBlock = true;
+                     if (InArrowBlock)
+                         ArrowBlockLines.append(FileLine);
+                     if (InArrowBlock && BuildModArrow::isEndLine(FileLine))
+                         InArrowBlock = false;
                  }
-                 if (!ArrowGeometry.isEmpty()) {
-                     static const QRegularExpression GeometryRx("^[2-5]\\s");
+                 if (!ArrowBlockLines.isEmpty()) {
+                     QSet<QString> TrimmedArrowLines;
+                     for (const QString &ArrowLine : ArrowBlockLines)
+                         TrimmedArrowLines.insert(ArrowLine.trimmed());
                      QStringList Kept;
-                     for (const QString &ModLine : ViewerModContents)
-                         if (!(ModLine.trimmed().contains(GeometryRx) && ArrowGeometry.contains(ModLine.trimmed())))
+                     InArrowBlock = false;
+                     for (const QString &ModLine : ViewerModContents) {
+                         if (BuildModArrow::isBeginLine(ModLine))
+                             InArrowBlock = true;
+                         const bool ArrowLine = InArrowBlock ||
+                                 BuildModArrow::isEndLine(ModLine) ||
+                                 BuildModArrow::isPartLine(ModLine.trimmed()) ||
+                                 TrimmedArrowLines.contains(ModLine.trimmed());
+                         if (InArrowBlock && BuildModArrow::isEndLine(ModLine))
+                             InArrowBlock = false;
+                         if (!ArrowLine)
                              Kept.append(ModLine);
-                     ViewerModContents = Kept;
-                 }
-             }
-
-             // Keep the build mod arrows (ARROW BEGIN..END blocks) of the updated build
-             // modification; they are not Visual Editor pieces and would be lost otherwise.
-             if (Update && BuildModBegin > 0 && BuildModAction > BuildModBegin) {
-                 bool InArrow = false;
-                 for (int i = BuildModBegin + 1; i < BuildModAction; ++i) {
-                     const QString ModLine = lpub->ldrawFile.readLine(ModelName, i);
-                     if (BuildModArrow::isBeginLine(ModLine))
-                         InArrow = true;
-                     if (InArrow)
-                         ViewerModContents.append(ModLine);
-                     if (InArrow && BuildModArrow::isEndLine(ModLine))
-                         InArrow = false;
+                     }
+                     ViewerModContents = Kept + ArrowBlockLines;
                  }
              }
 

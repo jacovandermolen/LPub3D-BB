@@ -57,6 +57,7 @@
 #include "separatorcombobox.h"
 #include "waitingspinnerwidget.h"
 #include "lc_application.h"
+#include "headerfooteritems.h"
 
 // Set to enable write parts output file for debugging // TODO: delete from header
 #ifndef WRITE_PARTS_DEBUG
@@ -676,7 +677,14 @@ int Gui::drawPage(
     {
         const QString buildModKey = buildModKeys.value(buildModLevel);
         gui->setBuildModStepKey(buildModKey, step->viewerStepKey);
-        gui->setBuildModStepPieces(buildModKey, opts.csiParts.size());
+        // count viewer pieces only: arrow geometry (type 2-5) and arrow part lines are not viewer step pieces
+        int stepPieces = 0;
+        for (const QString &csiLine : opts.csiParts) {
+            const QString l = csiLine.trimmed();
+            if (l.section(QRegularExpression("\\s+"), 0, 0) == QLatin1String("1") && !BuildModArrow::isPartLine(l))
+                stepPieces++;
+        }
+        gui->setBuildModStepPieces(buildModKey, stepPieces);
         if (step->submodelStack().size())
             gui->setBuildModSubmodelStack(buildModKey,step->submodelStack());
     };
@@ -5607,6 +5615,9 @@ void Gui::pagesCounted()
 
     if (Gui::maxPages > 1)
         Gui::maxPages--;
+
+    // LPub3D-BB: first and last step page for the progress bar
+    HeaderFooter::setStepPageRange(Gui::firstStepPageNum, Gui::lastStepPageNum, Gui::maxPages);
 
 /*
 #ifdef QT_DEBUG_MODE
