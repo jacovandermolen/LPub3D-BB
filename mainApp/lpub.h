@@ -1547,6 +1547,7 @@ public slots:
   void loadBuildModification();
   void updateBuildModification();
   void saveBuildModArrowPositions();
+  void selectNextBuildModArrow();
   void deleteBuildModification();
   bool saveBuildModification();
   void deleteBuildModificationAction();
@@ -2116,6 +2117,7 @@ private:
   QAction *LoadBuildModAct;
   QAction *UpdateBuildModAct;
   QAction *SaveBuildModArrowsAct;
+  QAction *SelectBuildModArrowAct;
   QAction *DeleteBuildModAct;
   QAction *DeleteBuildModActionAct;
   QAction *EnableBuildModRotateAct;

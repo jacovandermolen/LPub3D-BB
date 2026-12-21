@@ -332,6 +332,15 @@ void Gui::create3DActions()
     lpub->actions.insert(SaveBuildModArrowsAct->objectName(), Action(QStringLiteral("3DViewer.Tools.Build Modification.Save Arrow Positions"), SaveBuildModArrowsAct));
     connect(SaveBuildModArrowsAct, SIGNAL(triggered()), this, SLOT(saveBuildModArrowPositions()));
 
+    QIcon SelectBuildModArrowIcon;
+    SelectBuildModArrowIcon.addFile(":/resources/buildmodarrowselect.png");
+    SelectBuildModArrowIcon.addFile(":/resources/buildmodarrowselect16.png");
+    SelectBuildModArrowAct = new QAction(SelectBuildModArrowIcon,tr("Select Next Arrow"),this);
+    SelectBuildModArrowAct->setObjectName("SelectBuildModArrowAct.4");
+    SelectBuildModArrowAct->setStatusTip(tr("Select the next build mod arrow of this step, also when it is hidden behind parts"));
+    lpub->actions.insert(SelectBuildModArrowAct->objectName(), Action(QStringLiteral("3DViewer.Tools.Build Modification.Select Next Arrow"), SelectBuildModArrowAct));
+    connect(SelectBuildModArrowAct, SIGNAL(triggered()), this, SLOT(selectNextBuildModArrow()));
+
     QIcon ApplyBuildModIcon;
     ApplyBuildModIcon.addFile(":/resources/buildmodapply.png");
     ApplyBuildModIcon.addFile(":/resources/buildmodapply16.png");
@@ -765,6 +774,7 @@ void Gui::create3DMenus()
      BuildModMenu->addAction(CreateBuildModAct);
      BuildModMenu->addSeparator();
      BuildModMenu->addAction(UpdateBuildModAct);
+     BuildModMenu->addAction(SelectBuildModArrowAct);
      BuildModMenu->addAction(SaveBuildModArrowsAct);
      BuildModMenu->addSeparator();
      BuildModMenu->addAction(ApplyBuildModAct);
@@ -961,6 +971,7 @@ void Gui::create3DToolBars()
 
     gMainWindow->GetToolsToolBar()->addAction(gMainWindow->mActions[LC_EDIT_ACTION_SELECT]);
     gMainWindow->GetToolsToolBar()->addAction(gMainWindow->mActions[LC_EDIT_ACTION_BUILD_MOD]);
+    gMainWindow->GetToolsToolBar()->addAction(SelectBuildModArrowAct);
     gMainWindow->GetToolsToolBar()->addAction(SaveBuildModArrowsAct);
     gMainWindow->GetToolsToolBar()->addAction(gMainWindow->mActions[LC_EDIT_ACTION_ROTATE]);
     gMainWindow->GetToolsToolBar()->addAction(gMainWindow->mActions[LC_EDIT_ACTION_ROTATESTEP]);
@@ -3318,6 +3329,34 @@ void Gui::ReloadVisualEditor() {
  * build modificaitons
  *
  ********************************************/
+ void Gui::selectNextBuildModArrow()
+ {
+     lcView* ActiveView = GetActiveView();
+     lcModel* ActiveModel = ActiveView ? ActiveView->GetActiveModel() : nullptr;
+     if (!ActiveModel)
+         return;
+
+     std::vector<lcPiece*> Arrows;
+     size_t Focused = size_t(-1);
+     for (const std::unique_ptr<lcPiece>& Piece : ActiveModel->GetPieces())
+     {
+         if (!isBuildModArrowPiece(Piece->GetID()) || !Piece->IsVisible(ActiveModel->GetCurrentStep()))
+             continue;
+         if (Piece->IsFocused())
+             Focused = Arrows.size();
+         Arrows.push_back(Piece.get());
+     }
+
+     if (Arrows.empty()) {
+         emit messageSig(LOG_INFO, tr("This step has no build mod arrows in the Visual Editor.<br>"
+                                      "Add arrows with the step context menu 'Build Mod Arrows...'."), LOG_SHOW_DIALOG);
+         return;
+     }
+
+     const size_t Next = Focused == size_t(-1) ? 0 : (Focused + 1) % Arrows.size();
+     ActiveModel->ClearSelectionAndSetFocus(Arrows[Next], LC_PIECE_SECTION_POSITION, false);
+ }
+
  void Gui::saveBuildModArrowPositions()
  {
      Step *currentStep = lpub->currentStep;

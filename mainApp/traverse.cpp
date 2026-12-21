@@ -2561,6 +2561,7 @@ int Gui::drawPage(
                     QStringList stepCsiParts = opts.csiParts;
                     hideBuildModArrowsOfOtherSteps(stepCsiParts, opts.lineTypeIndexes, topOfStep.modelName,
                                                    topOfStep.lineNumber, opts.current.lineNumber);
+                    step->arrowCsiParts = stepCsiParts;
                     configuredCsiParts = step->configureModelStep(stepCsiParts, topOfStep);
 
                     returnValue = static_cast<TraverseRc>(step->createCsi(opts.isMirrored ? addLine : "1 color 0 0 0 1 0 0 0 1 0 0 0 1 foo.ldr",
@@ -2653,6 +2654,7 @@ int Gui::drawPage(
                             QStringList stepCsiParts = opts.csiParts;
                             hideBuildModArrowsOfOtherSteps(stepCsiParts, opts.lineTypeIndexes, topOfStep.modelName,
                                                            topOfStep.lineNumber, opts.current.lineNumber);
+                            step->arrowCsiParts = stepCsiParts;
                             configuredCsiParts = step->configureModelStep(stepCsiParts, topOfStep);
 
                             returnValue = static_cast<TraverseRc>(step->createCsi(opts.isMirrored ? addLine : QLatin1String("1 color 0 0 0 1 0 0 0 1 0 0 0 1 foo.ldr"),

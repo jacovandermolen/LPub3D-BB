@@ -1117,20 +1117,23 @@ void addBuildModArrowPieces(Step *step, const QString &viewerStepKey, const QStr
         }
     }
 
-    // csiParts holds no meta lines; its lines are aligned with the file line numbers
+    // csiParts may hold extra fade/highlight meta lines (configureModelStep);
+    // use the parts as they were before, aligned with the file line numbers
+    const QStringList &parts = step->arrowCsiParts.size() == step->lineTypeIndexes.size()
+            ? step->arrowCsiParts : csiParts;
     const QVector<int> &lineNumbers = step->lineTypeIndexes;
-    if (lineNumbers.size() != csiParts.size())
+    if (lineNumbers.size() != parts.size())
         return;
 
-    // the type 1-5 lines of csiParts and of the main model in the viewer content are in the same order
+    // the type 1-5 lines of parts and of the main model in the viewer content are in the same order
     auto isTyped = [](const QString &line) {
         const QString t = line.trimmed();
         return !t.isEmpty() && t.at(0) >= QLatin1Char('1') && t.at(0) <= QLatin1Char('5');
     };
     QVector<int> csiTyped, rotTyped;
     QHash<int, int> csiToRotated;
-    for (int i = 0; i < csiParts.size(); ++i)
-        if (isTyped(csiParts.at(i)))
+    for (int i = 0; i < parts.size(); ++i)
+        if (isTyped(parts.at(i)))
             csiTyped << i;
     for (int i = 0; i < mainEnd; ++i)
         if (isTyped(rotatedParts.at(i)))
@@ -1154,11 +1157,11 @@ void addBuildModArrowPieces(Step *step, const QString &viewerStepKey, const QStr
             ++end;
         ArrowBlock u, v;
         u.beginText = v.beginText = simplified(beginText);
-        for (int c = 0; c < csiParts.size(); ++c) {
+        for (int c = 0; c < parts.size(); ++c) {
             if (lineNumbers.at(c) <= i || lineNumbers.at(c) >= end)
                 continue;
             QStringList tokens, rotatedTokens;
-            if (!isGeometryLine(csiParts.at(c), tokens) || !csiToRotated.contains(c))
+            if (!isGeometryLine(parts.at(c), tokens) || !csiToRotated.contains(c))
                 continue;
             const int rc = csiToRotated.value(c);
             if (!isGeometryLine(rotatedParts.at(rc), rotatedTokens) || rotatedTokens.at(0) != tokens.at(0))
@@ -1239,7 +1242,7 @@ void addBuildModArrowPieces(Step *step, const QString &viewerStepKey, const QStr
               << QStringLiteral("0 !LDRAW_ORG Unofficial_Model");
         for (int g : u.geometry) {
             QStringList tokens;
-            isGeometryLine(csiParts.at(g), tokens);
+            isGeometryLine(parts.at(g), tokens);
             QString line = tokens.at(0) + " " + tokens.at(1);
             for (const QVector3D &p : linePoints(tokens)) {
                 const QVector3D off = p - from;
