@@ -4126,7 +4126,8 @@ void Gui::ReloadVisualEditor() {
                      QString PartId = LineStream.readAll().trimmed();
                      QByteArray CleanId = PartId.toLatin1().toUpper().replace('\\', '/');
 
-                     if (Library->IsPrimitive(CleanId.constData()))
+                     // build mod arrow part lines are kept as file lines (they are not viewer step pieces)
+                     if (Library->IsPrimitive(CleanId.constData()) || isBuildModArrowPiece(PartId))
                      {
                          LPubFileLines.append(OriginalLine);
                      }
@@ -4433,6 +4434,45 @@ void Gui::ReloadVisualEditor() {
 
              // Set step stream (of lines) to content list
              ViewerModContents = QString(ViewerModContentsString).split(rx, SkipEmptyParts);
+
+             // Keep the build mod arrow blocks (ARROW BEGIN..END) of the modification.
+             // They are not viewer pieces, so they are not rebuilt from the viewer
+             // content above: remove any partial copies and put the original blocks
+             // back at the end of the modified content (above END_MOD).
+             if (Update && BuildModBegin >= 0 && BuildModAction > BuildModBegin) {
+                 const QStringList &FileContents = lpub->ldrawFile.contents(ModelName);
+                 QStringList ArrowBlockLines;
+                 bool InArrowBlock = false;
+                 for (int i = BuildModBegin + 1; i < BuildModAction && i < FileContents.size(); ++i) {
+                     const QString &FileLine = FileContents.at(i);
+                     if (BuildModArrow::isBeginLine(FileLine))
+                         InArrowBlock = true;
+                     if (InArrowBlock)
+                         ArrowBlockLines.append(FileLine);
+                     if (InArrowBlock && BuildModArrow::isEndLine(FileLine))
+                         InArrowBlock = false;
+                 }
+                 if (!ArrowBlockLines.isEmpty()) {
+                     QSet<QString> TrimmedArrowLines;
+                     for (const QString &ArrowLine : ArrowBlockLines)
+                         TrimmedArrowLines.insert(ArrowLine.trimmed());
+                     QStringList Kept;
+                     InArrowBlock = false;
+                     for (const QString &ModLine : ViewerModContents) {
+                         if (BuildModArrow::isBeginLine(ModLine))
+                             InArrowBlock = true;
+                         const bool ArrowLine = InArrowBlock ||
+                                 BuildModArrow::isEndLine(ModLine) ||
+                                 BuildModArrow::isPartLine(ModLine.trimmed()) ||
+                                 TrimmedArrowLines.contains(ModLine.trimmed());
+                         if (InArrowBlock && BuildModArrow::isEndLine(ModLine))
+                             InArrowBlock = false;
+                         if (!ArrowLine)
+                             Kept.append(ModLine);
+                     }
+                     ViewerModContents = Kept + ArrowBlockLines;
+                 }
+             }
 
              int BuildModPieces = ViewerModContents.size();
 /* DEBUG - COMMENT TO ENABLE

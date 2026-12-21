@@ -677,7 +677,14 @@ int Gui::drawPage(
     {
         const QString buildModKey = buildModKeys.value(buildModLevel);
         gui->setBuildModStepKey(buildModKey, step->viewerStepKey);
-        gui->setBuildModStepPieces(buildModKey, opts.csiParts.size());
+        // count viewer pieces only: arrow geometry (type 2-5) and arrow part lines are not viewer step pieces
+        int stepPieces = 0;
+        for (const QString &csiLine : opts.csiParts) {
+            const QString l = csiLine.trimmed();
+            if (l.section(QRegularExpression("\\s+"), 0, 0) == QLatin1String("1") && !BuildModArrow::isPartLine(l))
+                stepPieces++;
+        }
+        gui->setBuildModStepPieces(buildModKey, stepPieces);
         if (step->submodelStack().size())
             gui->setBuildModSubmodelStack(buildModKey,step->submodelStack());
     };
