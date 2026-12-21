@@ -65,6 +65,7 @@ class Step : public AbstractRangeElement
     QList<Callout *>      list;
     QList<CsiAnnotation*> csiAnnotations;
     QVector<int>          lineTypeIndexes;
+    static QString        userViewerStepKey; // step the user opened in the Visual Editor (CSI click)
     QStringList           arrowCsiParts;   // csiParts before configureModelStep, aligned with lineTypeIndexes
     Pli                   pli;
     SubModel              subModel;

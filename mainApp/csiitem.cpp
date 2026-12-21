@@ -97,6 +97,7 @@ CsiItem::CsiItem(
 void CsiItem::loadTheViewer(bool override, bool zoomExtents)
 {
     bool stepAlreadySet = gui->getViewerStepKey() == step->viewerStepKey && lpub->currentStep;
+    Step::userViewerStepKey = step->viewerStepKey;
     if (!stepAlreadySet || override) {
         if (!stepAlreadySet)
             lpub->setCurrentStep(step);

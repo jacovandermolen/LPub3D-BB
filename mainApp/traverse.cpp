@@ -2270,6 +2270,21 @@ int Gui::drawPage(
                             }
                         }
 
+                        // after an edit, stay on the step the user opened in the Visual Editor
+                        const QString viewerStepKey = Step::userViewerStepKey;
+                        if (!viewerStepKey.isEmpty()) {
+                            for (int r = 0; r < steps->list.size(); ++r) {
+                                Range *stepRange = dynamic_cast<Range *>(steps->list[r]);
+                                if (!stepRange)
+                                    continue;
+                                for (int i = 0; i < stepRange->list.size(); ++i) {
+                                    Step *rangeStep = dynamic_cast<Step *>(stepRange->list[i]);
+                                    if (rangeStep && rangeStep->viewerStepKey == viewerStepKey && !rangeStep->csiPixmap.isNull())
+                                        lastStep = rangeStep;
+                                }
+                            }
+                        }
+
                         if (lastStep && !lastStep->csiPixmap.isNull()) {
                             emit gui->messageSig(LOG_DEBUG, tr("Step group last step number %1").arg(lastStep->stepNumber.number));
                             lpub->setCurrentStep(lastStep);
