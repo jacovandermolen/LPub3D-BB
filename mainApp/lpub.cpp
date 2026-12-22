@@ -122,7 +122,6 @@ int          Gui::prevDisplayPageNum;     // previously displayed page - used to
 int          Gui::prevMaxPages;           // previous page count - used by continuousPageDialog to roll back after encountering an error.
 int          Gui::processOption;          // export Option
 int          Gui::pageDirection;          // page processing direction
-int          Gui::savePrevStepPosition;   // indicate the previous step position between current and previous steps  - used for fade/highlight steps and to roll back after exporting or an error.
 int          Gui::pageProcessRunning;     // indicate page processing stage - 0=none, 1=writeToTmp,2-find/drawPage...
 int          Gui::pageProcessParent;      // the page process that triggers another process - e.g. drawPage -> writeToTmp
 int          Gui::firstStepPageNum;       // the first Step page number - used to specify frontCover page
@@ -2056,10 +2055,6 @@ void Gui::clearAndRedrawModelFile() { //EditModeWindow Redraw
     QElapsedTimer timer;
     timer.start();
 
-    if (Preferences::enableFadeSteps || Preferences::enableHighlightStep) {
-        lpub->ldrawFile.clearPrevStepPositions();
-    }
-
     gui->clearAllCaches();
 
     //reload current model
@@ -2102,10 +2097,6 @@ void Gui::clearAllCaches()
 
     QElapsedTimer timer;
     timer.start();
-
-    if (Preferences::enableFadeSteps || Preferences::enableHighlightStep) {
-        lpub->ldrawFile.clearPrevStepPositions();
-    }
 
     gui->clearPLICache();
     gui->clearBOMCache();
@@ -2477,8 +2468,6 @@ void Gui::clearStepCSICache(QString &pngName) {
             emit gui->messageSig(LOG_TRACE,tr("-File %1 removed").arg(file.fileName()));
 #endif
     }
-    if (Preferences::enableFadeSteps)
-        clearPrevStepPositions();
     cyclePageDisplay(Gui::displayPageNum);
 }
 
@@ -2505,18 +2494,12 @@ void Gui::clearPageCache(PlacementType relativeType, Page *page, int option) {
               } // for each step within divided group...=>list[AbstractRangeElement]->StepType
           } // for each divided group within page...=>list[AbstractStepsElement]->RangeType
       }
-      if (Preferences::enableFadeSteps && option != Options::PLI) {
-          clearPrevStepPositions();
-      }
       cyclePageDisplay(Gui::displayPageNum);
    }
 }
 
 void Gui::clearStepCache(Step *step, int option) {
     clearStepGraphicsItems(step, option);
-    if (Preferences::enableFadeSteps && option != Options::PLI) {
-        clearPrevStepPositions();
-    }
     cyclePageDisplay(Gui::displayPageNum);
 }
 
