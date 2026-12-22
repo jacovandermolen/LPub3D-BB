@@ -405,6 +405,8 @@ HEADERS += \
     csiannotation.h \
     csiitem.h \
     buildmodarrow.h \
+    clickicon.h \
+    clickiconitem.h \
     declarations.h \
     dependencies.h \
     dialogexportpages.h \
@@ -529,6 +531,8 @@ SOURCES += \
     csiannotation.cpp \
     csiitem.cpp \
     buildmodarrow.cpp \
+    clickicon.cpp \
+    clickiconitem.cpp \
     partcallout.cpp \
     dependencies.cpp \
     dialogexportpages.cpp \

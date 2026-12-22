@@ -283,6 +283,7 @@
         <file alias="rotatebuildmod.png">resources/rotatebuildmod.png</file>
         <file alias="rotatebuildmod16.png">resources/rotatebuildmod16.png</file>
         <file alias="rotateicon.png">resources/rotateicon.png</file>
+        <file alias="clickicon.png">resources/clickicon.png</file>
         <file alias="rotateiconsize.png">resources/rotateiconsize.png</file>
         <file alias="rotaterotstep.png">resources/rotaterotstep.png</file>
         <file alias="rotaterotstep16.png">resources/rotaterotstep16.png</file>
