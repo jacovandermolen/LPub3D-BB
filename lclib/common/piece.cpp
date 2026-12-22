@@ -1395,12 +1395,23 @@ lcVector3 lcPiece::GetRotationCenter() const
 	return mModelWorld.GetTranslation();
 }
 
+/*** LPub3D-BB Mod - build mod arrow part ***/
+bool lcPiece::IsBuildModArrow() const
+{
+	return mPieceInfo && !qstrnicmp(mPieceInfo->mFileName, "lpub3d-bb-arrow", 15);
+}
+/*** LPub3D-BB Mod end ***/
+
 lcMatrix33 lcPiece::GetRelativeRotation() const
 {
 	const quint32 Section = GetFocusSection();
 
 	if (Section == LC_PIECE_SECTION_POSITION || Section == LC_PIECE_SECTION_INVALID)
 	{
+/*** LPub3D-BB Mod - build mod arrows move and turn along the model axes: their roll (to face the camera) would tilt the axes ***/
+		if (IsBuildModArrow())
+			return lcMatrix33Identity();
+/*** LPub3D-BB Mod end ***/
 		if (mPivotPointValid)
 			return lcMatrix33(lcMul(mModelWorld, mPivotMatrix));
 		else

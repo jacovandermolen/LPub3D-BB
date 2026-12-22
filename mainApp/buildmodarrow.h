@@ -212,9 +212,9 @@ int saveBuildModArrowPieces(Step *step, const QString &viewerStepKey,
 int countMovedBuildModArrowPieces(Step *step, const QString &viewerStepKey,
                                   const QList<BuildModArrowPiece> &pieces);
 
-// Places arrow pieceId with its tip at tip and, when hasTail, its tail at tail
-// (viewer coordinates); without a tail the arrow keeps its direction and length.
+// Places arrow pieceId with its tail at tail and, when hasTip, its tip at tip
+// (viewer coordinates); without a tip the arrow keeps its direction and length.
 int placeBuildModArrow(Step *step, const QString &viewerStepKey, const QString &pieceId,
-                       const QVector3D &tip, bool hasTail, const QVector3D &tail);
+                       const QVector3D &tail, bool hasTip, const QVector3D &tip);
 
 #endif // BUILDMODARROW_H

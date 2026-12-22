@@ -364,6 +364,9 @@ public:
 
 	lcVector3 GetRotationCenter() const;
 	lcMatrix33 GetRelativeRotation() const;
+/*** LPub3D-BB Mod - build mod arrow part (lpub3d-bb-arrow-N.ldr) ***/
+	bool IsBuildModArrow() const;
+/*** LPub3D-BB Mod end ***/
 
 	void ResetPivotPoint()
 	{

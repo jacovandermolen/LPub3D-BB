@@ -2561,14 +2561,7 @@ lcMatrix33 lcModel::GetRelativeRotation() const
 		if (Focus)
 		{
 			if (Focus->IsPiece())
-			{
-/*** LPub3D-BB Mod - build mod arrows move along the model axes (their roll would tilt the move axes) ***/
-				const PieceInfo* Info = ((lcPiece*)Focus)->mPieceInfo;
-				if (Info && !qstrnicmp(Info->mFileName, "lpub3d-bb-arrow", 15))
-					return lcMatrix33Identity();
-/*** LPub3D-BB Mod end ***/
 				return ((lcPiece*)Focus)->GetRelativeRotation();
-			}
 
 			if (Focus->IsLight())
 				return ((lcLight*)Focus)->GetRelativeRotation();
@@ -3453,6 +3446,21 @@ void lcModel::MoveSelectedObjects(const lcVector3& PieceDistance, const lcVector
 
 					Piece->MoveSelected(mCurrentStep, gMainWindow->GetAddKeys(), TransformedPieceDistance);
 					Piece->UpdatePosition(mCurrentStep);
+/*** LPub3D-BB Mod - build mod arrows: with move snap on, keep the arrow start on the stud grid ***/
+					if (Piece->IsBuildModArrow() && gMainWindow->GetMoveXYSnap() != 0.0f)
+					{
+						// the arrow part starts at its origin: 10 LDU across (a stud centre or
+						// between two studs), 4 LDU in height (LeoCAD z)
+						const lcVector3 Tail = Piece->mModelWorld.GetTranslation();
+						const lcVector3 Snapped(roundf(Tail.x / 10.0f) * 10.0f, roundf(Tail.y / 10.0f) * 10.0f, roundf(Tail.z / 4.0f) * 4.0f);
+						const lcVector3 Correction = Snapped - Tail;
+						if (Correction.LengthSquared() > 0.0001f)
+						{
+							Piece->MoveSelected(mCurrentStep, gMainWindow->GetAddKeys(), Correction);
+							Piece->UpdatePosition(mCurrentStep);
+						}
+					}
+/*** LPub3D-BB Mod end ***/
 /*** LPub3D Mod - Build Modification ***/
 					Moved = IsPiece = true;
 /*** LPub3D Mod end ***/

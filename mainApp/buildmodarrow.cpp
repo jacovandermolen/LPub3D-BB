@@ -740,6 +740,7 @@ void BuildModArrowDialog::addArrow()
         }
     } else if (mCurrent >= 0 && mCurrent < mArrows.size()) {
         arrow = mArrows[mCurrent];
+        arrow.partName.clear();   // its own arrow part, or both arrows move together
         arrow.shift += 20.0;
         arrow.from += QVector3D(20, 0, 0);
         arrow.to   += QVector3D(20, 0, 0);
@@ -1246,6 +1247,15 @@ void editBuildModArrows(Step *step, int targetIndex, QWidget *parent)
 
         int insertAt = target.insertAt - removedBeforeInsert;
         int inserted = 0;
+        // each arrow needs its own arrow part: arrows that shared one (copies made by
+        // Add Arrow) could not be moved apart in the Visual Editor
+        QStringList usedNames;
+        for (BuildModArrow &arrow : newArrows) {
+            if (usedNames.contains(arrow.partName, Qt::CaseInsensitive))
+                arrow.partName.clear();
+            if (!arrow.partName.isEmpty())
+                usedNames << arrow.partName;
+        }
         for (BuildModArrow &arrow : newArrows) {
             storeArrowPart(arrow);   // arrows are written as a part line + arrow part file
             for (const QString &line : arrow.lines()) {
@@ -1817,7 +1827,7 @@ int saveBuildModArrowPieces(Step *step, const QString &viewerStepKey, const QLis
 }
 
 int placeBuildModArrow(Step *step, const QString &viewerStepKey, const QString &pieceId,
-                       const QVector3D &tip, bool hasTail, const QVector3D &tail)
+                       const QVector3D &tail, bool hasTip, const QVector3D &tip)
 {
     ArrowViewerInfo info;
     if (!step || !findArrowInfo(step, viewerStepKey, pieceId, info))
@@ -1825,14 +1835,14 @@ int placeBuildModArrow(Step *step, const QString &viewerStepKey, const QString &
 
     // viewer -> model
     BuildModArrow arrow = info.arrow;
-    const QVector3D to = mulT(info.R, tip - info.t);
-    QVector3D from;
-    if (hasTail) {
-        from = mulT(info.R, tail - info.t);
+    const QVector3D from = mulT(info.R, tail - info.t);
+    QVector3D to;
+    if (hasTip) {
+        to = mulT(info.R, tip - info.t);
     } else {
         // keep direction and length
         const QVector3D axis = info.arrow.to - info.arrow.from;
-        from = to - axis;
+        to = from + axis;
     }
     if ((to - from).length() < 1.0f)
         return 0;
