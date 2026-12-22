@@ -5651,7 +5651,8 @@ void Gui::drawPage(DrawPageFlags &dpFlags)
 void Gui::finishedCountingPages()
 {
     if (static_cast<TraverseRc>(futureWatcher.result()) == HitAbortProcess) {
-        Gui::setAbortProcess(true);
+        // the displayed page is fine, only the count of the pages after it failed
+        gui->resumeAfterAbort();
         return;
     }
     gui->pagesCounted();
