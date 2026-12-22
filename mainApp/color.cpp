@@ -21,7 +21,7 @@
 #include "lc_colors.h"
 #include "lpub_object.h"
 
-QRegularExpression LDrawColor::rx;
+thread_local QRegularExpression LDrawColor::rx;
 QStringList        LDrawColor::userdefinedcolors;
 QHash<QString,int> LDrawColor::color2alpha;
 QMultiHash<QString,int> LDrawColor::value2code;
