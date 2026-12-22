@@ -422,6 +422,30 @@ Range *Gui::newRange(
   return range;
 }
 
+// The callout step of this step that the user opened in the Visual Editor, if any
+static Step *userCalloutStep(Step *step)
+{
+    if (!step || Step::userViewerStepKey.isEmpty())
+        return nullptr;
+    for (Callout *callout : step->list) {
+        for (int r = 0; r < callout->list.size(); ++r) {
+            Range *range = dynamic_cast<Range *>(callout->list[r]);
+            if (!range)
+                continue;
+            for (int i = 0; i < range->list.size(); ++i) {
+                Step *calloutStep = dynamic_cast<Step *>(range->list[i]);
+                if (!calloutStep)
+                    continue;
+                if (calloutStep->viewerStepKey == Step::userViewerStepKey && calloutStep->viewerOptions && !calloutStep->csiPixmap.isNull())
+                    return calloutStep;
+                if (Step *nestedStep = userCalloutStep(calloutStep))
+                    return nestedStep;
+            }
+        }
+    }
+    return nullptr;
+}
+
 int Gui::drawPage(
         Steps          *steps,
         QString const   &addLine,
@@ -2290,6 +2314,8 @@ int Gui::drawPage(
                                     Step *rangeStep = dynamic_cast<Step *>(stepRange->list[i]);
                                     if (rangeStep && rangeStep->viewerStepKey == viewerStepKey && !rangeStep->csiPixmap.isNull())
                                         lastStep = rangeStep;
+                                    else if (Step *calloutStep = userCalloutStep(rangeStep))
+                                        lastStep = calloutStep;
                                 }
                             }
                         }
@@ -2971,10 +2997,13 @@ int Gui::drawPage(
                                 step->setBottomOfStep(opts.current);
                                 if (Preferences::modeGUI) {
                                     if (partsAdded && !coverPage) {
-                                        lpub->setCurrentStep(step);
+                                        // after an edit, stay on the callout step the user opened in the Visual Editor
+                                        Step *calloutStep = userCalloutStep(step);
+                                        Step *viewerStep  = calloutStep ? calloutStep : step;
+                                        lpub->setCurrentStep(viewerStep);
                                         if (!Gui::exportingObjects()) {
-                                            gui->showLine(topOfStep);
-                                            step->loadTheViewer();
+                                            gui->showLine(calloutStep ? calloutStep->topOfStep() : topOfStep);
+                                            viewerStep->loadTheViewer();
                                         }
                                     }
                                 }

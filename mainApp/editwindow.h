@@ -82,6 +82,8 @@ public:
     {
         return fileName;
     }
+    // true if the editor holds exactly these model file lines
+    bool showsContent(const QStringList &content) const;
     bool contentLoading()
     {
         return _contentLoading;
