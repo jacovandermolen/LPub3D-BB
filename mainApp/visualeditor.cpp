@@ -26,6 +26,7 @@
 #include "lpub.h"
 #include "buildmodarrow.h"
 #include <QTimer>
+#include <cmath>
 #include <memory>
 #include "editwindow.h"
 #include "lpub_preferences.h"
@@ -3633,6 +3634,42 @@ void Gui::ReloadVisualEditor() {
                                       "Select an arrow in the Visual Editor, move or rotate it, then save."), LOG_SHOW_DIALOG);
  }
 
+ // Format a position (Decimals 4) or rotation matrix (Decimals 6) value for a part line.
+ // Rounding noise of the rotation maths is removed: 1.22465e-16 becomes 0 and 0.9999998
+ // becomes 1. The value is never written in scientific notation; real decimals are kept.
+ static QString formatPartValue(double Value, int Decimals)
+ {
+     const double Tolerance = Decimals > 4 ? 0.000005 : 0.0005;
+     const double Nearest   = std::round(Value);
+     if (std::abs(Value - Nearest) < Tolerance)
+         return QString::number(Nearest + 0.0/*no -0*/, 'f', 0);
+
+     QString Result = QString::number(Value, 'f', Decimals);
+     while (Result.endsWith(QLatin1Char('0')))
+         Result.chop(1);
+     return Result;
+ }
+
+ // Apply formatPartValue to the part (type 1) lines in Lines, other lines are not changed
+ static QString formatPartLines(const QString &Lines)
+ {
+     QStringList Result = Lines.split(QLatin1Char('\n'));
+     for (QString &Line : Result) {
+         if (!Line.startsWith(QLatin1String("1 ")))
+             continue;
+         QStringList Tokens = Line.split(QLatin1Char(' '));
+         bool Ok = Tokens.size() > 14;
+         for (int i = 2; i < 14 && Ok; i++) {
+             const double Value = Tokens.at(i).toDouble(&Ok);
+             if (Ok)
+                 Tokens[i] = formatPartValue(Value, i < 5 ? 4 : 6);
+         }
+         if (Ok)
+             Line = Tokens.join(QLatin1Char(' '));
+     }
+     return Result.join(QLatin1Char('\n'));
+ }
+
  QMutex createBuildModMutex;
 
  void Gui::createBuildModification()
@@ -3974,11 +4011,11 @@ void Gui::ReloadVisualEditor() {
              auto TransformPiece = [&] (const QString & PieceString, const int PieceLineIndex, const bool NewPiece)
              {
                  if (NewPiece)
-                     return PieceString;
+                     return formatPartLines(PieceString);
 
                  if (PieceLineIndex == BM_INVALID_INDEX) {
                      emit lpub->messageSig(LOG_WARNING, tr("%1 BuildMod invalid piece line index for piece string %1").arg(Action, PieceString));
-                     return PieceString;
+                     return formatPartLines(PieceString);
                  }
 
                  QString ULine = lpub->ldrawFile.getViewerStepContentLine(ModStepKey, PieceLineIndex, false/*rotated*/);
@@ -3994,7 +4031,7 @@ void Gui::ReloadVisualEditor() {
                  enum TRc { X, Y, Z, N };
 
                  if (UTokens.size() < 15 || VTokens.size() < 15 || RTokens.size() < 15)
-                   return PieceString;
+                   return formatPartLines(PieceString);
 
                  // Result string
                  QString Result;
@@ -4070,10 +4107,10 @@ void Gui::ReloadVisualEditor() {
                                     "%11 %12 %13 "  // Rotation Z
                                     "%14\r\n")      // Part Type
                                     .arg(VTokens[1])
-                                    .arg(TV[X])    .arg(TV[Y])    .arg(TV[Z])
-                                    .arg(RV[X][X]) .arg(RV[X][Y]) .arg(RV[X][Z])
-                                    .arg(RV[Y][X]) .arg(RV[Y][Y]) .arg(RV[Y][Z])
-                                    .arg(RV[Z][X]) .arg(RV[Z][Y]) .arg(RV[Z][Z])
+                                    .arg(formatPartValue(TV[X], 4),    formatPartValue(TV[Y], 4),    formatPartValue(TV[Z], 4))
+                                    .arg(formatPartValue(RV[X][X], 6), formatPartValue(RV[X][Y], 6), formatPartValue(RV[X][Z], 6))
+                                    .arg(formatPartValue(RV[Y][X], 6), formatPartValue(RV[Y][Y], 6), formatPartValue(RV[Y][Z], 6))
+                                    .arg(formatPartValue(RV[Z][X], 6), formatPartValue(RV[Z][Y], 6), formatPartValue(RV[Z][Z], 6))
                                     .arg(VTokens[VTokens.size()-1]);
                  }
 /* DEBUG - COMMENT TO ENABLE

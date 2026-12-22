@@ -2645,6 +2645,25 @@ void EditWindow::setSubFiles(const QStringList& subFiles) {
     _subFileListPending = false;
 }
 
+bool EditWindow::showsContent(const QStringList &content) const
+{
+    const QTextDocument *document = _textEdit->document();
+
+    // buffered paging: only the first part of the file may be loaded
+    if (Preferences::editorBufferedPaging && content.size() > Preferences::editorLinesPerPage)
+        return _pageContent == content;
+
+    if (document->blockCount() != qMax(1, int(content.size())))
+        return false;
+
+    int i = 0;
+    for (QTextBlock block = document->firstBlock(); block.isValid() && i < content.size(); block = block.next(), ++i)
+        if (block.text() != content.at(i))
+            return false;
+
+    return true;
+}
+
 void EditWindow::setPagedContent(const QStringList & content)
 {
 #ifdef QT_DEBUG_MODE
@@ -2776,6 +2795,9 @@ void EditWindow::displayFile(
       emit lpub->messageSig(LOG_DEBUG,QString("3. Editor Load Paged Text Started..."));
 #endif
       _pageContent = ldrawFile->contents(fileName);
+
+      // start empty, or the reloaded lines are added below the old ones
+      _textEdit->document()->clear();
 
       loadPagedContent();
 

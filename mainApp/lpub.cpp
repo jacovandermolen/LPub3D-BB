@@ -1696,7 +1696,10 @@ void Gui::displayFile(
             if (!displayStartPage) {
                 const QString loadedFile = editWindow->getCurrentFile().toLower();
                 if( loadedFile == modelName.toLower() && top.lineNumber == editWindow->linesTop()) {
-                    if (!ldrawFile->modified(modelName))
+                    // The modified flag alone is not enough: the Visual Editor resets it when it
+                    // reloads the submodel, so after an edit (e.g. a new build modification)
+                    // also check that the editor really shows the current lines.
+                    if (!ldrawFile->modified(modelName) && editWindow->showsContent(ldrawFile->contents(modelName)))
                         return;
                 }
             }
