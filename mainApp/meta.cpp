@@ -5126,12 +5126,12 @@ QString RotStepMeta::format(bool local, bool global)
 
 void RotStepMeta::doc(QStringList &out, QString preamble)
 {
-  out << preamble + " <rotate X> <rotate Y> <rotate Z> ( ABS | REL | ADD )";
+  out << preamble + " ( END | <rotate X> <rotate Y> <rotate Z> ( ABS | REL | ADD ) )";
 }
 
 void RotStepMeta::metaKeywords(QStringList &out, QString preamble)
 {
-  out << preamble + " ABS REL ADD";
+  out << preamble + " ABS REL ADD END";
 }
 
 /* ------------------ */
