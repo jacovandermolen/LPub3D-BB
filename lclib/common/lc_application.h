@@ -84,7 +84,7 @@ public:
 	quint32 mHighlightNewPartsColor;
 /*** LPub3D Mod - highlight outline ***/
 	bool mLPubHighlightOutline = false;   // outline the !SILHOUETTE parts also when using LPub highlight
-	float mHighlightOutlineWidth = 1.0f;  // in points (1/72 inch)
+	float mHighlightOutlineWidth = 3.0f;  // in points (1/72 inch)
 	float mHighlightOutlineDPI = 150.0f;  // resolution of the page images
 /*** LPub3D Mod end ***/
 	bool mGridEnabled = true;
