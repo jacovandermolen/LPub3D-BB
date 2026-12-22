@@ -45,6 +45,7 @@
 #include "paths.h"
 #include "editwindow.h"
 #include "buildmodarrow.h"
+#include "assemburst.h"
 
 #include "lc_viewwidget.h"
 #include "lc_previewwidget.h"
@@ -56,6 +57,7 @@ CsiItem::CsiItem(
   int            _submodelLevel,
   QGraphicsItem *parent,
   PlacementType  _parentRelativeType) :
+  burstItem(nullptr),
   isHovered(false),
   mouseIsDown(false)
 {
@@ -93,6 +95,24 @@ CsiItem::CsiItem(
     setAcceptHoverEvents(true);
     setData(ObjectId, AssemObj);
     setZValue(ASSEM_ZVALUE_DEFAULT);
+
+    if (step->burst.value().display) {
+        BurstData burst = step->burst.value();
+        if (burst.color.isEmpty())
+            burst.color = AssemBurst::defaultColor(*meta);
+        // do not draw over the border of a callout
+        const qreal inset = step->calledOut ? meta->LPub.callout.border.valuePixels().thickness : 0;
+        burstItem = new AssemBurstItem(pixmap, burst, inset, parent);
+        QGraphicsItem::setFlag(QGraphicsItem::ItemSendsGeometryChanges,true);
+    }
+}
+
+QVariant CsiItem::itemChange(GraphicsItemChange change, const QVariant &value)
+{
+    // The star burst is a separate item so that it stays behind everything on the page
+    if (burstItem && change == ItemPositionHasChanged)
+        burstItem->follow(this);
+    return ResizePixmapItem::itemChange(change,value);
 }
 
 void CsiItem::loadTheViewer(bool override, bool zoomExtents)
@@ -528,6 +548,19 @@ void CsiItem::contextMenuEvent(QGraphicsSceneContextMenuEvent *event)
         commonMenus.addAction(endRotationAction,menu);
     }
 
+    QAction *addBurstAction            = nullptr;
+    QAction *changeBurstAction         = nullptr;
+    QAction *removeBurstAction         = nullptr;
+    if (step->burst.value().display) {
+        changeBurstAction              = menu.addAction(QIcon(":/resources/background.png"), QObject::tr("Change Star Burst..."));
+        changeBurstAction->setToolTip(QObject::tr("Change the color, size and outline of the star burst behind this assembly"));
+        removeBurstAction              = menu.addAction(QIcon(":/resources/delete.png"), QObject::tr("Remove Star Burst"));
+        removeBurstAction->setToolTip(QObject::tr("Remove the star burst behind this assembly"));
+    } else {
+        addBurstAction                 = menu.addAction(QIcon(":/resources/background.png"), QObject::tr("Add Star Burst Behind Assembly"));
+        addBurstAction->setToolTip(QObject::tr("Draw a star burst behind this assembly, for example when the model is finished"));
+    }
+
     QAction *addPagePointerAction      = lpub->getAct("addPagePointerAction.1");
     commonMenus.addAction(addPagePointerAction,menu);
 
@@ -753,6 +786,12 @@ void CsiItem::contextMenuEvent(QGraphicsSceneContextMenuEvent *event)
                       &step->csiPlacement.margin);
     } else if (endRotationAction && selectedAction == endRotationAction) {
         gui->endStepRotation(step);
+    } else if (addBurstAction && selectedAction == addBurstAction) {
+        AssemBurst::add(step);
+    } else if (changeBurstAction && selectedAction == changeBurstAction) {
+        AssemBurst::change(step, *meta, gui);
+    } else if (removeBurstAction && selectedAction == removeBurstAction) {
+        AssemBurst::remove(step);
     } else if (selectedAction == noStepAction) {
         appendMeta(topOfStep,"0 !LPUB NOSTEP");
     } else if (selectedAction == insertRotateIconAction) {

@@ -404,6 +404,7 @@ HEADERS += \
     commonmenus.h \
     csiannotation.h \
     csiitem.h \
+    assemburst.h \
     buildmodarrow.h \
     clickicon.h \
     stepiconitem.h \
@@ -531,6 +532,7 @@ SOURCES += \
     commonmenus.cpp \
     csiannotation.cpp \
     csiitem.cpp \
+    assemburst.cpp \
     buildmodarrow.cpp \
     clickicon.cpp \
     stepiconitem.cpp \

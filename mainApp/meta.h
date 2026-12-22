@@ -2589,6 +2589,31 @@ public:
 
 /*------------------------*/
 
+/* Star burst behind the assembly image:
+   0 !LPUB ASSEM BURST [LOCAL|GLOBAL] (TRUE|FALSE) [COLOR "c"] [SIZE n] [OUTLINE ("c"|FALSE)] */
+
+class BurstMeta : public LeafMeta
+{
+private:
+  BurstData _value[2];
+public:
+  BurstData &value()
+  {
+    return _value[pushed];
+  }
+  void setValue(const BurstData &value)
+  {
+    _value[pushed] = value;
+  }
+  BurstMeta() : LeafMeta() {}
+  Rc parse(QStringList &argv, int index, Where &here);
+  QString format(bool,bool);
+  void doc(QStringList &out, QString preamble);
+  void metaKeywords(QStringList &out, QString preamble);
+};
+
+/*------------------------*/
+
 /* This class is to parse MLCad's rotation step */
 
 class RotStepMeta : public LeafMeta
@@ -3731,6 +3756,7 @@ public:
   StringMeta            blenderParms;
   StringMeta            blenderEnvVars;
   BoolMeta              showStepNumber;
+  BurstMeta             burst;
   CsiAnnotationMeta     annotation;
   StudStyleMeta         studStyle;
   AutoEdgeColorMeta     autoEdgeColor;
