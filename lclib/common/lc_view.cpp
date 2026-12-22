@@ -12,6 +12,7 @@
 #include "lc_synth.h"
 #include "lc_traintrack.h"
 #include "lc_scene.h"
+#include "lc_outline.h"
 #include "lc_context.h"
 #include "lc_viewmanipulator.h"
 #include "lc_viewsphere.h"
@@ -939,7 +940,7 @@ void lcView::OnDraw()
 	mScene->SetActiveSubmodelInstance(mActiveSubmodelInstance, mActiveSubmodelTransform);
 	mScene->SetDrawInterface(DrawInterface);
 
-	mModel->GetScene(mScene.get(), mCamera, Preferences.mHighlightNewParts, Preferences.mFadeSteps);
+	mModel->GetScene(mScene.get(), mCamera, Preferences.mHighlightNewParts || Preferences.mLPubHighlightOutline, Preferences.mFadeSteps);
 
 	if (DrawInterface && mTrackTool == lcTrackTool::Insert)
 	{
@@ -1036,6 +1037,13 @@ void lcView::OnDraw()
 		}
 	}
 
+/*** LPub3D Mod - highlight outline ***/
+	if (!mRenderImage.isNull() && mScene->HasOutlines())
+		DrawOutlineOnImage(TotalTileRows, TotalTileColumns);
+	else if (mWidget && mScene->HasOutlines())
+		DrawOutlineOverlay();
+/*** LPub3D Mod end ***/
+
 	if (DrawInterface)
 		mScene->DrawInterfaceObjects(mContext);
 
@@ -1116,6 +1124,160 @@ void lcView::OnDraw()
 
 	mContext->ClearResources();
 }
+
+/*** LPub3D Mod - highlight outline ***/
+bool lcView::DrawOutlineIds(int Scale, int TileLeft, int TileTop, int TileWidth, int TileHeight, int TotalWidth)
+{
+	QOpenGLFramebufferObjectFormat Format;
+	Format.setAttachment(QOpenGLFramebufferObject::Depth);
+
+	QOpenGLFramebufferObject Framebuffer(QSize(TileWidth * Scale, TileHeight * Scale), Format);
+
+	if (!Framebuffer.isValid() || !Framebuffer.bind())
+		return false;
+
+	// No line smoothing without multisampling. Leaving it on makes Mesa smooth the lines
+	// of the next multisampled image too, which gives them light and broken edges.
+#ifndef LC_OPENGLES
+	const GLboolean LineSmooth = glIsEnabled(GL_LINE_SMOOTH);
+	glDisable(GL_LINE_SMOOTH);
+#endif
+
+	mContext->SetViewport(0, 0, TileWidth * Scale, TileHeight * Scale);
+	mContext->ClearColorAndDepth(lcVector4(0.0f, 0.0f, 0.0f, 0.0f));
+
+	mScene->DrawOutlineIds(mContext);
+
+	const QImage Image = Framebuffer.toImage();
+	if (mRenderFramebuffer)
+		BindRenderFramebuffer();
+	else
+		Framebuffer.release();
+
+#ifndef LC_OPENGLES
+	if (LineSmooth)
+		glEnable(GL_LINE_SMOOTH);
+#endif
+
+	for (int y = 0; y < TileHeight * Scale; y++)
+	{
+		const QRgb* Src = reinterpret_cast<const QRgb*>(Image.constScanLine(y));
+		quint16* Dst = &mOutlineIds[size_t(TileTop * Scale + y) * TotalWidth * Scale + TileLeft * Scale];
+
+		for (int x = 0; x < TileWidth * Scale; x++)
+			Dst[x] = static_cast<quint16>(qRed(Src[x]) | (qGreen(Src[x]) << 8));
+	}
+
+	return true;
+}
+
+void lcView::DrawOutlineOnImage(int TotalTileRows, int TotalTileColumns)
+{
+	const lcPreferences& Preferences = lcGetPreferences();
+	const int ImageWidth = mRenderImage.width();
+	const int ImageHeight = mRenderImage.height();
+	const bool Tiled = TotalTileRows > 1 || TotalTileColumns > 1;
+
+	// The outline is made from all tiles together, so that it has no seams.
+	// Twice the size gives a smooth line, but takes too much memory for huge images.
+	const int Scale = qint64(ImageWidth) * ImageHeight > 20000000 ? 1 : 2;
+	bool Valid = true;
+
+	mOutlineIds.assign(size_t(ImageWidth * Scale) * size_t(ImageHeight * Scale), 0);
+
+	for (int Row = 0; Row < TotalTileRows && Valid; Row++)
+	{
+		const int TileHeight = Row < TotalTileRows - 1 ? mHeight : ImageHeight - (TotalTileRows - 1) * mHeight;
+		const int TileTop = Row < TotalTileRows - 1 ? ImageHeight - (Row + 1) * mHeight : 0;
+
+		for (int Column = 0; Column < TotalTileColumns && Valid; Column++)
+		{
+			const int TileWidth = Column < TotalTileColumns - 1 ? mWidth : ImageWidth - (TotalTileColumns - 1) * mWidth;
+
+			mContext->SetProjectionMatrix(Tiled ? GetTileProjectionMatrix(Row, Column, TileWidth, TileHeight) : GetProjectionMatrix());
+			Valid = DrawOutlineIds(Scale, Column * mWidth, TileTop, TileWidth, TileHeight, ImageWidth);
+		}
+	}
+
+	if (Valid)
+	{
+		const float LineWidth = qMax(1.5f, Preferences.mHighlightOutlineWidth * Preferences.mHighlightOutlineDPI / 72.0f);
+		lcDrawOutline(mRenderImage, lcCreateOutlineMask(mOutlineIds, ImageWidth, ImageHeight, Scale, LineWidth), Preferences.mHighlightNewPartsColor);
+	}
+
+	mOutlineIds = std::vector<quint16>();
+}
+
+void lcView::DrawOutlineOverlay()
+{
+	mOutlineIds.assign(size_t(mWidth) * mHeight, 0);
+
+	const bool Valid = DrawOutlineIds(1, 0, 0, mWidth, mHeight, mWidth);
+	mContext->SetViewport(0, 0, mWidth, mHeight);
+
+	if (!Valid)
+		return;
+
+	const lcPreferences& Preferences = lcGetPreferences();
+	const float LineWidth = qMax(2.0f, Preferences.mHighlightOutlineWidth * 96.0f / 72.0f * static_cast<float>(mWidget->devicePixelRatioF()));
+	const lcOutlineMask Mask = lcCreateOutlineMask(mOutlineIds, mWidth, mHeight, 1, LineWidth);
+
+	if (Mask.IsEmpty())
+		return;
+
+	Image OutlineImage;
+	OutlineImage.Allocate(Mask.Width, Mask.Height, lcPixelFormat::R8G8B8A8);
+
+	for (size_t PixelIndex = 0; PixelIndex < Mask.Coverage.size(); PixelIndex++)
+	{
+		unsigned char* Pixel = OutlineImage.mData + PixelIndex * 4;
+
+		Pixel[0] = Pixel[1] = Pixel[2] = 255;
+		Pixel[3] = Mask.Coverage[PixelIndex];
+	}
+
+	// Not lcTexture::SetImage(), it makes the offscreen context current and resizes the image
+	lcTexture Texture;
+	Texture.SetViewImage(mContext, std::move(OutlineImage));
+
+	const float Left = Mask.Left, Right = Mask.Left + Mask.Width;
+	const float Top = mHeight - Mask.Top, Bottom = mHeight - Mask.Top - Mask.Height;
+
+	const float Verts[4 * 5] =
+	{
+		Left,  Top,    0.0f, 0.0f, 0.0f,
+		Left,  Bottom, 0.0f, 0.0f, 1.0f,
+		Right, Bottom, 0.0f, 1.0f, 1.0f,
+		Right, Top,    0.0f, 1.0f, 0.0f
+	};
+
+	const lcMatrix44 ProjectionMatrix = GetProjectionMatrix();
+
+	mContext->SetWorldMatrix(lcMatrix44Identity());
+	mContext->SetViewMatrix(lcMatrix44Identity());
+	mContext->SetProjectionMatrix(lcMatrix44Ortho(0.0f, mWidth, 0.0f, mHeight, -1.0f, 1.0f));
+
+	mContext->SetDepthWrite(false);
+	mContext->EnableDepthTest(false);
+	mContext->EnableColorBlend(true);
+
+	mContext->SetMaterial(lcMaterialType::UnlitTextureModulate);
+	mContext->SetColor(lcVector4FromColor(Preferences.mHighlightNewPartsColor));
+	mContext->BindTexture2D(&Texture);
+
+	mContext->SetVertexBufferPointer(Verts);
+	mContext->SetVertexFormat(0, 3, 0, 2, 0, false);
+	mContext->DrawPrimitives(GL_TRIANGLE_FAN, 0, 4);
+
+	mContext->ClearTexture2D();
+	mContext->EnableColorBlend(false);
+	mContext->EnableDepthTest(true);
+	mContext->SetDepthWrite(true);
+
+	mContext->SetProjectionMatrix(ProjectionMatrix);
+	mContext->SetViewMatrix(mCamera->mWorldView);
+}
+/*** LPub3D Mod end ***/
 
 void lcView::DrawBackground(int CurrentTileRow, int TotalTileRows, int CurrentTileHeight) const
 {

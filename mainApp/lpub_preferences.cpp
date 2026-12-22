@@ -4584,10 +4584,10 @@ bool Preferences::getPreferences()
                                       .arg(highlightStepColourCompare, highlightStepColour));
         }
 
-        bool highlightStepLineWidthChanged = Options.Preferences.mLineWidth != Preferences.mLineWidth;
-        if (dialog->enableHighlightStep() && highlightStepLineWidthChanged)
+        bool highlightStepLineWidthChanged = !qFuzzyCompare(highlightStepLineWidth, dialog->highlightStepLineWidth());
+        if (highlightStepLineWidthChanged)
         {
-            highlightStepLineWidth = Options.Preferences.mLineWidth;
+            highlightStepLineWidth = dialog->highlightStepLineWidth();
             initHighlightStepLineWidth = highlightStepLineWidth;
             Settings.setValue(QString("%1/%2").arg(SETTINGS,"HighlightStepLineWidth"),highlightStepLineWidth);
 

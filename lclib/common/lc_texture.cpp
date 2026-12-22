@@ -215,6 +215,18 @@ void lcTexture::SetImage(std::vector<Image>&& Images, int Flags)
 	LoadImages();
 }
 
+/*** LPub3D Mod - highlight outline ***/
+// Upload an image as is in the current context, for a texture that is only used in the view being drawn.
+void lcTexture::SetViewImage(lcContext* Context, Image&& Image)
+{
+	mImages.clear();
+	mImages.emplace_back(std::move(Image));
+	mFlags = 0;
+
+	Upload(Context);
+}
+/*** LPub3D Mod end ***/
+
 void lcTexture::Upload(lcContext* Context)
 {
 	if (!NeedsUpload())

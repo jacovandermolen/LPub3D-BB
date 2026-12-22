@@ -88,6 +88,7 @@ public:
        ExportMode        (-1 /*EXPORT_NONE*/),
        Viewpoint         (8  /*Viewpoint::count/CameraView::Default*/),
        LineWidth         (1.0f),
+       HighlightLineWidth(1.0f),
        Resolution        (150.0f),
        ModelScale        (1.0f),
        CameraDistance    (0.0f),
@@ -142,6 +143,7 @@ public:
   int ExportMode;
   int Viewpoint; // Viewpoint
   float LineWidth;
+  float HighlightLineWidth;  // outline of the highlighted parts, in points
   float Resolution;
   float ModelScale;
   float CameraDistance;
@@ -172,6 +174,7 @@ public:
   quint32 PartEdgeColor;
   quint32 BlackEdgeColor;
   quint32 DarkEdgeColor;
+  QString HighlightColor;
   Vector3 RotStep;
   Vector3 Target;
   Vector3 Position;

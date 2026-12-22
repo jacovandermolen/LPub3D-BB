@@ -648,7 +648,7 @@ void PreferencesDialog::setRenderers()
 
     ui.highlightStepLineWidthSpin->setVisible(true);
     ui.highlightStepLabel->setVisible(true);
-    ui.highlightStepLineWidthSpin->setEnabled(false);
+    ui.highlightStepLineWidthSpin->setEnabled(Preferences::enableHighlightStep);
     ui.highlightStepLineWidthSpin->setValue(Preferences::highlightStepLineWidth);
 
     ui.renderersTabWidget->setCurrentWidget(ui.NativeTab);
@@ -970,7 +970,7 @@ void PreferencesDialog::on_highlightStepGrpBox_clicked(bool checked)
 {
   ui.highlightStepBtn->setEnabled(checked);
   ui.highlightStepLabel->setEnabled(checked);
-  ui.highlightStepLineWidthSpin->setEnabled(false);
+  ui.highlightStepLineWidthSpin->setEnabled(checked);
 }
 
 void PreferencesDialog::on_preferredRenderer_currentTextChanged(const QString &currentText)
@@ -980,7 +980,7 @@ void PreferencesDialog::on_preferredRenderer_currentTextChanged(const QString &c
 
   ui.highlightStepLineWidthSpin->setVisible(true);
   ui.highlightStepLabel->setVisible(true);
-  ui.highlightStepLineWidthSpin->setEnabled(false);
+  ui.highlightStepLineWidthSpin->setEnabled(ui.highlightStepGrpBox->isChecked());
 
   ui.applyCALocallyRadio->setChecked(true);
   ui.applyCARendererRadio->setChecked(false);

@@ -29,9 +29,12 @@ void lcScene::Begin(const lcMatrix44& ViewMatrix)
 	mInterfaceObjects.clear();
 
 	const lcPreferences& Preferences = lcGetPreferences();
-	mHighlightColor = lcVector4FromColor(Preferences.mHighlightNewPartsColor);
 	mFadeColor = lcVector4FromColor(Preferences.mFadeStepsColor);
 	mHasFadedParts = false;
+/*** LPub3D Mod - highlight outline ***/
+	mOutlineId = 0;
+	mHasOutlines = false;
+/*** LPub3D Mod end ***/
 	mTranslucentFade = mFadeColor.w != 1.0f;
 }
 
@@ -69,6 +72,9 @@ void lcScene::AddMesh(lcMesh* Mesh, const lcMatrix44& WorldMatrix, int ColorInde
 	RenderMesh.Mesh = Mesh;
 	RenderMesh.ColorIndex = ColorIndex;
 	RenderMesh.State = State;
+/*** LPub3D Mod - highlight outline ***/
+	RenderMesh.OutlineId = mOutlineId;
+/*** LPub3D Mod end ***/
 	const float Distance = fabsf(lcMul31(WorldMatrix[3], mViewMatrix).z) - mMeshLODDistance;
 	RenderMesh.LodIndex = mAllowLOD ? RenderMesh.Mesh->GetLodIndex(Distance) : LC_MESH_LOD_HIGH;
 
@@ -226,6 +232,9 @@ void lcScene::DrawOpaqueMeshes(lcContext* Context, bool DrawLit, int PrimitiveTy
 				switch (RenderMesh.State)
 				{
 				case lcRenderMeshState::Default:
+/*** LPub3D Mod - highlight outline: the outline is drawn by lcView, the edges keep their color ***/
+				case lcRenderMeshState::Highlighted:
+/*** LPub3D Mod end ***/
 					if (mShadingMode != lcShadingMode::Wireframe)
 					{
 						if (ColorIndex != gEdgeColor)
@@ -253,10 +262,6 @@ void lcScene::DrawOpaqueMeshes(lcContext* Context, bool DrawLit, int PrimitiveTy
 
 				case lcRenderMeshState::Focused:
 					Context->SetColor(FocusedColor);
-					break;
-
-				case lcRenderMeshState::Highlighted:
-					Context->SetColor(mHighlightColor);
 					break;
 
 				case lcRenderMeshState::Faded:
@@ -639,6 +644,52 @@ void lcScene::Draw(lcContext* Context) const
 		}
 	}
 }
+
+/*** LPub3D Mod - highlight outline ***/
+void lcScene::DrawOutlineIds(lcContext* Context) const
+{
+	Context->SetViewMatrix(mViewMatrix);
+	Context->SetMaterial(lcMaterialType::UnlitColor);
+	Context->SetPolygonOffset(lcPolygonOffset::None);
+
+	for (const lcRenderMesh& RenderMesh : mRenderMeshes)
+	{
+		const lcMesh* Mesh = RenderMesh.Mesh;
+		const quint16 Id = RenderMesh.OutlineId;
+
+		Context->BindMesh(Mesh);
+		Context->SetWorldMatrix(RenderMesh.WorldMatrix);
+		Context->SetColor(lcVector4((Id & 0xff) / 255.0f, (Id >> 8) / 255.0f, 0.0f, 1.0f));
+
+		for (int SectionIdx = 0; SectionIdx < Mesh->mLods[RenderMesh.LodIndex].NumSections; SectionIdx++)
+		{
+			const lcMeshSection* const Section = &Mesh->mLods[RenderMesh.LodIndex].Sections[SectionIdx];
+
+			if ((Section->PrimitiveType & (LC_MESH_TRIANGLES | LC_MESH_TEXTURED_TRIANGLES)) == 0)
+				continue;
+
+			// Highlighted parts can be seen through transparent parts
+			const int ColorIndex = Section->ColorIndex == gDefaultColor ? RenderMesh.ColorIndex : Section->ColorIndex;
+
+			if (!Id && lcIsColorTranslucent(ColorIndex))
+				continue;
+
+			int VertexBufferOffset = Mesh->mVertexCacheOffset != -1 ? Mesh->mVertexCacheOffset : 0;
+			const int IndexBufferOffset = Mesh->mIndexCacheOffset != -1 ? Mesh->mIndexCacheOffset : 0;
+
+			if (Section->PrimitiveType == LC_MESH_TEXTURED_TRIANGLES)
+			{
+				VertexBufferOffset += Mesh->mNumVertices * sizeof(lcVertex);
+				Context->SetVertexFormat(VertexBufferOffset, 3, 1, 2, 0, false);
+			}
+			else
+				Context->SetVertexFormat(VertexBufferOffset, 3, 1, 0, 0, false);
+
+			Context->DrawIndexedPrimitives(GL_TRIANGLES, Section->NumIndices, Mesh->mIndexType, IndexBufferOffset + Section->IndexOffset);
+		}
+	}
+}
+/*** LPub3D Mod end ***/
 
 void lcScene::DrawInterfaceObjects(lcContext* Context) const
 {

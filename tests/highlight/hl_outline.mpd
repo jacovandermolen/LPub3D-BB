@@ -1,0 +1,59 @@
+0 FILE hl_outline.mpd
+0 Highlight Step outline test
+0 Name: hl_outline.mpd
+0 Author: LPub3D-BB tests
+0 // Only the outer contour of new parts is highlighted, not every edge and stud.
+0 // New parts that touch each other share one outline. Arrows have no outline.
+0 !LPUB PREFERRED_RENDERER GLOBAL NATIVE
+0 !LPUB STUD_STYLE GLOBAL 6
+0 !LPUB RESOLUTION GLOBAL 300 DPI
+0 !LPUB HIGHLIGHT_STEP ENABLED GLOBAL TRUE
+0 !LPUB HIGHLIGHT_STEP COLOR GLOBAL "#FFFF0000"
+0 !LPUB HIGHLIGHT_STEP LINE_WIDTH GLOBAL 1.00
+0 !LPUB ASSEM MODEL_SCALE GLOBAL 2.0000
+0 // Step 1: base plate
+1 0 0 0 0 1 0 0 0 1 0 0 0 1 3032.dat
+0 STEP
+0 // Step 2: two separate plates, two outlines
+1 0 -30 -8 30 1 0 0 0 1 0 0 0 1 3623.dat
+1 0 30 -8 -30 1 0 0 0 1 0 0 0 1 3623.dat
+0 STEP
+0 // Step 3: brick and plate that touch each other, one outline together
+1 4 0 -32 0 1 0 0 0 1 0 0 0 1 3003.dat
+1 1 0 -40 0 1 0 0 0 1 0 0 0 1 3020.dat
+0 STEP
+0 // Step 4: from below, floating plate (build mod) with an arrow
+0 ROTSTEP 180 0 0 REL
+1 0 100 0 0 0 0 1 0 1 0 -1 0 0 3032.dat
+0 !LPUB BUILD_MOD BEGIN "under"
+1 0 40 80 0 0 0 1 0 1 0 -1 0 0 3623.dat
+0 !LPUB ARROW BEGIN COLOR 4 FROM 40 70 0 TO 40 14 0 DIAMETER 6
+0 !LPUB PLI BEGIN IGN
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 lpub3d-bb-arrow-1.ldr
+0 !LPUB PLI END
+0 !LPUB ARROW END
+0 !LPUB BUILD_MOD END_MOD
+1 0 40 8 0 0 0 1 0 1 0 -1 0 0 3623.dat
+0 !LPUB BUILD_MOD END
+0 STEP
+0 // Step 5: a submodel gets one outline
+0 ROTSTEP END
+0 !LPUB BUILD_MOD REMOVE "under"
+1 16 0 -48 0 1 0 0 0 1 0 0 0 1 hl_sub.ldr
+0 STEP
+0 NOFILE
+0 FILE hl_sub.ldr
+0 Highlight Step submodel
+0 Name: hl_sub.ldr
+1 15 0 0 0 1 0 0 0 1 0 0 0 1 3020.dat
+0 STEP
+1 14 20 -24 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP
+0 NOFILE
+0 FILE lpub3d-bb-arrow-1.ldr
+0 Build mod arrow
+0 Name: lpub3d-bb-arrow-1.ldr
+0 !LDRAW_ORG Unofficial_Part
+4 16 37 70 0 43 70 0 43 28 0 37 28 0
+3 16 32 28 0 48 28 0 40 14 0
+0 NOFILE

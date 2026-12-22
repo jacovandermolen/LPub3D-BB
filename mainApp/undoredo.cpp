@@ -327,7 +327,7 @@ void Gui::scanPast(Where &topOfStep, const QRegularExpression &lineRx)
 
 // special case - return specified capture group in result
 bool Gui::stepContains(Where &here, const QRegularExpression &lineRx, QString &result, int capGrp, bool displayModel) {
-    static QRegularExpression rx = lineRx;
+    QRegularExpression rx = lineRx;
     bool found = Gui::stepContains(here,rx,displayModel);
     if (found && capGrp) {
         LDrawFile &ldrawFile = lpub->ldrawFile;

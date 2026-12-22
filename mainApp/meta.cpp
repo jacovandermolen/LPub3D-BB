@@ -4752,7 +4752,8 @@ void FadeStepsMeta::init(BranchMeta *parent, QString name)
 
 HighlightStepMeta::HighlightStepMeta() : BranchMeta()
 {
-  lineWidth.setRange(0,10);
+  lineWidth.setRange(0.0f,10.0f);
+  lineWidth.setFormats(5,2,"99.99");
   enable.setValue(Preferences::enableHighlightStep);
   setup.setValue(false);
   color.setValue(Preferences::highlightStepColour);

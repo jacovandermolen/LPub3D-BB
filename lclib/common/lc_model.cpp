@@ -1484,12 +1484,80 @@ void lcModel::PaintSelectedPieces()
 	SetSelectedPiecesColorIndex(gMainWindow->mColorIndex);
 }
 
+/*** LPub3D Mod - highlight outline ***/
+// Outline ids of the highlighted pieces, pieces that touch each other share an id.
+std::map<const lcPiece*, quint16> lcModel::GetOutlineIds() const
+{
+	struct lcOutlinePiece
+	{
+		const lcPiece* Piece;
+		lcVector3 Min, Max;
+		size_t Group;
+	};
+
+	std::vector<lcOutlinePiece> Pieces;
+
+	for (const std::unique_ptr<lcPiece>& Piece : mPieces)
+	{
+		// Build mod arrows point at a part, they are not a part to highlight
+		if (!Piece->IsVisible(mCurrentStep) || !Piece->GetLPubHighlight() || Piece->GetID().startsWith(QLatin1String("lpub3d-bb-arrow"), Qt::CaseInsensitive))
+			continue;
+
+		lcOutlinePiece OutlinePiece = { Piece.get(), lcVector3(FLT_MAX, FLT_MAX, FLT_MAX), lcVector3(-FLT_MAX, -FLT_MAX, -FLT_MAX), Pieces.size() };
+		Piece->CompareBoundingBox(OutlinePiece.Min, OutlinePiece.Max);
+		Pieces.push_back(OutlinePiece);
+	}
+
+	// Pieces touch when their boxes meet in a face, not only in an edge or a corner
+	const auto Touching = [](const lcOutlinePiece& Piece1, const lcOutlinePiece& Piece2)
+	{
+		int Overlaps = 0;
+
+		for (int Axis = 0; Axis < 3; Axis++)
+		{
+			const float Overlap = qMin(Piece1.Max[Axis], Piece2.Max[Axis]) - qMax(Piece1.Min[Axis], Piece2.Min[Axis]);
+
+			if (Overlap < -0.5f)
+				return false;
+
+			if (Overlap > 0.5f)
+				Overlaps++;
+		}
+
+		return Overlaps >= 2;
+	};
+
+	const auto GetGroup = [&Pieces](size_t Index)
+	{
+		while (Pieces[Index].Group != Index)
+			Index = Pieces[Index].Group = Pieces[Pieces[Index].Group].Group;
+
+		return Index;
+	};
+
+	for (size_t Index1 = 0; Index1 < Pieces.size(); Index1++)
+		for (size_t Index2 = Index1 + 1; Index2 < Pieces.size(); Index2++)
+			if (Touching(Pieces[Index1], Pieces[Index2]))
+				Pieces[GetGroup(Index2)].Group = GetGroup(Index1);
+
+	std::map<const lcPiece*, quint16> OutlineIds;
+
+	for (size_t Index = 0; Index < Pieces.size(); Index++)
+		OutlineIds[Pieces[Index].Piece] = static_cast<quint16>(GetGroup(Index) % 0xffff + 1);
+
+	return OutlineIds;
+}
+/*** LPub3D Mod end ***/
+
 void lcModel::GetScene(lcScene* Scene, const lcCamera* ViewCamera, bool AllowHighlight, bool AllowFade) const
 {
 	if (mPieceInfo)
 		mPieceInfo->AddRenderMesh(*Scene);
 
 	lcPiece* FocusPiece = nullptr;
+/*** LPub3D Mod - highlight outline ***/
+	const std::map<const lcPiece*, quint16> OutlineIds = AllowHighlight ? GetOutlineIds() : std::map<const lcPiece*, quint16>();
+/*** LPub3D Mod end ***/
 
 	for (const std::unique_ptr<lcPiece>& Piece : mPieces)
 	{
@@ -1514,7 +1582,14 @@ void lcModel::GetScene(lcScene* Scene, const lcCamera* ViewCamera, bool AllowHig
 				Fade &= Piece->GetLPubFade();
 				Highlight &= Piece->GetLPubHighlight();
 			}
+			if (Highlight && !Fade && !OutlineIds.empty())
+			{
+				const auto OutlineId = OutlineIds.find(Piece.get());
+				Scene->SetOutlineId(OutlineId != OutlineIds.end() ? OutlineId->second : 0);
+			}
+
 			Piece->AddMainModelRenderMeshes(Scene, Highlight, Fade);
+			Scene->SetOutlineId(0);
 /*** LPub3D Mod end ***/
 		}
 	}

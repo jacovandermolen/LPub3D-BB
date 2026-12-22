@@ -99,7 +99,7 @@ int LPub::processCommandLine()
   int     HighContrastStudStyle = static_cast<int>(lcStudStyle::HighContrast);
 
    int fadeStepsOpacity      = FADE_OPACITY_DEFAULT;
-   int highlightLineWidth    = HIGHLIGHT_LINE_WIDTH_DEFAULT;
+   float highlightLineWidth  = Preferences::highlightStepLineWidth;
   bool processExport         = false;
   bool processFile           = false;
   bool fadeSteps             = false;
@@ -206,7 +206,7 @@ int LPub::processCommandLine()
           {
               bool Ok = false;
               ArgIdx++;
-              int NewValue = Arguments[ArgIdx].toFloat(&Ok);
+              float NewValue = Arguments[ArgIdx].toFloat(&Ok);
 
               if (Ok && NewValue >= Min && NewValue <= Max)
               {
@@ -451,8 +451,8 @@ int LPub::processCommandLine()
       else
       if (Param == QLatin1String("-hw") || Param == QLatin1String("--highlight-line-width"))
       {
-        if (!ParseInteger(highlightLineWidth, 1, 10))
-            InvalidParse(tr("Invalid value specified, valid values range from 1 to 10 for the"), true);
+        if (!ParseFloat(highlightLineWidth, 0.25f, 10.0f))
+            InvalidParse(tr("Invalid value specified, valid values range from 0.25 to 10 for the"), true);
       }
       else
       if (Param == QLatin1String("-ccf") || Param == QLatin1String("--color-config-file"))

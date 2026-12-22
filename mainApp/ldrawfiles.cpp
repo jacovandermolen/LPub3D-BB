@@ -1781,8 +1781,9 @@ void LDrawFile::processMetaCommand(const QStringList &tokens)
 
     // Check if FadeSteps is enabled
     if (metaFadeStepsNotFound) {
-        if (tokens.at(2) == QLatin1String("FADE_STEPS")) {
-            Preferences::enableFadeSteps = tokens.last() == QLatin1String("ENABLED") ? true : false ;
+        if (tokens.at(2) == QLatin1String("FADE_STEPS") && tokens.size() > 5 &&
+            tokens.at(3) == QLatin1String("ENABLED") && tokens.at(4) == QLatin1String("GLOBAL")) {
+            Preferences::enableFadeSteps = tokens.last() == QLatin1String("TRUE");
             emit gui->messageSig(LOG_INFO, QObject::tr("Fade Steps are %1")
                                                        .arg(Preferences::enableFadeSteps ? enabled : disabled));
             metaFadeStepsNotFound = false;
@@ -1791,8 +1792,9 @@ void LDrawFile::processMetaCommand(const QStringList &tokens)
 
     // Check if HighlightStep is enabled
     if (metaHighlightStepNotFound) {
-        if (tokens.at(2) == QLatin1String("HIGHLIGHT_STEP")) {
-            Preferences::enableHighlightStep = tokens.last() == QLatin1String("ENABLED") ? true : false ;
+        if (tokens.at(2) == QLatin1String("HIGHLIGHT_STEP") && tokens.size() > 5 &&
+            tokens.at(3) == QLatin1String("ENABLED") && tokens.at(4) == QLatin1String("GLOBAL")) {
+            Preferences::enableHighlightStep = tokens.last() == QLatin1String("TRUE");
             emit gui->messageSig(LOG_INFO, QObject::tr("Highlight Step is %1")
                                                        .arg(Preferences::enableHighlightStep ? enabled : disabled));
             metaHighlightStepNotFound = false;

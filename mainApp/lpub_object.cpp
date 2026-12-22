@@ -355,16 +355,17 @@ bool LPub::OpenProject(const NativeOptions* Options, int Type/*NATIVE_VIEW*/, bo
                 Preferences.mFadeStepsColor = LC_RGBA(FC.red(), FC.green(), FC.blue(), FC.alpha());
             }
         }
+    }
 
-        if (Options->HighlightParts)
-        {
-            QColor HC = QColor(Preferences::highlightStepColour);
-            if (HC.isValid())
-                Preferences.mHighlightNewPartsColor = LC_RGBA(HC.red(), HC.green(), HC.blue(), HC.alpha());
-
-            if (Preferences.mLineWidth != Preferences::highlightStepLineWidth)
-                Preferences.mLineWidth = Preferences::highlightStepLineWidth;
-        }
+    // Highlighted parts get an outline in the highlight colour, with LPub highlight too
+    Preferences.mLPubHighlightOutline = Options->LPubFadeHighlight && Options->HighlightParts;
+    if (Options->HighlightParts)
+    {
+        QColor HC = QColor(Options->HighlightColor);
+        if (HC.isValid())
+            Preferences.mHighlightNewPartsColor = LC_RGBA(HC.red(), HC.green(), HC.blue(), HC.alpha());
+        Preferences.mHighlightOutlineWidth = Options->HighlightLineWidth;
+        Preferences.mHighlightOutlineDPI = resolutionType() == DPCM ? Options->Resolution * 2.54f : Options->Resolution;
     }
 
     if (Type != NATIVE_VIEW) // NATIVE_IMAGE or NATIVE_EXPORT
@@ -825,18 +826,27 @@ bool LPub::setHighlightStepFromCommand()
 
   result.clear();
   topLevelModel = top;
-  rx.setPattern("HIGHLIGHT_STEP COLOR\\s*(?:GLOBAL)?\\s*(\")?(0x|#)([\\da-fA-F]+)(?(1)\1|)[^\n]*");
+  rx.setPattern("^0 !?LPUB HIGHLIGHT_STEP COLOR\\s+(?:GLOBAL\\s+)?\"?(?:0x|#)([\\da-fA-F]+)");
   if (Gui::stepContains(topLevelModel,rx,result)) {
     LDrawFile &ldrawFile = lpub->ldrawFile;
     const QString line = ldrawFile.readLine(topLevelModel.modelName,topLevelModel.lineNumber);
-    result = QString("%1%2").arg(rx.match(line).captured(1),rx.match(line).captured(3));
+    result = QString("#%1").arg(rx.match(line).captured(1));
     QColor ParsedColor = QColor(result);
     QString highlightStepColourCompare = Preferences::highlightStepColour;
-    Preferences::highlightStepColour = ParsedColor.isValid() ? result : Preferences::validFadeStepsColour;
+    Preferences::highlightStepColour = ParsedColor.isValid() ? result : highlightStepColourCompare;
     bool highlightStepColorChanged = QString(Preferences::highlightStepColour).toLower() != highlightStepColourCompare.toLower();
     if (highlightStepColorChanged)
       emit lpub->messageSig(LOG_INFO,tr("Highlight Step Color preference changed from %1 to %2 - Set from meta command")
                                         .arg(highlightStepColourCompare, Preferences::highlightStepColour));
+  }
+
+  topLevelModel = top;
+  rx.setPattern("^0 !?LPUB HIGHLIGHT_STEP LINE_WIDTH\\s+(?:GLOBAL\\s+)?([\\d.]+)");
+  if (Gui::stepContains(topLevelModel,rx,result,1)) {
+    bool ok = false;
+    const float lineWidth = result.toFloat(&ok);
+    if (ok)
+      Preferences::highlightStepLineWidth = lineWidth;
   }
 
   return true /*setupHighlightStep || Preferences::enableHighlightStep*/;
