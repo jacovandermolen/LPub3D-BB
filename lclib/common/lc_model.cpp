@@ -30,6 +30,7 @@
 /*** LPub3D Mod - includes ***/
 #include "lpub.h"
 #include "metaitem.h"
+#include "buildmodarrow.h"
 /*** LPub3D Mod end ***/
 /*** LPub3D Mod - Render Image ***/
 #include "project.h"
@@ -898,8 +899,9 @@ void lcModel::LoadLDraw(QIODevice& Device, Project* Project)
 										   lcVector4(-Matrix[4], -Matrix[6], Matrix[5], 0.0f), lcVector4(Matrix[12], Matrix[14], -Matrix[13], 1.0f));
 
 /*** LPub3D Mod - Selected Parts ***/
-				LineTypeIndex++;
-				Piece->SetLineTypeIndex(LineTypeIndex);
+				// build mod arrows are not model parts, counting them would shift the parts after them
+				if (!isBuildModArrowPiece(PartId))
+					Piece->SetLineTypeIndex(++LineTypeIndex);
 /*** LPub3D Mod end ***/
 /*** LPub3D Mod - lpub fade highlight ***/
 				Piece->SetLPubFade(mLPubFade);

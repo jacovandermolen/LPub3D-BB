@@ -48,6 +48,7 @@
 
 #include "lpub.h"
 #include "ldrawfilesload.h"
+#include "buildmodarrow.h"
 #include "QsLog.h"
 
 #include "lc_library.h"
@@ -1115,12 +1116,20 @@ int LDrawFile::getLineTypeRelativeIndex(int submodelIndx, int lineTypeIndx) {
 // _lineTypeIndexes / step lineTypeIndexes also hold type 2-5 lines (e.g. the
 // geometry of build mod arrows) and some metas, which would shift the
 // selection to the wrong line. These two functions count type 1 lines only.
+// Build mod arrow part lines do not count: arrows of other steps are not in the
+// viewer content and arrow pieces have no Line Type Index (see lcModel::LoadLDraw).
+static bool isViewerPieceText(const QString &text)
+{
+    const QString line = text.trimmed();
+    return line.size() > 1 && line.at(0) == QLatin1Char('1') && line.at(1).isSpace() &&
+           !BuildModArrow::isPartLine(line);
+}
+
 bool LDrawFile::isViewerPieceLine(const QString &modelName, int lineNumber)
 {
     if (lineNumber < 0)
         return false;
-    const QString line = readLine(modelName, lineNumber).trimmed();
-    return line.startsWith(QLatin1Char('1')) && line.size() > 1 && line.at(1).isSpace();
+    return isViewerPieceText(readLine(modelName, lineNumber));
 }
 
 int LDrawFile::viewerPieceLineNumber(const QString &modelName, const QVector<int> &lineNumbers, int pieceIndex)
@@ -5739,7 +5748,8 @@ void LDrawFile::insertViewerStep(const QString     &stepKey,
   ViewerStep viewerStep(keys,rotatedViewerContents,rotatedContents,unrotatedContents,filePath,imagePath,csiKey,multiStep,calledOut,viewType);
 
   viewerStep._keySuffix = keyList.size() > 1 ? QString("_%1").arg(keyList.last()) : QString();
-  viewerStep._partCount = rotatedContents.size();
+  // pieces only, the content also holds metas and hidden build mod arrow lines
+  viewerStep._partCount = int(std::count_if(rotatedContents.cbegin(), rotatedContents.cend(), isViewerPieceText));
 
   _viewerSteps.insert(mStepKey,viewerStep);
 
@@ -5777,38 +5787,21 @@ void LDrawFile::updateViewerStep(const QString &stepKey, const QStringList &cont
   }
 }
 
-/* return viewer step Content line */
+/* return viewer step Content line - lineTypeIndex is the position of the Visual Editor
+   piece, so hidden arrow lines and fade/highlight metas in the content do not count */
 
-QString LDrawFile::getViewerStepContentLine(const QString &stepKey, const int lineTypeIndex, bool rotated, bool relative)
+QString LDrawFile::getViewerStepContentLine(const QString &stepKey, const int lineTypeIndex, bool rotated)
 {
-  if (lineTypeIndex == BM_INVALID_INDEX)
+  if (lineTypeIndex < 0)
       return QString();
 
   QMap<QString, ViewerStep>::iterator i = _viewerSteps.find(stepKey);
   if (i != _viewerSteps.end()) {
-    if (rotated) {
-      if (i.value()._rotatedContents.size()) {
-        if (relative) {
-          if (i.value()._rotatedContents.size() > lineTypeIndex)
-            return i.value()._rotatedContents.at(lineTypeIndex);
-        } else {
-          for (int j = 0; j < i.value()._rotatedContents.size(); ++j)
-            if (j == lineTypeIndex)
-              return i.value()._rotatedContents.at(j);
-        }
-      }
-    } else {
-      if (i.value()._unrotatedContents.size()) {
-        if (relative) {
-          if (i.value()._unrotatedContents.size() > lineTypeIndex)
-            return i.value()._unrotatedContents.at(lineTypeIndex);
-        } else {
-          for (int j = 0; j < i.value()._unrotatedContents.size(); ++j)
-            if (j == lineTypeIndex)
-              return i.value()._unrotatedContents.at(j);
-        }
-      }
-    }
+    const QStringList &contents = rotated ? i.value()._rotatedContents : i.value()._unrotatedContents;
+    int count = -1;
+    for (const QString &line : contents)
+      if (isViewerPieceText(line) && ++count == lineTypeIndex)
+        return line;
   }
   return QString();
 }
