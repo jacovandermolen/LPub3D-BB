@@ -428,6 +428,47 @@ void Gui::displayPage()
   }
 }
 
+/*
+ * With build modifications enabled, step page by page from the displayed page
+ * to toPage, as Next Page does. Each page sets the build mod actions of its
+ * steps; a jump forward over pages that were not rendered yet left their
+ * REMOVE/APPLY actions unset (moved parts floated again).
+ */
+void Gui::buildModStepForwardToPage(int toPage)
+{
+  // the page count that drawPage starts in the background must end before the next
+  // page is drawn: two counts at once share Meta and crash
+  gui->futureWatcher.waitForFinished();
+  while (Gui::displayPageNum < toPage && !Gui::abortProcess()) {
+    gui->countPages();
+    if (Gui::displayPageNum >= Gui::maxPages)
+      break;
+    Gui::pageDirection = PAGE_NEXT;
+    ++Gui::displayPageNum;
+    if (Gui::displayPageNum < toPage)
+      Gui::setCountWaitForFinished(true); // reset at the end of drawPage
+    Gui::displayPage();
+  }
+}
+
+/*
+ * With build modifications enabled, rebuild the build mod states from the first
+ * page and step page by page to toPage.
+ */
+void Gui::buildModRebuildToPage(int toPage, bool clearImages)
+{
+  // An edit of the model does not change its date, so assembly images made before a
+  // build mod action change are not seen as stale: remove them so each step is rendered
+  // with its new build mod state.
+  if (clearImages)
+    gui->clearCSICache();
+  Gui::displayPageNum = 1 + Gui::pa;
+  Gui::pageDirection = PAGE_NEXT;
+  Gui::setCountWaitForFinished(true); // reset at the end of drawPage
+  Gui::displayPage();
+  Gui::buildModStepForwardToPage(toPage);
+}
+
 void Gui::cyclePageDisplay(const int inputPageNum, bool silent/*true*/, bool fileReload/*false*/, bool isEditor, bool cyclePages)
 {
   int goToPageNum = inputPageNum;
@@ -567,17 +608,10 @@ void Gui::cyclePageDisplay(const int inputPageNum, bool silent/*true*/, bool fil
       Gui::displayPageNum = goToPageNum;
       Gui::displayPage();
     } else {
-      // forward: build the first page, which resets the build mod states, then jump forward
-      // to the requested page. The jump forward sets the build mod states of the pages in
-      // between without building those pages.
-      Gui::displayPageNum = 1 + Gui::pa;
-      Gui::pageDirection = saveCycleDisplayPageNum > 1 + Gui::pa ? PAGE_JUMP_BACKWARD : PAGE_NEXT;
-      Gui::displayPage();
-      if (goToPageNum > Gui::displayPageNum && !Gui::abortProcess()) {
-        Gui::pageDirection = goToPageNum - Gui::displayPageNum == 1 ? PAGE_NEXT : PAGE_JUMP_FORWARD;
-        Gui::displayPageNum = goToPageNum;
-        Gui::displayPage();
-      }
+      // forward: step page by page from the displayed page, as Next Page does. A jump
+      // forward did not set the REMOVE/APPLY actions of skipped pages that were not
+      // rendered yet, so moved parts floated again on the requested page.
+      Gui::buildModStepForwardToPage(goToPageNum);
     }
   } else if (cycleEachPage && !atStartOfPages) {
     // goToPageNum is the page to show at the end of the cycle: the requested page or, for a
@@ -588,15 +622,8 @@ void Gui::cyclePageDisplay(const int inputPageNum, bool silent/*true*/, bool fil
     setDirection(move);
     if (move > PAGE_NEXT && requestedPageNum == saveCycleDisplayPageNum) {
       // redraw after an edit before the displayed page: rebuild the first page to reset
-      // the build mod states, then jump forward to the displayed page. The jump forward
-      // sets the build mod states of the pages in between without building those pages.
-      Gui::pageDirection = PAGE_NEXT;
-      Gui::displayPage();
-      if (requestedPageNum > Gui::displayPageNum && !Gui::abortProcess()) {
-        Gui::displayPageNum = requestedPageNum;
-        Gui::pageDirection = PAGE_JUMP_FORWARD;
-        Gui::displayPage();
-      }
+      // the build mod states, then step page by page to the displayed page.
+      Gui::buildModRebuildToPage(requestedPageNum, true/*clearImages*/);
     } else if (move > PAGE_NEXT) {
       // continuousPageDialog reads the page range from the page line edit
       if (!Gui::m_lastDisplayedPage)
