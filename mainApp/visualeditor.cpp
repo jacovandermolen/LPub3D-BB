@@ -364,7 +364,7 @@ void Gui::create3DActions()
     PlaceBuildModArrowAct = new QAction(PlaceBuildModArrowIcon,tr("Place Arrow by Clicking"),this);
     PlaceBuildModArrowAct->setObjectName("PlaceBuildModArrowAct.4");
     PlaceBuildModArrowAct->setCheckable(true);
-    PlaceBuildModArrowAct->setStatusTip(tr("Click where the selected arrow points to, then where it starts; points snap to studs and holes"));
+    PlaceBuildModArrowAct->setStatusTip(tr("Click the stud where the selected arrow starts, then the stud it points to; clicks snap to stud centres"));
     lpub->actions.insert(PlaceBuildModArrowAct->objectName(), Action(QStringLiteral("3DViewer.Tools.Build Modification.Place Arrow by Clicking"), PlaceBuildModArrowAct));
     connect(PlaceBuildModArrowAct, SIGNAL(triggered()), this, SLOT(placeBuildModArrowByClicking()));
 
@@ -3418,11 +3418,14 @@ void Gui::ReloadVisualEditor() {
  }
 
  /*
-  * Place the selected build mod arrow with two clicks: first the point the
-  * arrow points to, then the point where it starts. Both points snap to the
-  * stud/hole grid of the clicked part (10 LDU across, 2 LDU in height).
-  * Clicking next to the parts for the start keeps the arrow's direction and
-  * length; clicking next to the parts for the tip cancels.
+  * Place the selected build mod arrow with two clicks: first the stud where
+  * the arrow starts, then the stud it points to. Both clicks take the centre of
+  * the nearest stud of the clicked part. The start is at the bottom of the part,
+  * right under that stud (its anti-stud), so the arrow does not run through a
+  * floating part; the point is on top of the stud, or at the clicked height
+  * (2 LDU grid) when the click is lower, e.g. on the side of a part. Clicking
+  * next to the parts for the point keeps the arrow's direction and length;
+  * clicking next to the parts for the start cancels.
   */
  void Gui::placeBuildModArrowByClicking()
  {
@@ -3468,42 +3471,59 @@ void Gui::ReloadVisualEditor() {
 
      const QString ArrowId = Arrow->GetID();
      const QString StepKey = lpub->viewerStepKey;
-     auto Tip = std::make_shared<QVector3D>();
-     auto HaveTip = std::make_shared<bool>(false);
+     auto Tail = std::make_shared<QVector3D>();
+     auto HaveTail = std::make_shared<bool>(false);
 
      // LeoCAD world point on Piece -> LDraw viewer coordinates, snapped to the part's grid
-     auto SnapPoint = [] (const lcVector3& Point, lcPiece* Piece)
+     auto SnapPoint = [] (const lcVector3& Point, lcPiece* Piece, bool AtBottom)
      {
          const lcMatrix44 Inverse = lcMatrix44AffineInverse(Piece->mModelWorld);
          const lcVector3 Local = lcMul31(Point, Inverse);
-         // LeoCAD local (x, y, z) = LDraw local (x, z, -y)
-         lcVector3 Snapped(qRound(Local.x / 10.0f) * 10.0f,
-                           qRound(Local.y / 10.0f) * 10.0f,
+         // LeoCAD local (x, y, z) = LDraw local (x, z, -y). Across: the nearest stud
+         // centre (studs 20 LDU apart; on the centre of the part for an odd number of
+         // studs, 10 LDU beside it for an even number).
+         const lcBoundingBox& Box = Piece->mPieceInfo->GetBoundingBox();
+         auto StudCentre = [] (float Value, float Min, float Max)
+         {
+             const float Centre = (Min + Max) / 2.0f;
+             const int Studs = qRound((Max - Min) / 20.0f);
+             const float Offset = Studs > 0 && Studs % 2 == 0 ? Centre + 10.0f : Centre;
+             return Offset + qRound((Value - Offset) / 20.0f) * 20.0f;
+         };
+         lcVector3 Snapped(StudCentre(Local.x, Box.Min.x, Box.Max.x),
+                           StudCentre(Local.y, Box.Min.y, Box.Max.y),
+                           AtBottom ? Box.Min.z :                        // anti-stud
+                           Local.z > Box.Max.z - 6.0f ? Box.Max.z + 4.0f : // top of the stud (the box has no studs)
                            qRound(Local.z / 2.0f) * 2.0f);
          const lcVector3 World = lcMul31(Snapped, Piece->mModelWorld);
          return QVector3D(World.x, -World.z, World.y);
      };
 
-     statusBarMsg(tr("Place arrow: click the point on a part where the arrow points to."));
+     statusBarMsg(tr("Place arrow (1 of 2): click the stud where the arrow starts."));
 
      lcView::mLPubPointPicker = [=] (const lcVector3& Point, lcPiece* Piece)
      {
-         if (!*HaveTip) {
+         if (Piece && Piece->IsBuildModArrow()) {
+             // another arrow is in the way: its point is not a stud
+             statusBarMsg(tr("Place arrow: that is an arrow, click a stud of a part."));
+             return;
+         }
+         if (!*HaveTail) {
              if (!Piece) {
                  Stop(tr("Place arrow cancelled."));
                  return;
              }
-             *Tip = SnapPoint(Point, Piece);
-             *HaveTip = true;
-             statusBarMsg(tr("Place arrow: now click where the arrow starts, or next to the parts to keep its direction and length."));
+             *Tail = SnapPoint(Point, Piece, true/*AtBottom*/);
+             *HaveTail = true;
+             statusBarMsg(tr("Place arrow (2 of 2): click the stud the arrow points to, or next to the parts to keep its direction and length."));
              return;
          }
-         const bool HasTail = Piece != nullptr;
-         const QVector3D Tail = HasTail ? SnapPoint(Point, Piece) : QVector3D();
+         const bool HasTip = Piece != nullptr;
+         const QVector3D Tip = HasTip ? SnapPoint(Point, Piece, false/*AtBottom*/) : QVector3D();
          Stop(QString());
          // the page and the Visual Editor are loaded again after the change
          QTimer::singleShot(0, this, [=] () {
-             if (!lpub->currentStep || !placeBuildModArrow(lpub->currentStep, StepKey, ArrowId, *Tip, HasTail, Tail))
+             if (!lpub->currentStep || !placeBuildModArrow(lpub->currentStep, StepKey, ArrowId, *Tail, HasTip, Tip))
                  statusBarMsg(tr("The arrow could not be placed there."));
              else
                  statusBarMsg(tr("Arrow placed."));
