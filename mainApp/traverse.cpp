@@ -3247,6 +3247,10 @@ int Gui::drawPage(
                 buildModTypeIgnore = false;
                 buildModActions.clear();
                 buildMod.clear();
+                // a hidden (NOSTEP) step with only a build mod action is done, do not
+                // show it as an extra step at the next STEP or at the end of the file
+                if (noStep && ! partsAdded)
+                    buildModActionStep = false;
                 noStep = false;
                 break;
 

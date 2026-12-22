@@ -550,6 +550,8 @@ public:
   static bool processPageRange(const QString &range);
 
   static void displayPage();
+  static void buildModStepForwardToPage(int toPage); // step page by page as Next Page does
+  static void buildModRebuildToPage(int toPage, bool clearImages = false); // first page, then step page by page
 
   static bool continuousPageDialog(PageDirection d);
 

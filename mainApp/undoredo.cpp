@@ -28,6 +28,12 @@ QString Gui::topLevelFile()
   return lpub->ldrawFile.topLevelFile();
 }
 
+// undo/redo of a command that adds, changes or removes BUILD_MOD commands (not arrows)
+static bool isBuildModActionMacro(const QString &text)
+{
+  return text.contains(QLatin1String("BuildMod")) && !text.startsWith(QLatin1String("BuildModArrow"));
+}
+
 /*
  * With build modifications enabled, an edit normally only needs the
  * displayed page to be rebuilt. An edit in a step before the displayed
@@ -38,6 +44,13 @@ void Gui::noteBuildModEdit(const Where &here, bool insert)
 {
   if (!Preferences::buildModEnabled || buildModEditBeforeDisplayedPage)
     return;
+
+  // adding, changing or removing a BUILD_MOD command changes the build mod states of
+  // the steps after it: rebuild from the first page (see cyclePageDisplay)
+  if (!insert && lpub->ldrawFile.readLine(here.modelName, here.lineNumber).contains(QLatin1String("BUILD_MOD"))) {
+    buildModEditBeforeDisplayedPage = true;
+    return;
+  }
 
   const int pageIndex = Gui::displayPageNum - 1;
   if (pageIndex < 0 || pageIndex >= Gui::topOfPages.size()) {
@@ -59,6 +72,8 @@ void Gui::insertLine(const Where &here, const QString &line, QUndoCommand *paren
 {
   if (lpub->ldrawFile.contains(here.modelName)) {
     noteBuildModEdit(here, true/*insert*/);
+    if (Preferences::buildModEnabled && line.contains(QLatin1String("BUILD_MOD")))
+      buildModEditBeforeDisplayedPage = true;
     undoStack->push(new InsertLineCommand(&lpub->ldrawFile,here,line,parent));
   }
 }
@@ -77,6 +92,8 @@ void Gui::replaceLine(const Where &here, const QString &line, QUndoCommand *pare
       here.lineNumber < lpub->ldrawFile.size(here.modelName)) {
 
     noteBuildModEdit(here);
+    if (Preferences::buildModEnabled && line.contains(QLatin1String("BUILD_MOD")))
+      buildModEditBeforeDisplayedPage = true;
     undoStack->push(new ReplaceLineCommand(&lpub->ldrawFile,here,line,parent));
   }
 }
@@ -174,11 +191,15 @@ void Gui::undo()
     clearVisualEditUndoRedoText();
     enableVisualBuildModActions();
   } else {
+    const bool buildModUndo = Preferences::buildModEnabled && isBuildModActionMacro(undoStack->undoText());
     setBuildModClearStepKey(undoStack->undoText());
     macroNesting++;
     undoStack->undo();
     macroNesting--;
-    Gui::displayPage();
+    if (buildModUndo)
+      Gui::buildModRebuildToPage(Gui::displayPageNum, true/*clearImages*/); // build mod states after the undone command changed
+    else
+      Gui::displayPage();
   }
 }
 
@@ -198,11 +219,15 @@ void Gui::redo()
       clearVisualEditUndoRedoText();
       enableVisualBuildModActions();
   } else {
+    const bool buildModRedo = Preferences::buildModEnabled && isBuildModActionMacro(undoStack->redoText());
     setBuildModClearStepKey(undoStack->redoText());
     macroNesting++;
     undoStack->redo();
     macroNesting--;
-    Gui::displayPage();
+    if (buildModRedo)
+      Gui::buildModRebuildToPage(Gui::displayPageNum, true/*clearImages*/); // build mod states after the redone command changed
+    else
+      Gui::displayPage();
   }
 }
 

@@ -1284,20 +1284,18 @@ namespace {
 /*
  * Show page goToPage of a (re)loaded model. With build modifications the
  * build mod states of the pages before goToPage are only set when the pages
- * are processed in order: build the first page (resets the states), then
- * jump forward to the page. Displaying the page directly left later
- * navigation with unregistered build mods ("BuildMod key ... was not found").
+ * are processed in order from the first page. Displaying the page directly
+ * left later navigation with unregistered build mods ("BuildMod key ... was
+ * not found").
  */
 void displayReloadedPage(int goToPage)
 {
   const int firstPage = 1 + Gui::pa;
   if (Preferences::buildModEnabled && goToPage > firstPage) {
-    Gui::displayPageNum = firstPage;
-    Gui::pageDirection = PAGE_NEXT;
-    Gui::displayPage();
-    if (Gui::abortProcess())
-      return;
-    Gui::pageDirection = goToPage - firstPage == 1 ? PAGE_NEXT : PAGE_JUMP_FORWARD;
+    // step page by page as Next Page does: a jump forward from the first page
+    // leaves the REMOVE actions of the skipped pages unset (parts float again)
+    Gui::buildModRebuildToPage(goToPage);
+    return;
   }
   Gui::displayPageNum = goToPage;
   Gui::displayPage();

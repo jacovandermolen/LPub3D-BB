@@ -2561,7 +2561,14 @@ lcMatrix33 lcModel::GetRelativeRotation() const
 		if (Focus)
 		{
 			if (Focus->IsPiece())
+			{
+/*** LPub3D-BB Mod - build mod arrows move along the model axes (their roll would tilt the move axes) ***/
+				const PieceInfo* Info = ((lcPiece*)Focus)->mPieceInfo;
+				if (Info && !qstrnicmp(Info->mFileName, "lpub3d-bb-arrow", 15))
+					return lcMatrix33Identity();
+/*** LPub3D-BB Mod end ***/
 				return ((lcPiece*)Focus)->GetRelativeRotation();
+			}
 
 			if (Focus->IsLight())
 				return ((lcLight*)Focus)->GetRelativeRotation();
