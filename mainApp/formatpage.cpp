@@ -371,7 +371,7 @@ int Gui::addGraphicsPageItems(
     // Set up page header and footer
 
     int which = page->meta.LPub.page.orientation.value() == Landscape ? 1 : 0;
-    float _pW = page->meta.LPub.page.size.value(which) - plPage.margin.value(which)*2;
+    float _pW = page->meta.LPub.page.size.value(which) - plPage.margin.value(XX)*2;
     page->meta.LPub.page.pageHeader.size.setValue(0,_pW);
     page->meta.LPub.page.pageFooter.size.setValue(0,_pW);
 
@@ -687,7 +687,6 @@ int Gui::addGraphicsPageItems(
                 if (step && step->relativeType == StepType) {
 
                     bool showStepNumber = step->showStepNumber && (! step->onlyChild() || step->displayStep >= DT_MODEL_DEFAULT);
-                    int pliMargin[2] = { 0, 0 };
 
                     if (showStepNumber)
                         page->stepNumber = step->stepNumber.number;
@@ -761,7 +760,6 @@ int Gui::addGraphicsPageItems(
                                 step->pli.placement.setValue(BottomLeftOutside,PageHeaderType);
                                 pageHeader->appendRelativeTo(&step->pli);
                                 pageHeader->placeRelative(&step->pli);
-                                pliMargin[XX] = plPage.margin.valuePixels(XX);
                             }
                         }
                     }
@@ -811,6 +809,12 @@ int Gui::addGraphicsPageItems(
                     // add the PLI graphically to the scene
 
                     step->pli.addPli(step->submodelLevel, pageBkGrndItem);
+
+                    // The step has its own page header and footer that items are placed relative to.
+                    // Give them the width of the page header and footer, so these items respect the page margins.
+
+                    step->plPageHeader.size[XX] = pageHeader->size[XX];
+                    step->plPageFooter.size[XX] = pageFooter->size[XX];
 
                     // Place the step relative to the page.
 
@@ -870,8 +874,8 @@ int Gui::addGraphicsPageItems(
 
                     // place the PLI relative to the entire step's box
 
-                    step->pli.setPos(step->pli.loc[XX] + pliMargin[XX],
-                                     step->pli.loc[YY] + pliMargin[YY]);
+                    step->pli.setPos(step->pli.loc[XX],
+                                     step->pli.loc[YY]);
 
                     // place the RotateIcon
 
