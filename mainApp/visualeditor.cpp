@@ -3070,15 +3070,15 @@ void Gui::SetRotStepCommand()
                                                                QLatin1String("Item");
             const QString question = tr("Apply command ROTSTEP %1 %2 %3 %4 to %5 %6 ?<br><br>"
                                         "Current command is <i>ROTSTEP %7 %8 %9 %10</i>")
-                                        .arg(QString::number(double(mRotStepAngleX),'f',0),
-                                             QString::number(double(mRotStepAngleY),'f',0),
-                                             QString::number(double(mRotStepAngleZ),'f',0))
+                                        .arg(QString::number(double(mRotStepAngleX)),
+                                             QString::number(double(mRotStepAngleY)),
+                                             QString::number(double(mRotStepAngleZ)))
                                         .arg(mRotStepType)
                                         .arg(type)
                                         .arg(QString::number(currentStep->stepNumber.number))
-                                        .arg(QString::number(double(rotStepData.rots[0]),'f',0),
-                                             QString::number(double(rotStepData.rots[1]),'f',0),
-                                             QString::number(double(rotStepData.rots[2]),'f',0))
+                                        .arg(QString::number(rotStepData.rots[0]),
+                                             QString::number(rotStepData.rots[1]),
+                                             QString::number(rotStepData.rots[2]))
                                         .arg(rotStepData.type);
             if (QMessageBox::question(this, tr("%1 Rotate Step Command").arg(VER_PRODUCTNAME_STR), question,
                                       QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
@@ -3106,28 +3106,42 @@ void Gui::SetRotStepCommand()
 
         currentStep->rotStepMeta.setValue(saveRotStepData);
 
-        Where top = currentStep->rotStepMeta.here();
+        // A ROTSTEP rotates the step it ends, so it takes the place of the STEP or ROTSTEP
+        // line at the end of the current step. The line that gave the step its present
+        // rotation can be in an earlier step or in the parent model: never change that one.
+        static QRegularExpression stepRx("^0\\s+(STEP|ROTSTEP)\\b");
+        static QRegularExpression endOfFileRx("^0\\s+(NOFILE|FILE)\\b");
+        const Where top    = currentStep->topOfStep();
+        const Where bottom = currentStep->bottomOfStep();
+        const int numLines = lpub->ldrawFile.size(top.modelName);
 
-        bool newCommand = top == Where() || top < currentStep->topOfStep();
-
-        if (newCommand) {
-            top = currentStep->topOfStep();
-            QString line = gui->readLine(top);
-            Rc rc = lpub->page.meta.parse(line,top);
-            if (rc == RotStepRc || rc == StepRc) {
-                currentStep->mi(it)->replaceMeta(top, metaString);
-            } else {
-                bool firstStep = top.modelName == gui->topLevelFile() &&
-                                 currentStep->stepNumber.number == 1 + Gui::sa;
-                if (firstStep)
-                    currentStep->mi(it)->scanPastLPubMeta(top);
-                currentStep->mi(it)->insertMeta(top, metaString);
-            }
-        } else {
-            currentStep->mi(it)->replaceMeta(top, metaString);
+        Where here = top;
+        bool endFound = false;
+        if (bottom.modelName == top.modelName && bottom.lineNumber > top.lineNumber && bottom.lineNumber < numLines) {
+            here = bottom;
+            endFound = gui->readLine(here).trimmed().contains(stepRx);
         }
+        if (!endFound) {
+            bool stepParts = false;
+            for (here = top; here.lineNumber < numLines; ++here) {
+                const QString line = gui->readLine(here).trimmed();
+                if (line.contains(endOfFileRx))
+                    break;
+                if (line.startsWith(QLatin1String("1 ")))
+                    stepParts = true;
+                else if (stepParts && line.contains(stepRx)) {
+                    endFound = true;
+                    break;
+                }
+            }
+        }
+
+        if (endFound)
+            currentStep->mi(it)->replaceMeta(here, metaString);
+        else // last step without a STEP line
+            currentStep->mi(it)->insertMeta(here, metaString);
     } else {
-        emit messageSig(LOG_WARNING,tr("No current step was detected. Cannot create a build modification."), true/*showMessage*/);
+        emit messageSig(LOG_WARNING,tr("No current step was detected. Cannot apply the ROTSTEP command."), true/*showMessage*/);
     }
 }
 
