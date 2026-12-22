@@ -5115,10 +5115,19 @@ void lcModel::BeginMouseTool()
 {
 	mMouseToolDistance = lcVector3(0.0f, 0.0f, 0.0f);
 	mMouseToolFirstMove = true;
+/*** LPub3D Mod - Rotate step angles ***/
+	if (gMainWindow)
+		gMainWindow->BeginRotStepTracking();
+/*** LPub3D Mod end ***/
 }
 
 void lcModel::EndMouseTool(lcTool Tool, bool Accept)
 {
+/*** LPub3D Mod - Rotate step angles ***/
+	if (gMainWindow)
+		gMainWindow->EndRotStepTracking(Accept);
+/*** LPub3D Mod end ***/
+
 	if (!Accept)
 	{
 		if (!mUndoHistory.empty())
