@@ -9,3 +9,7 @@ highlight colour. Edges and studs inside the contour keep their own colour.
 | 3 | Brick and plate that touch each other: one shared outline. |
 | 4 | From below: the floating plate (build mod) and the new plate have an outline, the arrow has none. |
 | 5 | A submodel gets one outline. The final model page has none. |
+
+`hl_buildmod.ldr`: page 2 starts with a step that removes a build mod. The blue
+and the red brick of step 3 both have an outline, the yellow one has none. This
+must stay so after redrawing page 2, paging back and forth and reopening.

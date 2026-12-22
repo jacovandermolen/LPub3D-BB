@@ -223,7 +223,6 @@ LDrawSubFile::LDrawSubFile(
   _lineTypeIndexes.clear();
   _subFileIndexes.clear();
   _smiContents.clear();
-  _prevStepPosition = { 0,0,0 };
 }
 
 /* Only used to store fade or highlight content */
@@ -900,91 +899,6 @@ void LDrawFile::setModelStartPageNumber(
   QMap<QString, LDrawSubFile>::iterator i = _subFiles.find(fileName);
   if (i != _subFiles.end())
     i.value()._startPageNumber = startPageNumber;
-}
-
-/* return the last fade position value */
-
-int LDrawFile::getPrevStepPosition(const QString &mcFileName,
-                                   const int     &mcLineNumber,
-                                   const int     &mcStepNumber)
-{
-#ifdef QT_DEBUG_MODE
-  bool lastPosition = false;
-#endif
-  int position = 0;
-  QString fileName = mcFileName.toLower();
-  QMap<QString, LDrawSubFile>::iterator i = _subFiles.find(fileName);
-  if (i != _subFiles.end()) {
-      if (mcStepNumber == i.value()._prevStepPosition.at(PS_STEP_NUM)) {
-          position = i.value()._prevStepPosition.at(PS_LAST_POS);
-#ifdef QT_DEBUG_MODE
-          lastPosition = true;
-#endif
-      } else {
-          position = i.value()._prevStepPosition.at(PS_POS);
-      }
-  }
-
-  if (position && Preferences::buildModEnabled) {
-      QVector<int> indexKey = { getSubmodelIndex(mcFileName), mcLineNumber };
-      int stepIndex = _buildModStepIndexes.indexOf(indexKey);
-      if (stepIndex == BM_INVALID_INDEX)
-          emit gui->messageSig(LOG_WARNING, QString("GetPrevStepPosition (StepNumber %3)\n"
-                                                    " - Could not find PrevStepPosition index for fileName: %1 and lineNumber: %2")
-                                                    .arg(mcFileName).arg(mcLineNumber).arg(mcStepNumber));
-#ifdef QT_DEBUG_MODE
-      else
-          emit gui->messageSig(LOG_DEBUG, QString("GetPrevStepPosition (StepNumber %6)\n"
-                                                  " - %1, StepIndex: %2, SubmodelIndex: %3,"
-                                                  " LineNumber: %4, ModelName: %5, %7")
-                                                  .arg(QString("StepPosition (%1): %2")
-                                                  .arg(lastPosition ? "Last" : "Prev")
-                                                  .arg(position, 3, 10, QChar('0')))          // position
-                                                  .arg(stepIndex, 3, 10, QChar('0'))          // stepIndex
-                                                  .arg(indexKey.at(0), 3, 10, QChar('0'))     // modelIndex
-                                                  .arg(indexKey.at(1), 3, 10, QChar('0'))     // lineNumber
-                                                  .arg(getSubmodelName(indexKey.at(0),false)) // modelName
-                                                  .arg(mcStepNumber, 3, 10, QChar('0')));     // stepNumber
-#endif
-  }
-  return position;
-}
-
-void LDrawFile::setPrevStepPosition(
-        const QString &mcFileName,
-        const int     &mcStepNumber,
-        const int     &prevStepPosition)
-{
-  QString fileName = mcFileName.toLower();
-  QMap<QString, LDrawSubFile>::iterator i = _subFiles.find(fileName);
-  if (i != _subFiles.end()) {
-    const int lastStepPosition = i.value()._prevStepPosition.size() ? i.value()._prevStepPosition.at(PS_POS) : PS_POS ;
-    if (lastStepPosition != prevStepPosition) {
-        QVector<int> stepPositions = { prevStepPosition, lastStepPosition, mcStepNumber };
-        i.value()._prevStepPosition = stepPositions;
-    }
-#ifdef QT_DEBUG_MODE
-    emit gui->messageSig(LOG_DEBUG, QString("SetPrevStepPosition (StepNumber %3)\n"
-                                            " - PrevStepPosition: %1, LastStepPosition: %2,"
-                                            " StepNumber: %3, SubmodelIndex: %4, ModelName: %5, Inserted: %6")
-                                            .arg(prevStepPosition, 3, 10, QChar('0'))                  // prevStepPosition
-                                            .arg(lastStepPosition , 3, 10, QChar('0'))                 // lastStepPosition
-                                            .arg(mcStepNumber)                                         // stepNumber
-                                            .arg(getSubmodelIndex(fileName), 3, 10, QChar('0'))        // modelIndex
-                                            .arg(fileName)                                             // modelName
-                                            .arg(lastStepPosition != prevStepPosition ? "YES" : "NO"));// added
-#endif
-  }
-}
-
-/* set all previous step positions to 0 */
-
-void LDrawFile::clearPrevStepPositions()
-{
-  const QList _sfKeys = _subFiles.keys();
-  for (const QString &key : _sfKeys) {
-    _subFiles[key]._prevStepPosition.clear();
-  }
 }
 
 /* Check the pngFile lastModified date against its submodel file */

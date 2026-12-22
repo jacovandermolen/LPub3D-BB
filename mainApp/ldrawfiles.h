@@ -220,7 +220,6 @@ public:
     QStringList  _renderedKeys;
     QStringList  _mirrorRenderedKeys;
     QVector<int> _lineTypeIndexes;
-    QVector<int> _prevStepPosition;
     QVector<int> _subFileIndexes;
     int          _numSteps;
     int          _buildMods;
@@ -240,7 +239,6 @@ public:
     LDrawSubFile()
     {
       _unofficialPart = 0;
-      _prevStepPosition = { 0,0,0 };
     }
     LDrawSubFile(
         const QStringList &contents,
@@ -258,7 +256,6 @@ public:
       _smiContents.clear();
       _lineTypeIndexes.clear();
       _subFileIndexes.clear();
-      _prevStepPosition.clear();
       _renderedKeys.clear();
       _mirrorRenderedKeys.clear();
     }
@@ -438,13 +435,6 @@ class LDrawFile {
                      const QString &subFilePath);
     void setContents(const QString     &fileName, 
                      const QStringList &contents);
-    void setPrevStepPosition(const QString &mcFileName,
-                             const int &mcStepNumber,
-                             const int &prevStepPosition);
-    int getPrevStepPosition(const QString &mcFileName,
-                            const int &mcLineNumber,
-                            const int &mcStepNumber);
-    void clearPrevStepPositions();
     void setModelStartPageNumber(const QString &mcFileName,
                                  const int &startPageNumber);
     int getModelStartPageNumber(const QString &mcFileName);

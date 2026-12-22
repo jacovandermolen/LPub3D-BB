@@ -166,7 +166,7 @@ class Step : public AbstractRangeElement
 
     QStringList configureModelStep(
         const QStringList &csiParts,
-        Where             &current);
+        int                previousLineCount);
 
     int  sizeit(int  rows[],
                 int  cols[],

@@ -343,11 +343,12 @@ int Step::createCsi(
 
   QString key = QString("%1_%2").arg(keyPart1, keyPart2);
 
-  // the outline of the highlighted parts is part of the image
+  // the outline of the highlighted parts is part of the image. The number is raised when the
+  // outline changes, so that images saved by an older version are not used again.
   const float outlineWidth = meta.LPub.highlightStep.lineWidth.value();
   const QString outlineColour = meta.LPub.highlightStep.color.value();
   if (csiStepMeta.highlightStep.enable.value() || Preferences::enableHighlightStep)
-      key.append(QString("_outline_%1_%2")
+      key.append(QString("_outline2_%1_%2")
                          .arg(double(outlineWidth))
                          .arg(QString(outlineColour).remove('#')));
 
@@ -764,7 +765,7 @@ int Step::createCsi(
  * fade and highlight behaviour.
  * The lpubFadeHighlight flag is set from the LPUB_FADE/LPUB_HIGHLIGHT meta command.
  */
-QStringList Step::configureModelStep(const QStringList &csiParts, Where &current/*topOfStep*/)
+QStringList Step::configureModelStep(const QStringList &csiParts, int previousLineCount)
 {
   QStringList processedCsiParts, stepColourList;
 
@@ -811,77 +812,8 @@ QStringList Step::configureModelStep(const QStringList &csiParts, Where &current
   {
     QStringList parts = csiParts;
 
-    // retrieve the previous step position
-    int prevStepPosition = 0;
-    if (!displayStep) {
-      if (Gui::savePrevStepPosition && !calledOut && !multiStep)
-        prevStepPosition = Gui::savePrevStepPosition;
-      else
-        prevStepPosition = lpub->ldrawFile.getPrevStepPosition(current.modelName, current.lineNumber, stepNum);
-    }
-
-/*
-#ifdef QT_DEBUG_MODE
-    bool fromSavePrev = Gui::savePrevStepPosition && !calledOut && !multiStep;
-    bool backward = Gui::pageDirection >= PAGE_BACKWARD && prevStepPosition > parts.size();
-    QString const pageDirection = "Backward - Adjustment: (%1), PrevPos: %2 - CsiSize: %3";
-    emit lpub->messageSig(LOG_DEBUG,
-    QString("\nConfigure Model Page..........%1"
-            "\n - StepNum....................%2"
-            "\n - PreviousStepSource.........%3"
-            "\n - PreviousStepPos............%4"
-            "\n - CurrentStepPos (CSI Size)..%5"
-            "\n - SubModelName...............%6"
-            "\n - CalledOut..................%7"
-            "\n - MultiStep..................%8"
-            "\n - SubModelSize...............%9"
-            "\n - PageDirection..............%10"
-            "\n - LPubFadeHighlight..........%11"
-            "\n - DisplayStep................%12"
-            "\n - EnableFadeSteps............%13"
-            "\n - FadeStepsUseColour.........%14"
-            "\n - FadeColourCode.............%15"
-            "\n - FadeStepsOpacity...........%16"
-            "\n - FadeStepsGuiSetup..........%17"
-            "\n - FadeStepsMetaSetup.........%18"
-            "\n - EnableHighlightStep........%19"
-            "\n - HighlightFirstStep.........%20"
-            "\n - HighlightColour............%21"
-            "\n - HighlightStepLineWidth.....%22"
-            "\n - HighlightStepGuiSetup......%23"
-            "\n - HighlightStepMetaSetup.....%24"
-           ).arg(Gui::stepPageNum)                                                     //01
-            .arg(stepNum)                                                              //02
-            .arg(fromSavePrev ? "SavePrevStep" : "GetPrevStep")                        //03
-            .arg(prevStepPosition)                                                     //04
-            .arg(parts.size())                                                         //05
-            .arg(current.modelName)                                                    //06
-            .arg(calledOut ? "Yes" : "No")                                             //07
-            .arg(multiStep ? "Yes" : "No")                                             //08
-            .arg(lpub->ldrawFile.size(current.modelName))                              //09
-            .arg(backward ? prevStepPosition - parts.size() ? pageDirection            //10
-            .arg(prevStepPosition - parts.size())
-            .arg(prevStepPosition).arg(parts.size()) : "Backward" : "Forward")
-            .arg(lpubFadeHighlight ? "Yes" : "No")                                     //11
-            .arg(displayStep ? "Yes" : "No")                                           //12
-            .arg(enableFadeSteps ? "Yes" : "No")                                       //13
-            .arg(fadeStepsUseColour ? "Yes" : "No")                                    //14
-            .arg(QString("%1 (%2)").arg(fadeColour).arg(LDrawColor::name(fadeColour))) //15
-            .arg(fadeStepsOpacity)                                                     //16
-            .arg(Gui::m_fadeStepsSetup ? "Yes" : "No")                                 //17
-            .arg(csiStepMeta.fadeSteps.setup.value() ? "Yes" : "No")                   //18
-            .arg(enableHighlightStep ? "Yes" : "No")                                   //19
-            .arg(highlightFirstStep ? "Yes" : "No")                                    //10
-            .arg(highlightColour)                                                      //21
-            .arg(highlightStepLineWidth)                                               //22
-            .arg(Gui::m_highlightStepSetup ? "Yes" : "No")                             //23
-            .arg(csiStepMeta.highlightStep.setup.value() ? "Yes" : "No")               //24
-           );
-#endif
-//*/
-
-    if (Gui::pageDirection >= PAGE_BACKWARD && prevStepPosition > parts.size())
-      prevStepPosition -= parts.size();
+    // lines up to this position come from the previous steps
+    const int prevStepPosition = displayStep ? 0 : previousLineCount;
 
     QStringList argv;
 
@@ -1175,8 +1107,6 @@ QStringList Step::configureModelStep(const QStringList &csiParts, Where &current
     if (highlightCommand)
       processedCsiParts.append(QStringLiteral("0 !SILHOUETTE"));
 
-    // Step position accurately saved in findPage/drawPage
-
   };
 
   if (csiParts.size()                         &&
@@ -1187,8 +1117,6 @@ QStringList Step::configureModelStep(const QStringList &csiParts, Where &current
     future.waitForFinished();
 
   } else {
-
-    // Step position accurately saved in findPage/drawPage
 
     return csiParts;
 

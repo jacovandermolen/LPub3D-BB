@@ -517,6 +517,18 @@ int Gui::drawPage(
 
     Where topOfStep = opts.current;
 
+    // Number of lines in csiParts that come from the steps before this step. Fade and outline
+    // use it to tell old parts from new parts. It is taken from the line numbers and not
+    // remembered between steps: a page can be drawn again, in any order, and a build mod
+    // does not have the same number of lines before and after it is removed.
+    auto previousStepsLineCount = [&opts, &topOfStep] ()
+    {
+        int count = 0;
+        while (count < opts.lineTypeIndexes.size() && opts.lineTypeIndexes.at(count) < topOfStep.lineNumber)
+            count++;
+        return count;
+    };
+
     enum draw_page_stat { begin, end };
 
     steps->setTopOfSteps(topOfStep/*opts.current*/);
@@ -1400,10 +1412,6 @@ int Gui::drawPage(
             case BufferLoadRc:
                 opts.csiParts = opts.bfx[curMeta.bfx.value()];
                 opts.lineTypeIndexes = opts.bfxLineTypeIndexes[curMeta.bfx.value()];
-                if (!partsAdded) {
-                    lpub->ldrawFile.setPrevStepPosition(opts.current.modelName,opts.stepNum,opts.csiParts.size());
-                    //qDebug() << "Model:" << current.modelName << ", Step:"  << stepNum << ", bfx Set Fade Position:" << csiParts.size();
-                }
                 bfxLoad = true;
                 break;
 
@@ -2624,7 +2632,7 @@ int Gui::drawPage(
                     hideBuildModArrowsOfOtherSteps(stepCsiParts, opts.lineTypeIndexes, topOfStep.modelName,
                                                    topOfStep.lineNumber, opts.current.lineNumber);
                     step->arrowCsiParts = stepCsiParts;
-                    configuredCsiParts = step->configureModelStep(stepCsiParts, topOfStep);
+                    configuredCsiParts = step->configureModelStep(stepCsiParts, previousStepsLineCount());
 
                     returnValue = static_cast<TraverseRc>(step->createCsi(opts.isMirrored ? addLine : "1 color 0 0 0 1 0 0 0 1 0 0 0 1 foo.ldr",
                                                                           configuredCsiParts,
@@ -2702,8 +2710,6 @@ int Gui::drawPage(
 
                             if (opts.displayModel)
                                 step->showStepNumber = curMeta.LPub.assem.showStepNumber.value();
-                            else if (multiStep || opts.calledOut)
-                                lpub->ldrawFile.setPrevStepPosition(opts.current.modelName, opts.stepNum, opts.csiParts.size());
 
                             step->updateViewer = opts.updateViewer;
 
@@ -2717,7 +2723,7 @@ int Gui::drawPage(
                             hideBuildModArrowsOfOtherSteps(stepCsiParts, opts.lineTypeIndexes, topOfStep.modelName,
                                                            topOfStep.lineNumber, opts.current.lineNumber);
                             step->arrowCsiParts = stepCsiParts;
-                            configuredCsiParts = step->configureModelStep(stepCsiParts, topOfStep);
+                            configuredCsiParts = step->configureModelStep(stepCsiParts, previousStepsLineCount());
 
                             returnValue = static_cast<TraverseRc>(step->createCsi(opts.isMirrored ? addLine : QLatin1String("1 color 0 0 0 1 0 0 0 1 0 0 0 1 foo.ldr"),
                                                                                   configuredCsiParts,
@@ -3875,7 +3881,6 @@ int Gui::findPage(
 #endif
                     } else if (isDisplayPage/*opts.pageNum == Gui::displayPageNum*/) {
                         // ignored when processing a buildModDisplay
-                        Gui::savePrevStepPosition = saveCsiParts.size();
                         Gui::stepPageNum = Gui::saveStepPageNum;
                         if (opts.pageNum == 1 + Gui::pa) {
                             lpub->page.meta = meta;
@@ -4141,7 +4146,6 @@ int Gui::findPage(
                             if (isDisplayPage) {
                                 lineTypeIndexes.clear();
                                 csiParts.clear();
-                                Gui::savePrevStepPosition = saveCsiParts.size();
                                 Gui::stepPageNum = Gui::saveStepPageNum;
                                 if (opts.pageNum == 1 + Gui::pa) {
                                     lpub->page.meta = meta;
@@ -4582,7 +4586,6 @@ int Gui::findPage(
             if (opts.groupStepNumber)                   // pass group step number to drawPage
                 saveStepNumber = Gui::saveGroupStepNum;
 
-            Gui::savePrevStepPosition = saveCsiParts.size();
             lpub->page.meta = saveMeta;
             QStringList pliParts;
             DrawPageOptions pageOptions(
@@ -5366,7 +5369,6 @@ void Gui::drawPage(DrawPageFlags &dpFlags)
 
     Gui::firstStepPageNum     = -1;
     Gui::lastStepPageNum      = -1;
-    Gui::savePrevStepPosition =  0;
     Gui::saveGroupStepNum     =  1 + Gui::sa;
     Gui::saveContStepNum      =  1 + Gui::sa;
 

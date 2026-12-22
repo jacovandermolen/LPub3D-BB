@@ -5431,9 +5431,6 @@ bool Preferences::getPreferences()
                 }
             }
 
-            if (dialog->enableFadeSteps() || dialog->enableHighlightStep())
-                lpub->ldrawFile.clearPrevStepPositions();
-
             lpub->mi.clearCustomPartCache();
             lpub->mi.clearCsiCache();
 
