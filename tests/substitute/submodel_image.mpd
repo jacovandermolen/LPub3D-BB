@@ -1,0 +1,39 @@
+0 FILE main.ldr
+0 Treat As Part: the submodel image must show the green hinge
+0 Name: main.ldr
+0 Author: LPub3D-BB test
+1 71 0 8 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 arm.ldr
+0 STEP
+1 14 0 32 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+0 !LPUB INSERT PAGE
+0 !LPUB INSERT BOM
+0 STEP
+0 NOFILE
+0 FILE arm.ldr
+0 arm
+0 Name: arm.ldr
+0 Author: LPub3D-BB test
+0 !LPUB MULTI_STEP BEGIN
+1 0 20 -8 -20 1 0 0 0 1 0 0 0 1 3623.dat
+0 STEP
+0 !LPUB PLI BEGIN SUB 19954.dat 2
+0 !LPUB PART BEGIN IGN
+1 16 50 -16 -10 1 0 0 0 1 0 0 0 1 hinge.ldr
+0 !LPUB PLI END
+0 !LPUB PART END
+0 STEP
+1 4 20 -24 -20 1 0 0 0 1 0 0 0 1 3623.dat
+0 STEP
+0 !LPUB MULTI_STEP END
+0 NOFILE
+0 FILE hinge.ldr
+0 hinge
+0 Name: hinge.ldr
+0 Author: LPub3D-BB test
+1 2 0 0 0 -1 0 0 0 1 0 0 0 -1 2430.dat
+1 2 0 0 0 -0.987688 0 0.156434 0 1 0 -0.156434 0 -0.987688 2429.dat
+0 STEP
+0 NOFILE

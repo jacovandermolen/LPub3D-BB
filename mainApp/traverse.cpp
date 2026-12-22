@@ -6850,7 +6850,6 @@ QStringList Gui::getModelFileContent(QStringList *content, const QString &fileNa
 
     QStringList fileContent;
 
-    bool partIgnore       = false;
     bool buildModIgnore   = false;
     bool displayModelLine = false;
 
@@ -6868,8 +6867,10 @@ QStringList Gui::getModelFileContent(QStringList *content, const QString &fileNa
         split(line,tokens);
         if (tokens.size()) {
             if (tokens[0] != "0") {
-                if (! buildModIgnore && ! partIgnore)
-                fileContent << line;
+                // parts between PART BEGIN IGN and PART END (Treat As Part, substitute part) are
+                // only kept out of the parts list, they are drawn like in the step images
+                if (! buildModIgnore)
+                    fileContent << line;
             } else {
 
                 Where here(fileName,i);
@@ -6905,14 +6906,6 @@ QStringList Gui::getModelFileContent(QStringList *content, const QString &fileNa
                 case BuildModEndModRc:
                 if (getLevel(QString(), BM_END) == BM_BEGIN)
                         buildModIgnore = false;
-                break;
-
-                case PartBeginIgnRc:
-                partIgnore = true;
-                break;
-
-                case PartEndRc:
-                partIgnore = false;
                 break;
 
                 case PartNameRc:
