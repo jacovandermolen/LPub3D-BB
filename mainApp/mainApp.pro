@@ -406,7 +406,8 @@ HEADERS += \
     csiitem.h \
     buildmodarrow.h \
     clickicon.h \
-    clickiconitem.h \
+    stepiconitem.h \
+    stickericon.h \
     declarations.h \
     dependencies.h \
     dialogexportpages.h \
@@ -532,7 +533,8 @@ SOURCES += \
     csiitem.cpp \
     buildmodarrow.cpp \
     clickicon.cpp \
-    clickiconitem.cpp \
+    stepiconitem.cpp \
+    stickericon.cpp \
     partcallout.cpp \
     dependencies.cpp \
     dialogexportpages.cpp \

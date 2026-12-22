@@ -39,6 +39,7 @@
 #include <QStringList>
 
 #include "clickicon.h"
+#include "stickericon.h"
 #include "meta.h"
 #include "lpub.h"
 #include "lc_profile.h"
@@ -3644,7 +3645,8 @@ void ColorMeta::metaKeywords(QStringList &out, QString preamble)
  *   DISPLAY_MODEL
  *   COVER_PAGE
  *   ROTATE_ICON
- *   CLICK_ICON (STYLE BURST|TEXT|RAYS) (SCALE x))
+ *   CLICK_ICON (STYLE BURST|TEXT|RAYS) (SCALE x)
+ *   STICKER_ICON (STYLE SHEET|SQUARE|ROUND) (NUMBER "text") (SCALE x) (POINT x y))
  *   OFFSET x y
  */
 
@@ -3794,7 +3796,7 @@ Rc InsertMeta::parse(QStringList &argv, int index, Where &here)
       ClickIcon::Style style = ClickIcon::Burst;
       if (! ClickIcon::styleFromName(argv[index+1], style))
         rc = FailureRc;
-      insertData.clickIconStyle = style;
+      insertData.iconStyle = style;
       index += 2;
     }
     if (argv.size() - index >= 2 && argv[index] == "SCALE") {
@@ -3803,6 +3805,35 @@ Rc InsertMeta::parse(QStringList &argv, int index, Where &here)
       if (! good || insertData.picScale <= 0.0)
         rc = FailureRc;
       index += 2;
+    }
+  } else if (argv[index] == "STICKER_ICON") {
+    insertData.type = InsertData::InsertStickerIcon;
+    ++index;
+    if (argv.size() - index >= 2 && argv[index] == "STYLE") {
+      StickerIcon::Style style = StickerIcon::Sheet;
+      if (! StickerIcon::styleFromName(argv[index+1], style))
+        rc = FailureRc;
+      insertData.iconStyle = style;
+      index += 2;
+    }
+    if (argv.size() - index >= 2 && argv[index] == "NUMBER") {
+      insertData.stickerNumber = argv[index+1];
+      index += 2;
+    }
+    if (argv.size() - index >= 2 && argv[index] == "SCALE") {
+      bool good;
+      insertData.picScale = argv[index+1].toDouble(&good);
+      if (! good || insertData.picScale <= 0.0)
+        rc = FailureRc;
+      index += 2;
+    }
+    if (argv.size() - index >= 3 && argv[index] == "POINT") {
+      bool ok[2];
+      insertData.iconPoint[0] = argv[index+1].toFloat(&ok[0]);
+      insertData.iconPoint[1] = argv[index+2].toFloat(&ok[1]);
+      if (! ok[0] || ! ok[1])
+        rc = FailureRc;
+      index += 3;
     }
   } else if (argv.size() - index >= 8 && argv[index] == "ARROW") {
     insertData.type = InsertData::InsertArrow;
@@ -3888,9 +3919,20 @@ QString InsertMeta::format(bool local, bool global)
       break;
     case InsertData::InsertClickIcon:
       foo += QString("CLICK_ICON STYLE %1 SCALE %2")
-                     .arg(ClickIcon::styleName(ClickIcon::Style(_value.clickIconStyle)))
+                     .arg(ClickIcon::styleName(ClickIcon::Style(_value.iconStyle)))
                      .arg(_value.picScale,0,'f',3);
       // 0 0 is the top left corner here, so it must be written too
+      if (_value.offsets[0] == 0.0f && _value.offsets[1] == 0.0f)
+        foo += " OFFSET 0 0";
+      break;
+    case InsertData::InsertStickerIcon:
+      foo += QString("STICKER_ICON STYLE %1").arg(StickerIcon::styleName(StickerIcon::Style(_value.iconStyle)));
+      if (! _value.stickerNumber.isEmpty())
+        foo += QString(" NUMBER \"%1\"").arg(_value.stickerNumber);
+      foo += QString(" SCALE %1 POINT %2 %3")
+                     .arg(_value.picScale,0,'f',3)
+                     .arg(double(_value.iconPoint[0]),0,'f',4)
+                     .arg(double(_value.iconPoint[1]),0,'f',4);
       if (_value.offsets[0] == 0.0f && _value.offsets[1] == 0.0f)
         foo += " OFFSET 0 0";
       break;
@@ -3922,12 +3964,12 @@ void InsertMeta::doc(QStringList &out, QString preamble)
 {
   out << preamble + " ( PICTURE <\"file path\"> ) | ( TEXT <\"text\"> <\"#RRGGBB\"> ) | ( RICH_TEXT <\"text\"> ) | ( HTML_TEXT <\"text\"> ) | "
                     "( TEXT PLACEMENT ( TOP | BOTTOM | LEFT | CENTER | RIGHT | TOP_LEFT | TOP_RIGHT | BOTTOM_LEFT | BOTTOM_RIGHT ) (PAGE | PAGE_HEADER | PAGE_FOOTER) ( INSIDE | OUTSIDE )) | "
-                    "( PAGE | BOM | MODEL | DISPLAY_MODEL | COVER_PAGE [ FRONT | BACK ] | ROTATE_ICON | CLICK_ICON [ STYLE ( BURST | TEXT | RAYS ) ] [ SCALE <decimal> ] ) ( OFFSET <decimal X> <decimal Y> )";
+                    "( PAGE | BOM | MODEL | DISPLAY_MODEL | COVER_PAGE [ FRONT | BACK ] | ROTATE_ICON | CLICK_ICON [ STYLE ( BURST | TEXT | RAYS ) ] [ SCALE <decimal> ] | STICKER_ICON [ STYLE ( SHEET | SQUARE | ROUND ) ] [ NUMBER <\"text\"> ] [ SCALE <decimal> ] [ POINT <decimal X> <decimal Y> ] ) ( OFFSET <decimal X> <decimal Y> )";
 }
 
 void InsertMeta::metaKeywords(QStringList &out, QString preamble)
 {
-  out << preamble + " BEGIN BOM BURST CLICK_ICON COVER_PAGE FRONT BACK DISPLAY_MODEL FOR_SUBMODEL HTML_TEXT LOCAL MODEL OFFSET PAGE PICTURE RAYS RICH_TEXT ROTATE_ICON SCALE STYLE SUB TEXT "
+  out << preamble + " BEGIN BOM BURST CLICK_ICON COVER_PAGE FRONT BACK DISPLAY_MODEL FOR_SUBMODEL HTML_TEXT LOCAL MODEL NUMBER OFFSET PAGE PICTURE POINT RAYS RICH_TEXT ROTATE_ICON ROUND SCALE SHEET SQUARE STICKER_ICON STYLE SUB TEXT "
                     "PLACEMENT TOP BOTTOM LEFT CENTER RIGHT TOP_LEFT TOP_RIGHT BOTTOM_LEFT BOTTOM_RIGHT PAGE PAGE_HEADER PAGE_FOOTER INSIDE OUTSIDE";
 }
 /* ------------------ */

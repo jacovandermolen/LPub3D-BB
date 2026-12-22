@@ -47,7 +47,7 @@
 #include "calloutbackgrounditem.h"
 #include "textitem.h"
 #include "rotateiconitem.h"
-#include "clickiconitem.h"
+#include "stepiconitem.h"
 #include "paths.h"
 #include "pagepointer.h"
 #include "lgraphicsscene.h"
@@ -666,7 +666,8 @@ int Gui::addGraphicsPageItems(
                 break;
             case InsertData::InsertRotateIcon:
                 break;
-            case InsertData::InsertClickIcon: // placed on the assembly image, see below
+            case InsertData::InsertClickIcon:
+            case InsertData::InsertStickerIcon: // placed on the assembly image, see below
                 break;
             }
         }
@@ -1098,9 +1099,9 @@ int Gui::addGraphicsPageItems(
         }
     }
 
-    // LPub3D-BB: click icons, placed when the location of the assembly images is known
+    // LPub3D-BB: click and sticker icons, placed when the location of the assembly images is known
 
-    ClickIconItem::addToPage(page,pageBkGrndItem);
+    StepIconItem::addToPage(page,pageBkGrndItem);
 
     // Moved from clearPage() to reduce page update lag.
 

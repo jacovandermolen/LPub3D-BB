@@ -5935,6 +5935,15 @@ void Gui::createActions()
                                                "  to choose another style.\n"));
         lpub->actions.insert(insertClickIconAction->objectName(), Action(QStringLiteral("AssemblyContext.Insert Click Icon"), insertClickIconAction));
 
+        QAction *insertStickerIconAction = commonMenus.addAction(*contextMenu,QIcon(":/resources/stickericon.png"),tr("Insert Sticker Icon"));
+        insertStickerIconAction->setObjectName("insertStickerIconAction.1");
+        insertStickerIconAction->setStatusTip(tr("Show that a sticker goes on this place in the model assembly"));
+        insertStickerIconAction->setWhatsThis(tr("Insert Sticker Icon:\n"
+                                                 "  Right click the place of the sticker to add a numbered sticker icon with\n"
+                                                 "  a line to that place. You can drag the icon and the dot, and right click\n"
+                                                 "  the icon to change the number or the style.\n"));
+        lpub->actions.insert(insertStickerIconAction->objectName(), Action(QStringLiteral("AssemblyContext.Insert Sticker Icon"), insertStickerIconAction));
+
         QAction *addPagePointerAction = commonMenus.addAction(*contextMenu,QIcon(":/resources/addpointer.png"),tr("Place Page Pointer"));
         addPagePointerAction->setObjectName("addPagePointerAction.1");
         addPagePointerAction->setStatusTip(tr("Add pointer from the page to this assembly image"));
