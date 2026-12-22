@@ -29,6 +29,7 @@
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QFormLayout>
+#include <QtMath>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPushButton>
