@@ -5948,6 +5948,15 @@ void Gui::createActions()
                                       "  You can choose to not display current step.\n"));
         lpub->actions.insert(noStepAction->objectName(), Action(QStringLiteral("AssemblyContext.Do Not Show This Step"), noStepAction));
 
+        QAction *endRotationAction = commonMenus.addAction(*contextMenu,QIcon(":/resources/unrotate.png"),tr("End Rotation From This Step (ROTSTEP END)"));
+        endRotationAction->setObjectName("endRotationAction.1");
+        endRotationAction->setStatusTip(tr("Show this step and the steps after it in the normal, not rotated view"));
+        endRotationAction->setWhatsThis(tr("End Rotation From This Step:\n"
+                                           "  End this step with ROTSTEP END, so that this step and the\n"
+                                           "  steps after it are shown in the normal, not rotated view.\n"
+                                           "  Only available when this step is rotated.\n"));
+        lpub->actions.insert(endRotationAction->objectName(), Action(QStringLiteral("AssemblyContext.End Rotation From This Step"), endRotationAction));
+
         QAction *viewCSIFileAction = commonMenus.addAction(*contextMenu,QIcon(":/resources/editldraw.png"),tr("View Step Assembly File"));
         viewCSIFileAction->setObjectName("viewCSIFileAction.1");
         viewCSIFileAction->setStatusTip(tr("View the current LDraw model assembly file in read-only mode"));

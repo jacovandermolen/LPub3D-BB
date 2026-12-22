@@ -482,6 +482,12 @@ void Gui::create3DActions()
     lpub->actions.insert(EnableRotstepRotateAct->objectName(), Action(QStringLiteral("3DViewer.Tools.RotateStep.ROTSTEP Rotate"), EnableRotstepRotateAct));
     connect(EnableRotstepRotateAct, SIGNAL(triggered()), this, SLOT(enableVisualBuildModification()));
 
+    EndStepRotationAct = new QAction(QIcon(":/resources/unrotate.png"),tr("End Rotation From This Step (ROTSTEP END)"),this);
+    EndStepRotationAct->setObjectName("EndStepRotationAct.4");
+    EndStepRotationAct->setStatusTip(tr("Show this step and the steps after it in the normal, not rotated view"));
+    lpub->actions.insert(EndStepRotationAct->objectName(), Action(QStringLiteral("3DViewer.Tools.RotateStep.End Rotation"), EndStepRotationAct));
+    connect(EndStepRotationAct, SIGNAL(triggered()), this, SLOT(endStepRotation()));
+
     TransformAct = new QAction(tr("Transform"), this);
     TransformAct->setObjectName("TransformAct.4");
     TransformAct->setStatusTip(tr("Transform Options"));
@@ -883,6 +889,7 @@ void Gui::create3DMenus()
      gMainWindow->GetToolsMenu()->addAction(gMainWindow->mActions[LC_EDIT_ACTION_BUILD_MOD]);
      gMainWindow->GetToolsMenu()->addAction(gMainWindow->mActions[LC_EDIT_ACTION_ROTATE]);
      gMainWindow->GetToolsMenu()->addAction(gMainWindow->mActions[LC_EDIT_ACTION_ROTATESTEP]);
+     gMainWindow->GetToolsMenu()->addAction(EndStepRotationAct);
      gMainWindow->GetToolsMenu()->addAction(gMainWindow->mActions[LC_EDIT_ACTION_MOVE]);
      gMainWindow->GetToolsMenu()->addAction(gMainWindow->mActions[LC_EDIT_ACTION_INSERT]);
      gMainWindow->GetToolsMenu()->addAction(gMainWindow->mActions[LC_EDIT_ACTION_DELETE]);
@@ -957,6 +964,8 @@ void Gui::create3DMenus()
      RotateStepActionMenu = new QMenu(tr("Rotate Step"),this);
      RotateStepActionMenu->addAction(EnableRotstepRotateAct);
      RotateStepActionMenu->addAction(EnableBuildModRotateAct);
+     RotateStepActionMenu->addSeparator();
+     RotateStepActionMenu->addAction(EndStepRotationAct);
      gMainWindow->mActions[LC_EDIT_ACTION_ROTATE]->setMenu(RotateStepActionMenu);
 
      SnapshotMenu = new QMenu(tr("Snapshot Settings"),this);
@@ -3106,43 +3115,70 @@ void Gui::SetRotStepCommand()
 
         currentStep->rotStepMeta.setValue(saveRotStepData);
 
-        // A ROTSTEP rotates the step it ends, so it takes the place of the STEP or ROTSTEP
-        // line at the end of the current step. The line that gave the step its present
-        // rotation can be in an earlier step or in the parent model: never change that one.
-        static QRegularExpression stepRx("^0\\s+(STEP|ROTSTEP)\\b");
-        static QRegularExpression endOfFileRx("^0\\s+(NOFILE|FILE)\\b");
-        const Where top    = currentStep->topOfStep();
-        const Where bottom = currentStep->bottomOfStep();
-        const int numLines = lpub->ldrawFile.size(top.modelName);
-
-        Where here = top;
-        bool endFound = false;
-        if (bottom.modelName == top.modelName && bottom.lineNumber > top.lineNumber && bottom.lineNumber < numLines) {
-            here = bottom;
-            endFound = gui->readLine(here).trimmed().contains(stepRx);
-        }
-        if (!endFound) {
-            bool stepParts = false;
-            for (here = top; here.lineNumber < numLines; ++here) {
-                const QString line = gui->readLine(here).trimmed();
-                if (line.contains(endOfFileRx))
-                    break;
-                if (line.startsWith(QLatin1String("1 ")))
-                    stepParts = true;
-                else if (stepParts && line.contains(stepRx)) {
-                    endFound = true;
-                    break;
-                }
-            }
-        }
-
-        if (endFound)
-            currentStep->mi(it)->replaceMeta(here, metaString);
-        else // last step without a STEP line
-            currentStep->mi(it)->insertMeta(here, metaString);
+        setStepEndCommand(currentStep, currentStep->mi(it), metaString);
     } else {
         emit messageSig(LOG_WARNING,tr("No current step was detected. Cannot apply the ROTSTEP command."), true/*showMessage*/);
     }
+}
+
+void Gui::setStepEndCommand(Step *step, MetaItem *mi, const QString &command)
+{
+    // A ROTSTEP rotates the step it ends, so it takes the place of the STEP or ROTSTEP
+    // line at the end of the step. The line that gave the step its present rotation
+    // can be in an earlier step or in the parent model: never change that one.
+    static QRegularExpression stepRx("^0\\s+(STEP|ROTSTEP)\\b");
+    static QRegularExpression endOfFileRx("^0\\s+(NOFILE|FILE)\\b");
+    const Where top    = step->topOfStep();
+    const Where bottom = step->bottomOfStep();
+    const int numLines = lpub->ldrawFile.size(top.modelName);
+
+    Where here = top;
+    bool endFound = false;
+    if (bottom.modelName == top.modelName && bottom.lineNumber > top.lineNumber && bottom.lineNumber < numLines) {
+        here = bottom;
+        endFound = gui->readLine(here).trimmed().contains(stepRx);
+    }
+    if (!endFound) {
+        bool stepParts = false;
+        for (here = top; here.lineNumber < numLines; ++here) {
+            const QString line = gui->readLine(here).trimmed();
+            if (line.contains(endOfFileRx))
+                break;
+            if (line.startsWith(QLatin1String("1 ")))
+                stepParts = true;
+            else if (stepParts && line.contains(stepRx)) {
+                endFound = true;
+                break;
+            }
+        }
+    }
+
+    if (endFound)
+        mi->replaceMeta(here, command);
+    else // last step without a STEP line
+        mi->insertMeta(here, command);
+}
+
+void Gui::endStepRotation(Step *step)
+{
+    if (!step || !step->csiItem || !step->rotStepMeta.isRotated())
+        return;
+
+    lpub->ldrawFile.setViewerStepModified(step->viewerStepKey);
+
+    setStepEndCommand(step, step->csiItem, QLatin1String("0 ROTSTEP END"));
+}
+
+void Gui::endStepRotation()
+{
+    Step *currentStep = Gui::getCurrentStep();
+
+    if (!currentStep || !currentStep->rotStepMeta.isRotated()) {
+        emit messageSig(LOG_INFO,tr("The current step is not rotated, so there is no rotation to end."), true/*showMessage*/);
+        return;
+    }
+
+    endStepRotation(currentStep);
 }
 
 void Gui::ShowStepRotationStatus()
