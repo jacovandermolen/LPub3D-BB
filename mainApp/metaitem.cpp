@@ -3500,6 +3500,20 @@ int MetaItem::displayModelStepExists(Rc &rc, bool deleteStep)
 
   auto thisLine = [&] (const Where &here) { return deleteStep ? 0 : here.lineNumber; };
 
+  // true if a STEP or ROTSTEP closes the last parts before this line, so the final model can follow it
+  auto stepClosedBefore = [&] (const Where &here) {
+    static QRegularExpression stepRx("^0\\s+(?:STEP\\s*$|ROTSTEP)");
+    static QRegularExpression partRx("^[1-5]\\s+");
+    for (int i = here.lineNumber - 1; i >= 0; i--) {
+      const QString line = lpub->ldrawFile.readLine(here.modelName,i).trimmed();
+      if (line.contains(stepRx))
+        return true;
+      if (line.contains(partRx))
+        return false;
+    }
+    return true;
+  };
+
   emit lpub->messageSig(LOG_INFO, QObject::tr("Final model check starting at line: %1...").arg(here.lineNumber));
 
   for ( ; here >= 0; here--) {                               //scan from bottom to top of file
@@ -3515,7 +3529,11 @@ int MetaItem::displayModelStepExists(Rc &rc, bool deleteStep)
       emit gui->messageSig(LOG_DEBUG, QObject::tr("Insert Final Model - hit end of StepGroup or Callout - Ok to insert Model at line: %1").arg(here.lineNumber));
 #endif
 //*/
-      return thisLine(here);                                 //reached a valid boundary so return line number
+      if (stepClosedBefore(here))
+        return thisLine(here);                               //reached a valid boundary so return line number
+      if (saveHere.lineNumber)                               //the step ends after the StepGroup or Callout (e.g. 0 !LPUB CALLOUT END, 0 STEP)
+        return thisLine(saveHere);                           //so place the final model after that step
+      return thisLine(bottom - 1);                           //the last step is not closed so insert model at EOF
     } else if (rc == InsertFinalModelRc ) {                  //check for inserted final model
       emit lpub->messageSig(LOG_INFO, QObject::tr("Final model detected at line: %1").arg(here.lineNumber));
       return here.lineNumber /*DT_FINAL_MODEL*/;
