@@ -480,6 +480,7 @@ public:
   void insertPage(QString &meta);
   bool appendPage(QString &meta, Where &where, int = 0/*option*/);
   bool insertFinalModelStep(int atLine);
+  bool finalModelStepHasUserLines(int finalModelLine);
   void insertDisplayModelStep(Where &here, bool = false);
   bool deleteFinalModelStep(bool = false);
   bool insertFinalModelStep();

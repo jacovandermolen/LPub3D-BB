@@ -337,6 +337,25 @@ bool Gui::stepContains(Where &here, const QRegularExpression &lineRx, QString &r
     return found;
 }
 
+// True if the step at 'here' holds a bill of materials but no parts and no other command that
+// makes a page. Such a step needs its own page, also without 0 !LPUB INSERT PAGE.
+bool Gui::isBomOnlyStep(const Where &here)
+{
+    static const QRegularExpression stepRx("^0\\s+(?:STEP\\s*$|ROTSTEP|NOFILE|FILE\\s)");
+    static const QRegularExpression otherRx("^[1-5]\\s+|^0\\s+!?LPUB\\s+(?:INSERT\\s+(?:PAGE|MODEL|DISPLAY_MODEL|COVER_PAGE)|MULTI_STEP|CALLOUT|NOSTEP|BUILD_MOD|PLI\\s+BEGIN|PART\\s+BEGIN)|^0\\s+BUFEXCHG");
+    const int numLines = lpub->ldrawFile.size(here.modelName);
+    for (int direction : {-1, 1}) {
+        for (int i = here.lineNumber + direction; i >= 0 && i < numLines; i += direction) {
+            const QString line = lpub->ldrawFile.readLine(here.modelName, i).trimmed();
+            if (line.contains(stepRx))
+                break;
+            if (line.contains(otherRx))
+                return false;
+        }
+    }
+    return true;
+}
+
 // general case string
 bool Gui::stepContains(Where &topOfStep, const QString &value)
 {

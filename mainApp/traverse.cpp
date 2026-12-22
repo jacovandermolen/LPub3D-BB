@@ -1781,6 +1781,11 @@ int Gui::drawPage(
                     // nothing to display in 3D Window
                     //if (! Gui::exporting())
                     //    emit clearViewerWindowSig();
+                    if (!multiStep && !opts.calledOut && Gui::isBomOnlyStep(opts.current)) {
+                        partsAdded = true; // as INSERT PAGE
+                        if (! Gui::exporting())
+                            emit gui->clearViewerWindowSig();
+                    }
                 }
 
                 if (insertData.type == InsertData::InsertText ||
@@ -4308,6 +4313,12 @@ int Gui::findPage(
                 opts.flags.partsAdded = true;
                 break;
 
+            case InsertRc:
+                if (meta.LPub.insert.value().type != InsertData::InsertBom ||
+                    opts.flags.stepGroup || opts.flags.callout || !Gui::isBomOnlyStep(opts.current))
+                    break;
+                // a bill of materials in its own step makes a page
+                Q_FALLTHROUGH();
             case InsertPageRc:
                 opts.flags.stepPage   = true;
                 opts.flags.partsAdded = true;
