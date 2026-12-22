@@ -319,6 +319,11 @@ protected:
 	void DrawBackground(int CurrentTileRow, int TotalTileRows, int CurrentTileHeight) const;
 	void DrawViewport() const;
 	void DrawAxes() const;
+/*** LPub3D Mod - highlight outline ***/
+	bool DrawOutlineIds(int Scale, int TileLeft, int TileTop, int TileWidth, int TileHeight, int TotalWidth);
+	void DrawOutlineOnImage(int TotalTileRows, int TotalTileColumns);
+	void DrawOutlineOverlay();
+/*** LPub3D Mod end ***/
 
 	void DrawSelectZoomRegionOverlay();
 	void DrawRotateViewOverlay();
@@ -367,6 +372,9 @@ protected:
 
 	QImage mRenderImage;
 	std::unique_ptr<QOpenGLFramebufferObject> mRenderFramebuffer;
+/*** LPub3D Mod - highlight outline ***/
+	std::vector<quint16> mOutlineIds;
+/*** LPub3D Mod end ***/
 	bool mOverrideBackgroundColor = false;
 	quint32 mBackgroundColor = 0;
 

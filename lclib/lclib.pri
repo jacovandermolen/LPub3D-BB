@@ -47,6 +47,7 @@ HEADERS += \
     common/lc_model.h \
     common/lc_modellistdialog.h \
     common/lc_objectproperty.h \
+    common/lc_outline.h \
     common/lc_pagesetupdialog.h \
     common/lc_partpalettedialog.h \
     common/lc_partselectionpopup.h \
@@ -123,6 +124,7 @@ SOURCES += \
     common/lc_model.cpp \
     common/lc_modellistdialog.cpp \
     common/lc_objectproperty.cpp \
+    common/lc_outline.cpp \
     common/lc_pagesetupdialog.cpp \
     common/lc_partpalettedialog.cpp \
     common/lc_partselectionpopup.cpp \

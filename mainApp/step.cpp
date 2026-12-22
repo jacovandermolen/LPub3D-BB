@@ -343,6 +343,14 @@ int Step::createCsi(
 
   QString key = QString("%1_%2").arg(keyPart1, keyPart2);
 
+  // the outline of the highlighted parts is part of the image
+  const float outlineWidth = meta.LPub.highlightStep.lineWidth.value();
+  const QString outlineColour = meta.LPub.highlightStep.color.value();
+  if (csiStepMeta.highlightStep.enable.value() || Preferences::enableHighlightStep)
+      key.append(QString("_outline_%1_%2")
+                         .arg(double(outlineWidth))
+                         .arg(QString(outlineColour).remove('#')));
+
   // populate png name
   pngName = QDir::toNativeSeparators(QString("%1%2%3.png").arg(csiPngFilePath, QDir::separator(), key));
 
@@ -589,6 +597,8 @@ int Step::createCsi(
       viewerOptions->LPubFadeHighlight = lpubFadeHighlight;
       viewerOptions->FadeParts      = csiStepMeta.fadeSteps.enable.value() || Preferences::enableFadeSteps;
       viewerOptions->HighlightParts = csiStepMeta.highlightStep.enable.value() || Preferences::enableHighlightStep;
+      viewerOptions->HighlightLineWidth = outlineWidth;
+      viewerOptions->HighlightColor = outlineColour;
       viewerOptions->AutoEdgeColor  = aecm->enable.value();
       viewerOptions->EdgeContrast   = aecm->contrast.value();
       viewerOptions->EdgeSaturation = aecm->saturation.value();
@@ -775,7 +785,7 @@ QStringList Step::configureModelStep(const QStringList &csiParts, Where &current
   }
 
   QString highlightColour    = Preferences::highlightStepColour;
-  int highlightStepLineWidth = Preferences::highlightStepLineWidth;
+  float highlightStepLineWidth = Preferences::highlightStepLineWidth;
   if (Gui::m_highlightStepSetup || csiStepMeta.highlightStep.setup.value()) {
     highlightStepLineWidth   = csiStepMeta.highlightStep.lineWidth.value();
     highlightColour          = csiStepMeta.highlightStep.color.value();
@@ -956,7 +966,7 @@ QStringList Step::configureModelStep(const QStringList &csiParts, Where &current
                 emit lpub->messageSig(LOG_WARNING, QObject::tr("Specified highlight colour is invalid [%1] ").arg(argv[2]));
             } else
             if (argv.size() == 4) {
-              int width = argv[2].toDouble(&ok);
+              float width = argv[2].toFloat(&ok);
               if (ok)
                 highlightStepLineWidth = width;
               QColor colour(argv[3]);

@@ -2522,9 +2522,28 @@ HighlightStepGui::HighlightStepGui(
 
   grid->addWidget(colorButton,3,1,1,2);
 
-  // line width is only used by the removed LDGLite renderer
-  lineWidthSpin = nullptr;
-  button = nullptr;
+  // outline width row
+
+  grid->addWidget(new QLabel(tr("Outline Width"),parent),4,0);
+
+  lineWidthSpin = new QDoubleSpinBox(parent);
+  lineWidthSpin->setRange(_meta->lineWidth._min,_meta->lineWidth._max);
+  lineWidthSpin->setSingleStep(0.25);
+  lineWidthSpin->setDecimals(2);
+  lineWidthSpin->setSuffix(tr(" pt"));
+  lineWidthSpin->setValue(data);
+  lineWidthSpin->setToolTip(tr("Width of the outline around the highlighted parts"));
+  connect(lineWidthSpin,SIGNAL(valueChanged(double)),
+          this,         SLOT(  enableReset(double)));
+  connect(lineWidthSpin,SIGNAL(valueChanged(double)),
+          this,         SLOT(  lineWidthChanged(double)));
+  grid->addWidget(lineWidthSpin,4,1);
+
+  button = new QPushButton(tr("Reset"),parent);
+  button->setEnabled(false);
+  connect(button,SIGNAL(clicked(bool)),
+          this,  SLOT(  spinReset(bool)));
+  grid->addWidget(button,4,2);
 
   if (parent) {
     parent->setLayout(grid);
@@ -2545,7 +2564,7 @@ HighlightStepGui::HighlightStepGui(
   lineWidthModified = false;
 }
 
-void HighlightStepGui::enableReset(int value)
+void HighlightStepGui::enableReset(double value)
 {
   if (button)
     button->setEnabled(value != data);
@@ -2609,10 +2628,12 @@ void HighlightStepGui::valueChanged(bool checked)
 }
 
 
-void HighlightStepGui::lineWidthChanged(int value)
+void HighlightStepGui::lineWidthChanged(double value)
 {
-  meta->lineWidth.setValue(value);
-  modified = lineWidthModified = value != data;
+  meta->lineWidth.setValue(float(value));
+  lineWidthModified = value != data;
+  if (!modified)
+    modified = lineWidthModified;
 }
 
 void HighlightStepGui::apply(

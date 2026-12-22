@@ -311,6 +311,9 @@ public:
 	void UpdateTrainTrackConnections(lcPiece* TrackPiece, bool IgnoreSelected) const;
 	void UpdateSelectedPiecesTrainTrackConnections();
 
+/*** LPub3D Mod - highlight outline ***/
+	std::map<const lcPiece*, quint16> GetOutlineIds() const;
+/*** LPub3D Mod end ***/
 	void GetScene(lcScene* Scene, const lcCamera* ViewCamera, bool AllowHighlight, bool AllowFade) const;
 	void AddSubModelRenderMeshes(lcScene* Scene, const lcMatrix44& WorldMatrix, int DefaultColorIndex, lcRenderMeshState RenderMeshState, bool ParentActive) const;
 	QImage GetStepImage(bool Zoom, int Width, int Height, lcStep Step);

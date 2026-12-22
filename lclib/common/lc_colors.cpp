@@ -54,7 +54,7 @@ static void lcAdjustStudStyleColors(std::vector<lcColor>& Colors, lcStudStyle St
 		{
 			if (Color.Code == LC_STUD_CYLINDER_COLOR_CODE)
 				continue;
-			else if (Preferences.mBlackEdgeColorEnabled && Color.Code == 0)
+			else if (Preferences.mBlackEdgeColorEnabled && (Color.Code == 0 || Color.Code == 1100)) // 1100: LPub highlight black
 				Color.Edge = BlackEdge;
 			else if (Preferences.mDarkEdgeColorEnabled && ValueLuminescence < LightDarkControl)
 				Color.Edge = DarkEdge;
@@ -229,28 +229,12 @@ static std::vector<lcColor> lcParseColorFile(lcFile& File)
 /*** LPub3D Mod - load color entry ***/
 bool lcLoadColorFile(lcFile& File, lcStudStyle StudStyle, bool Update, bool LPubColor)
 {
+	Q_UNUSED(LPubColor)
 	std::vector<lcColor> Colors = lcParseColorFile(File);
 	const bool Valid = !Colors.empty();
 
 	if (Valid)
-	{
-		bool LPubHighlightColor = false;
-
-		if (LPubColor)
-		{
-			if ((LPubHighlightColor = gApplication->LPubHighlightParts()))
-			{
-				char Code[32];
-				lcColor& Color = Colors.front();
-				snprintf(Code, sizeof(Code), "%d", Color.Code);
-				LPubHighlightColor  = strncmp(LPUB3D_COLOUR_HIGHLIGHT_PREFIX, Code, 3) == 0;
-				LPubHighlightColor &= strncmp(LPUB3D_COLOUR_HIGHLIGHT_NAME_PREFIX, Color.SafeName, 7) == 0;
-			}
-		}
-
-		if (!LPubHighlightColor)
-			lcAdjustStudStyleColors(Colors, StudStyle);
-	}
+		lcAdjustStudStyleColors(Colors, StudStyle);
 
 /*** LPub3D Mod - load color entry ***/
 	bool Found = Update ? true : false;

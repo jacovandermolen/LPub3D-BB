@@ -3047,7 +3047,7 @@ public:
   LPubFaHiMeta lpubHighlight;
   BoolMeta     setup;
   StringMeta   color;
-  IntMeta      lineWidth;
+  FloatMeta    lineWidth;   // width of the outline around the highlighted parts, in points
   void setPreferences(bool reset = false);
   HighlightStepMeta();
   virtual void init(BranchMeta *parent, QString name);
