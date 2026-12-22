@@ -412,8 +412,20 @@ void Gui::displayPage()
     if (Gui::abortProcess()) {
       QApplication::restoreOverrideCursor();
       if (Preferences::modeGUI) {
-        if (Gui::displayPageNum > (1 + Gui::pa)) {
-          gui->restorePreviousPage();
+        static bool restoringPage = false;
+        // The steps of the aborted page are gone. Remove the items that still refer to
+        // them: a click on such an item crashed.
+        gui->clearPage(true);
+        if (restoringPage) {
+          // the previous page cannot be drawn either: leave the page empty, but let the user go on
+          gui->resumeAfterAbort();
+        } else if (Gui::displayPageNum > (1 + Gui::pa)) {
+          // draw the previous page again. The abort must be off, or nothing is drawn.
+          restoringPage = true;
+          gui->resumeAfterAbort();
+          Gui::pageDirection = PAGE_PREVIOUS;
+          Gui::displayPage();
+          restoringPage = false;
         } else {
           Gui::setAbortProcess(false);
           gui->closeModelFile();
@@ -1352,6 +1364,30 @@ bool Gui::processPageRange(const QString &range)
       return true;
     }
   return false;
+}
+
+/*
+ * After an aborted page draw or page count: use the last known page count, clear the
+ * abort and enable the navigation again, so the user can still go to other pages.
+ */
+void Gui::resumeAfterAbort()
+{
+    Gui::setAbortProcess(false);
+    Gui::maxPages = qMax(Gui::maxPages, Gui::saveMaxPages);
+    if (Gui::displayPageNum > Gui::maxPages)
+        Gui::displayPageNum = Gui::maxPages;
+    Gui::suspendFileDisplay = false;
+    if (Gui::countWaitForFinished())
+        Gui::setCountWaitForFinished(false);
+    Gui::pageProcessRunning = PROC_NONE;
+    if (Preferences::modeGUI && !Gui::exporting()) {
+        gui->setPageLineEdit->setText(QString("%1 of %2").arg(Gui::displayPageNum).arg(Gui::maxPages));
+        gui->enableEditActions();
+        if (!Gui::ContinuousPage())
+            gui->enableNavigationActions(true);
+        if (waitingSpinner->isSpinning())
+            waitingSpinner->stop();
+    }
 }
 
 void Gui::restorePreviousPage()

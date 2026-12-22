@@ -2045,6 +2045,7 @@ private slots:
     void closeFileOperations();
     void reloadFromDisk();
     void restorePreviousPage();
+    void resumeAfterAbort();
     void updateOpenWithActions();
     void updateRecentFileActions();
     void closeModelFile();
