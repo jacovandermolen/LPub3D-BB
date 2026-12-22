@@ -287,8 +287,9 @@ int SubModel::createSubModelImage(
 
   QString key = QString("%1_%2").arg(keyPart1, keyPart2);
 
+  // raise the number when the drawing changes, so that images of an older version are not used
   imageName = QDir::toNativeSeparators(QDir::currentPath() + "/" +
-                                       Paths::submodelDir + "/" + key.toLower() + ".png");
+                                       Paths::submodelDir + "/" + key.toLower() + "_v2.png");
 
   // define ldr file name
   QStringList ldrNames = QStringList()

@@ -12,3 +12,9 @@
 
 *Change Substitute Part* on an entry that still has colour 16 proposes the
 colour of the parts. A colour you choose in the dialog always wins.
+
+# Submodel image
+
+`submodel_image.mpd`: on page 2 the submodel image next to the parts list must
+show the green hinge, like the step images do. The parts list and the BOM show
+19954 instead of the two hinge plates.
