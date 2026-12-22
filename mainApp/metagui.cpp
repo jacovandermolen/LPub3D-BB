@@ -2455,14 +2455,14 @@ HighlightStepGui::HighlightStepGui(
       parent->setWhatsThis(lpubWT(WT_GUI_HIGHLIGHT_CURRENT_STEP, parent->title()));
   } else {
       setLayout(grid);
-      setWhatsThis(lpubWT(WT_GUI_HIGHLIGHT_CURRENT_STEP, tr("Highlight Step")));
+      setWhatsThis(lpubWT(WT_GUI_HIGHLIGHT_CURRENT_STEP, tr("Outline Step")));
   }
 
   // enable highlight row
 
-  highlightCheck = new QCheckBox(tr("Enable Highlight Step"), parent);
+  highlightCheck = new QCheckBox(tr("Enable Outline Step"), parent);
   highlightCheck->setChecked(_meta->enable.value());
-  highlightCheck->setToolTip(tr("Turn on global highlight current step."));
+  highlightCheck->setToolTip(tr("Draw an outline around the new parts of each step."));
 
   connect(highlightCheck,SIGNAL(clicked(bool)),
           this,          SLOT( valueChanged(bool)));
@@ -2473,10 +2473,10 @@ HighlightStepGui::HighlightStepGui(
 
   bool obligatory = Preferences::preferredRenderer != RENDERER_NATIVE;
   QString const toolTip = obligatory
-                              ? tr("LPub highlight is obligatory when preferred renderer is %1.").arg(rendererNames[RENDERER_NATIVE])
-                              : tr("LPub highlight is optional when preferred renderer is %1.").arg(rendererNames[RENDERER_NATIVE]);
+                              ? tr("LPub outline is obligatory when preferred renderer is %1.").arg(rendererNames[RENDERER_NATIVE])
+                              : tr("LPub outline is optional when preferred renderer is %1.").arg(rendererNames[RENDERER_NATIVE]);
 
-  lpubHighlightCheck = new QCheckBox(tr("Use LPub Highlight Step"), parent);
+  lpubHighlightCheck = new QCheckBox(tr("Use LPub Outline Step"), parent);
   lpubHighlightCheck->setChecked(_meta->lpubHighlight.value() || obligatory);
   lpubHighlightCheck->setEnabled(!obligatory);
   lpubHighlightCheck->setToolTip(toolTip);
@@ -2488,9 +2488,9 @@ HighlightStepGui::HighlightStepGui(
 
   // fade setup row
 
-  setupCheck = new QCheckBox(tr("Setup LPub Highlight Step"), parent);
+  setupCheck = new QCheckBox(tr("Setup LPub Outline Step"), parent);
   setupCheck->setChecked(_meta->setup.value());
-  setupCheck->setToolTip(tr("Setup LPub highlight step. Check to use LPub highlight current step or step parts locally."));
+  setupCheck->setToolTip(tr("Setup LPub outline step. Check to outline the current step or step parts locally."));
 
   connect(setupCheck,SIGNAL(stateChanged(int)),
           this, SLOT(valueChanged(int)));
@@ -2515,7 +2515,7 @@ HighlightStepGui::HighlightStepGui(
   grid->addWidget(colorExample,3,0);
 
   colorButton = new QPushButton(parent);
-  colorButton->setText(tr("Highlight Color..."));
+  colorButton->setText(tr("Outline Color..."));
 
   connect(colorButton,SIGNAL(clicked(bool)),
                  this, SLOT(colorChange(bool)));
@@ -2532,7 +2532,7 @@ HighlightStepGui::HighlightStepGui(
   lineWidthSpin->setDecimals(2);
   lineWidthSpin->setSuffix(tr(" pt"));
   lineWidthSpin->setValue(data);
-  lineWidthSpin->setToolTip(tr("Width of the outline around the highlighted parts"));
+  lineWidthSpin->setToolTip(tr("Width of the outline around the new parts"));
   connect(lineWidthSpin,SIGNAL(valueChanged(double)),
           this,         SLOT(  enableReset(double)));
   connect(lineWidthSpin,SIGNAL(valueChanged(double)),
@@ -2585,7 +2585,7 @@ void HighlightStepGui::colorChange(bool clicked)
   Q_UNUSED(clicked);
   QColorDialog::ColorDialogOptions options = QColorDialog::ShowAlphaChannel;
   QColor oldHighlightColour = colorExample->palette().window().color();
-  QColor highlightColour = QColorDialog::getColor(oldHighlightColour, this, tr("Highlight Colour"), options);
+  QColor highlightColour = QColorDialog::getColor(oldHighlightColour, this, tr("Outline Colour"), options);
   if (highlightColour.isValid()) {
     QString styleSheet =
       QString("QLabel { background-color: rgba(%1, %2, %3, %4); }")
@@ -3193,8 +3193,8 @@ void FinalModelEnabledGui::apply(QString &modelName)
 {
   if (modified) {
     Preferences::finalModelEnabled = meta->value();
-    changeMessage = meta->value() ? tr("Fade/Highlight final model step is Enabled") :
-                                    tr("Fade/Highlight final model step is Disabled");
+    changeMessage = meta->value() ? tr("Fade/Outline final model step is Enabled") :
+                                    tr("Fade/Outline final model step is Disabled");
     emit gui->messageSig(LOG_INFO, changeMessage);
     MetaItem mi;
     mi.setGlobalMeta(modelName,meta);

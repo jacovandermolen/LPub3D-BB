@@ -2139,7 +2139,7 @@ void Gui::clearCustomPartCache(bool silent)
   }
 
   QMessageBox::StandardButton ret = QMessageBox::Ok;
-  QString message = tr("Fade and highlight parts in %1 will be deleted. The current model parts will be regenerated. "
+  QString message = tr("Fade and outline parts in %1 will be deleted. The current model parts will be regenerated. "
                        "Regenerated files will be updated in %2.")
                        .arg(Paths::customDir,
                             Preferences::validLDrawCustomArchive);
@@ -5538,11 +5538,11 @@ void Gui::createActions()
     lpub->actions.insert(fadeStepsSetupAct->objectName(), Action(QStringLiteral("Configuration.Build Instructions Setup.Fade Steps Setup"), fadeStepsSetupAct));
     connect(fadeStepsSetupAct, SIGNAL(triggered()), gui, SLOT(fadeStepsSetup()));
 
-    QAction *highlightStepSetupAct = new QAction(QIcon(":/resources/highlightstepsetup.png"),tr("Highlight Step Setup..."), gui);
+    QAction *highlightStepSetupAct = new QAction(QIcon(":/resources/highlightstepsetup.png"),tr("Outline Step Setup..."), gui);
     highlightStepSetupAct->setObjectName("highlightStepSetupAct.1");
     highlightStepSetupAct->setEnabled(false);
-    highlightStepSetupAct->setStatusTip(tr("Highlight parts in current step"));
-    lpub->actions.insert(highlightStepSetupAct->objectName(), Action(QStringLiteral("Configuration.Build Instructions Setup.Highlight Step Setup"), highlightStepSetupAct));
+    highlightStepSetupAct->setStatusTip(tr("Set up the outline around the new parts of each step"));
+    lpub->actions.insert(highlightStepSetupAct->objectName(), Action(QStringLiteral("Configuration.Build Instructions Setup.Outline Step Setup"), highlightStepSetupAct));
     connect(highlightStepSetupAct, SIGNAL(triggered()), gui, SLOT(highlightStepSetup()));
 
     QAction *useSystemEditorAct = new QAction(tr("Use System Editor"),gui);
@@ -5575,7 +5575,7 @@ void Gui::createActions()
 
     QAction *editLDrawColourPartsAct = new QAction(QIcon(":/resources/editldrawcolourparts.png"),tr("LDraw Static Color Parts List"), gui);
     editLDrawColourPartsAct->setObjectName("editLDrawColourPartsAct.1");
-    editLDrawColourPartsAct->setStatusTip(tr("Add/Edit the list of LDraw static color parts used to process fade and highlight steps"));
+    editLDrawColourPartsAct->setStatusTip(tr("Add/Edit the list of LDraw static color parts used to process fade and outline steps"));
     lpub->actions.insert(editLDrawColourPartsAct->objectName(), Action(QStringLiteral("Configuration.Edit Parameter Files.LDraw Static Color Parts List"), editLDrawColourPartsAct));
     connect(editLDrawColourPartsAct, SIGNAL(triggered()), gui, SLOT(editLDrawColourParts()));
 
@@ -5735,7 +5735,7 @@ void Gui::createActions()
     QAction *clearCustomPartCacheAct = new QAction(QIcon(":/resources/clearcustompartcache.png"),tr("Custom LDraw Files Cache"), gui);
     clearCustomPartCacheAct->setObjectName("clearCustomPartCacheAct.1");
     clearCustomPartCacheAct->setShortcut(QStringLiteral("Alt+C"));
-    clearCustomPartCacheAct->setStatusTip(tr("Reset fade and highlight LDraw colour part file cache"));
+    clearCustomPartCacheAct->setStatusTip(tr("Reset fade and outline LDraw colour part file cache"));
     lpub->actions.insert(clearCustomPartCacheAct->objectName(), Action(QStringLiteral("Configuration.Reset Cache.Custom LDraw Files Cache"), clearCustomPartCacheAct));
     connect(clearCustomPartCacheAct, SIGNAL(triggered()), gui, SLOT(clearCustomPartCache()));
 
@@ -6192,7 +6192,7 @@ void Gui::createActions()
         lpub->actions.insert(refreshSubmodelCacheAction->objectName(), Action(QStringLiteral("SharedContext.Reset Step Assembly Image Cache"), refreshSubmodelCacheAction));
 
         QAction *highlightStepAction = commonMenus.highlightStepMenu(*contextMenu,name);
-        lpub->actions.insert(highlightStepAction->objectName(), Action(QStringLiteral("SharedContext.Highlight Step"), highlightStepAction));
+        lpub->actions.insert(highlightStepAction->objectName(), Action(QStringLiteral("SharedContext.Outline Step"), highlightStepAction));
 
         QAction *fadeStepsAction = commonMenus.fadeStepsMenu(*contextMenu,name);
         lpub->actions.insert(fadeStepsAction->objectName(), Action(QStringLiteral("SharedContext.Fade Steps"), fadeStepsAction));

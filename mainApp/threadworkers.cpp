@@ -135,7 +135,7 @@ void PartWorker::ldsearchDirPreferences() {
   }
 
   emit gui->messageSig(LOG_INFO,(doFadeStep() ? tr("Fade Steps is ON.") : tr("Fade Steps is OFF.")));
-  emit gui->messageSig(LOG_INFO,(doHighlightStep() ? tr("Highlight Step is ON.") : tr("Highlight Step is OFF.")));
+  emit gui->messageSig(LOG_INFO,(doHighlightStep() ? tr("Outline Step is ON.") : tr("Outline Step is OFF.")));
 
   // LDrawINI not found and not reset so load registry key
   bool ldSearchDirsSettingKeyExist = Settings.contains(QString("%1/%2").arg(SETTINGS,_ldSearchDirsKey));

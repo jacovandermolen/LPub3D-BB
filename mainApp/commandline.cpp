@@ -620,7 +620,7 @@ int LPub::processCommandLine()
   if (highlightStep && highlightStep != Preferences::enableHighlightStep)
   {
       Preferences::enableHighlightStep = highlightStep;
-      message = tr("Highlight Step set to ON.");
+      message = tr("Outline Step set to ON.");
       emit messageSig(LOG_INFO,message);
   }
 
@@ -630,7 +630,7 @@ int LPub::processCommandLine()
       if (ParsedColor.isValid() &&
           highlightStepColour.toLower() != Preferences::highlightStepColour.toLower())
       {
-          message = tr("Highlight Step Color preference changed from %1 to %2.")
+          message = tr("Outline Step Color preference changed from %1 to %2.")
               .arg(Preferences::highlightStepColour, highlightStepColour);
           emit messageSig(LOG_INFO,message);
           Preferences::highlightStepColour = highlightStepColour;
@@ -639,7 +639,7 @@ int LPub::processCommandLine()
 
   if ((highlightLineWidth != Preferences::highlightStepLineWidth ) && Preferences::enableHighlightStep)
   {
-      message = tr("Highlight Line Width preference changed from %1 to %2.")
+      message = tr("Outline Width preference changed from %1 to %2.")
           .arg(Preferences::highlightStepLineWidth)
           .arg(highlightLineWidth);
       emit messageSig(LOG_INFO,message);

@@ -819,10 +819,10 @@ bool LPub::setHighlightStepFromCommand()
     return false;
 
   if (Preferences::enableHighlightStep != Preferences::initEnableHighlightStep)
-    emit lpub->messageSig(LOG_INFO_STATUS,tr("Highlight Step is %1 - Set from meta command.")
+    emit lpub->messageSig(LOG_INFO_STATUS,tr("Outline Step is %1 - Set from meta command.")
                                              .arg(Preferences::enableHighlightStep ? "ON" : "OFF"));
   if (setupHighlightStep)
-    emit lpub->messageSig(LOG_INFO_STATUS,tr("Highlight Step Setup is ENABLED."));
+    emit lpub->messageSig(LOG_INFO_STATUS,tr("Outline Step Setup is ENABLED."));
 
   result.clear();
   topLevelModel = top;
@@ -836,7 +836,7 @@ bool LPub::setHighlightStepFromCommand()
     Preferences::highlightStepColour = ParsedColor.isValid() ? result : highlightStepColourCompare;
     bool highlightStepColorChanged = QString(Preferences::highlightStepColour).toLower() != highlightStepColourCompare.toLower();
     if (highlightStepColorChanged)
-      emit lpub->messageSig(LOG_INFO,tr("Highlight Step Color preference changed from %1 to %2 - Set from meta command")
+      emit lpub->messageSig(LOG_INFO,tr("Outline Step Color preference changed from %1 to %2 - Set from meta command")
                                         .arg(highlightStepColourCompare, Preferences::highlightStepColour));
   }
 
