@@ -28,6 +28,9 @@ struct lcRenderMesh
 	int ColorIndex;
 	int LodIndex;
 	lcRenderMeshState State;
+/*** LPub3D Mod - highlight outline ***/
+	quint16 OutlineId;
+/*** LPub3D Mod end ***/
 };
 
 struct lcTranslucentMeshInstance
@@ -103,6 +106,22 @@ public:
 	}
 
 	void Draw(lcContext* Context) const;
+/*** LPub3D Mod - highlight outline ***/
+	// Meshes added with the same outline id (not 0) get one outline together
+	void SetOutlineId(quint16 OutlineId)
+	{
+		mOutlineId = OutlineId;
+		mHasOutlines |= OutlineId != 0;
+	}
+
+	bool HasOutlines() const
+	{
+		return mHasOutlines;
+	}
+
+	// Draw the outline id of every visible pixel, encoded in the red and green channels
+	void DrawOutlineIds(lcContext* Context) const;
+/*** LPub3D Mod end ***/
 	void DrawInterfaceObjects(lcContext* Context) const;
 
 protected:
@@ -121,8 +140,11 @@ protected:
 	float mMeshLODDistance;
 
 	lcVector4 mFadeColor;
-	lcVector4 mHighlightColor;
 	bool mHasFadedParts;
+/*** LPub3D Mod - highlight outline ***/
+	quint16 mOutlineId = 0;
+	bool mHasOutlines = false;
+/*** LPub3D Mod end ***/
 	bool mTranslucentFade;
 
 	std::function<void()> mPreTranslucentCallback;

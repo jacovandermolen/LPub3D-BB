@@ -7123,7 +7123,8 @@ QString Gui::createColourEntry(
 {
   // Fade Steps Alpha Percent (default = 100%) -  e.g. 50% of Alpha 255 rounded up we get ((255 * 50) + (100 - 1)) / 100
 
-  QString _highlightStepColour = Preferences::highlightStepColour;
+  Q_UNUSED(highlightStepColour)
+
   int _fadeStepsOpacity        = Preferences::fadeStepsOpacity;
   bool _fadeStepsUseColour     = Preferences::fadeStepsUseColour;
   bool fadePartType            = partType == FADE_PART;
@@ -7133,8 +7134,6 @@ QString Gui::createColourEntry(
       _fadeStepsUseColour      = fadeStepsUseColour;
   if (fadeStepsOpacity        != _fadeStepsOpacity)
       _fadeStepsOpacity        = fadeStepsOpacity;
-  if (!highlightStepColour.isEmpty() && highlightStepColour != _highlightStepColour)
-      _highlightStepColour     = highlightStepColour;
 
   int const _fadeAlphaValue        = LPUB3D_OPACITY_TO_ALPHA(_fadeStepsOpacity, LDrawColor::alpha(colourCode));
   int const _alphaValue            = fadePartType ? _fadeAlphaValue : LDrawColor::alpha(colourCode);             // use 100% opacity with highlight color
@@ -7142,7 +7141,7 @@ QString Gui::createColourEntry(
   QString const _fadeColour        = _fadeStepsUseColour ? fadeStepsColour.isEmpty() ? LDrawColor::code(Preferences::validFadeStepsColour) : fadeStepsColour : "";
   QString const _colourCode        = _colourPrefix + (fadePartType ? _fadeStepsUseColour ? _fadeColour : colourCode : colourCode);
   QString const _mainColourValue   = LDrawColor::value(colourCode);
-  QString const _edgeColourValue   = fadePartType ? LDrawColor::edge(colourCode) + QString("%1").arg(_alphaValue,0,16).toUpper() : _highlightStepColour;
+  QString const _edgeColourValue   = fadePartType ? LDrawColor::edge(colourCode) + QString("%1").arg(_alphaValue,0,16).toUpper() : LDrawColor::edge(colourCode); // the highlight colour is only used for the outline
   QString const _colourDescription = colourNamePrefix + LDrawColor::name(colourCode);
 
   return QString("0 !COLOUR %1 CODE %2 VALUE %3 EDGE %4 ALPHA %5")

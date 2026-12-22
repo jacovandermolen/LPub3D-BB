@@ -39,6 +39,9 @@ public:
 	void SetImage(Image&& Image, int Flags = 0);
 	void SetImage(std::vector<Image>&& Images, int Flags = 0);
 	void Upload(lcContext* Context);
+/*** LPub3D Mod - highlight outline ***/
+	void SetViewImage(lcContext* Context, Image&& Image);
+/*** LPub3D Mod end ***/
 	void Unload();
 
 	void AddRef()

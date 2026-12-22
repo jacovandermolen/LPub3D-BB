@@ -579,10 +579,10 @@
             <item row="2" column="0" colspan="2">
              <widget class="QLabel" name="highlightStepLabel">
               <property name="toolTip">
-               <string>Highlight line width set with meta command or inherited from Native renderer Edge Lines</string>
+               <string>Width of the outline around the highlighted parts, in points (1/72 inch)</string>
               </property>
               <property name="text">
-               <string>Highlight Line Width</string>
+               <string>Outline Width</string>
               </property>
              </widget>
             </item>
@@ -653,7 +653,22 @@
                <bool>false</bool>
               </property>
               <property name="toolTip">
-               <string>Highlight line width set with meta command or inherited from Native renderer Edge Lines</string>
+               <string>Width of the outline around the highlighted parts, in points (1/72 inch)</string>
+              </property>
+              <property name="suffix">
+               <string> pt</string>
+              </property>
+              <property name="decimals">
+               <number>2</number>
+              </property>
+              <property name="minimum">
+               <double>0.25</double>
+              </property>
+              <property name="maximum">
+               <double>10.0</double>
+              </property>
+              <property name="singleStep">
+               <double>0.25</double>
               </property>
              </widget>
             </item>

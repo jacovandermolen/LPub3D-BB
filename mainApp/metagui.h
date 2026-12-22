@@ -817,7 +817,7 @@ private:
   QCheckBox   *lpubHighlightCheck;
   QLabel      *colorExample;
   QPushButton *colorButton;
-  QSpinBox    *lineWidthSpin;
+  QDoubleSpinBox *lineWidthSpin;
   QPushButton *button;
 
   bool global;
@@ -827,16 +827,16 @@ private:
   bool setupModified;
   bool lpubHighlightModified;
   bool lineWidthModified;
-  int  data;
+  double data;
 
 private slots:
-  void enableReset(int);
+  void enableReset(double);
   void spinReset(bool);
 
 public slots:
   void colorChange(bool clicked);
   void valueChanged(bool checked);
-  void lineWidthChanged(int value);
+  void lineWidthChanged(double value);
 };
 
 /***********************************************************************
