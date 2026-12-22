@@ -1,0 +1,69 @@
+0 FILE main.ldr
+0 Treat As Part takes the colour of the submodel parts
+0 Name: main.ldr
+0 Author: LPub3D-BB tests
+1 71 0 8 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 arm.ldr
+0 STEP
+0 !LPUB INSERT PAGE
+0 !LPUB INSERT BOM
+0 STEP
+0 NOFILE
+0 FILE arm.ldr
+0 Four hinges
+0 Name: arm.ldr
+0 Author: LPub3D-BB tests
+1 0 20 -8 -20 1 0 0 0 1 0 0 0 1 3623.dat
+0 STEP
+1 16 50 -16 -10 1 0 0 0 1 0 0 0 1 green.ldr
+0 STEP
+1 16 50 -24 -10 1 0 0 0 1 0 0 0 1 mixed.ldr
+0 STEP
+1 4 50 -32 -10 1 0 0 0 1 0 0 0 1 inherit.ldr
+0 STEP
+1 16 50 -40 -10 1 0 0 0 1 0 0 0 1 nested.ldr
+0 STEP
+0 NOFILE
+0 FILE green.ldr
+0 Both parts green: colour 2
+0 Name: green.ldr
+0 Author: LPub3D-BB tests
+0 !LPUB PLI BEGIN IGN
+1 4 0 -40 0 1 0 0 0 1 0 0 0 1 3024.dat
+0 !LPUB PLI END
+1 2 0 0 0 -1 0 0 0 1 0 0 0 -1 2430.dat
+1 2 0 0 0 -0.987688 0 0.156434 0 1 0 -0.156434 0 -0.987688 2429.dat
+0 STEP
+0 NOFILE
+0 FILE mixed.ldr
+0 Two colours: keeps 16
+0 Name: mixed.ldr
+0 Author: LPub3D-BB tests
+1 2 0 0 0 -1 0 0 0 1 0 0 0 -1 2430.dat
+1 15 0 0 0 -0.987688 0 0.156434 0 1 0 -0.156434 0 -0.987688 2429.dat
+0 STEP
+0 NOFILE
+0 FILE inherit.ldr
+0 Main colour, placed in red: colour 4
+0 Name: inherit.ldr
+0 Author: LPub3D-BB tests
+1 16 0 0 0 -1 0 0 0 1 0 0 0 -1 2430.dat
+1 16 0 0 0 -0.987688 0 0.156434 0 1 0 -0.156434 0 -0.987688 2429.dat
+0 STEP
+0 NOFILE
+0 FILE nested.ldr
+0 Submodel in a submodel, both yellow: colour 14
+0 Name: nested.ldr
+0 Author: LPub3D-BB tests
+1 14 0 0 0 1 0 0 0 1 0 0 0 1 inherit2.ldr
+0 STEP
+0 NOFILE
+0 FILE inherit2.ldr
+0 Main colour
+0 Name: inherit2.ldr
+0 Author: LPub3D-BB tests
+1 16 0 0 0 -1 0 0 0 1 0 0 0 -1 2430.dat
+1 14 0 0 0 -0.987688 0 0.156434 0 1 0 -0.156434 0 -0.987688 2429.dat
+0 STEP
+0 NOFILE
