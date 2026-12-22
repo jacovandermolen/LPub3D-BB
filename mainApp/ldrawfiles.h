@@ -643,7 +643,7 @@ class LDrawFile {
     QStringList getViewerStepContents(const QString &stepKey);
     QStringList getViewerStepRotatedContents(const QString &stepKey);
     QStringList getViewerStepUnrotatedContents(const QString &stepKey);
-    QString     getViewerStepContentLine(const QString &stepKey, const int lineTypeIndex, bool rotated = true, bool relative = true);
+    QString     getViewerStepContentLine(const QString &stepKey, const int lineTypeIndex, bool rotated = true);
     QString     getViewerStepKey(const int stepIndex);
     QString     getViewerStepKeyWhere(const int modelIndex, const int lineNumber);
     QString     getViewerStepFilePath(const QString &stepKey);

@@ -1580,19 +1580,23 @@ bool Render::isSingleSubfile(const QStringList &partLines)
     else if (partLines.count() == 1) {
         singleSubfile = lpub->ldrawFile.isSingleSubfileLine(partLines.first());
     } else {
-        int partCount = 0;
+        // Exactly one part line and it is a submodel. One other line (e.g. a fade or
+        // highlight meta) is allowed. Do not take a list with more parts for a single
+        // subfile: that would leave only this submodel in the image and the viewer.
+        int partCount = 0, otherCount = 0;
         static QRegularExpression rx;
         rx.setPattern("^[1-5]\\s+");
         for (int i = 0; i < partLines.count(); i++) {
             const QString &partLine = partLines[i];
-            if (!partLine.contains(rx))
+            if (partLine.contains(rx)) {
                 partCount++;
-            if (partCount > 1)
-                return false;
-            if (partCount == 1 && partLine.startsWith("1 ")) {
                 singleSubfile = lpub->ldrawFile.isSingleSubfileLine(partLine);
                 lineIndex = i;
+            } else {
+                otherCount++;
             }
+            if (partCount > 1 || otherCount > 1)
+                return false;
         }
     }
     if (singleSubfile) {

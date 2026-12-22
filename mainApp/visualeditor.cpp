@@ -4113,6 +4113,53 @@ void Gui::ReloadVisualEditor() {
                      }
                    }
 
+                   // The viewer lines are turned by the ROTSTEP: rotated = M * unrotated.
+                   // Turn the changes back, or the part moves in the wrong direction.
+                   auto Determinant = [] (const double A[N][N])
+                   {
+                     return A[0][0] * (A[1][1] * A[2][2] - A[1][2] * A[2][1]) -
+                            A[0][1] * (A[1][0] * A[2][2] - A[1][2] * A[2][0]) +
+                            A[0][2] * (A[1][0] * A[2][1] - A[1][1] * A[2][0]);
+                   };
+                   auto Inverse = [&Determinant] (const double A[N][N], double B[N][N])
+                   {
+                     const double Det = Determinant(A);
+                     for (int i = 0; i < 3; i++)
+                       for (int j = 0; j < 3; j++) {
+                         const int r1 = (j + 1) % 3, r2 = (j + 2) % 3, c1 = (i + 1) % 3, c2 = (i + 2) % 3;
+                         B[i][j] = (A[r1][c1] * A[r2][c2] - A[r1][c2] * A[r2][c1]) / Det;
+                       }
+                   };
+                   auto Multiply = [] (const double A[N][N], const double B[N][N], double C[N][N])
+                   {
+                     for (int i = 0; i < 3; i++)
+                       for (int j = 0; j < 3; j++)
+                         C[i][j] = A[i][0] * B[0][j] + A[i][1] * B[1][j] + A[i][2] * B[2][j];
+                   };
+                   if (qAbs(Determinant(RU)) > 1e-6 && qAbs(Determinant(RR)) > 1e-6) {
+                     // MInv = unrotated * rotated^-1
+                     double RRInv[N][N], MInv[N][N];
+                     Inverse(RR, RRInv);
+                     Multiply(RU, RRInv, MInv);
+                     bool Turned = false;
+                     for (int i = 0; i < 3; i++)
+                       for (int j = 0; j < 3; j++)
+                         Turned |= qAbs(MInv[i][j] - (i == j ? 1.0 : 0.0)) > 1e-3;
+                     if (Turned) {
+                       const double TDelta[N] = { TDeltaX, TDeltaY, TDeltaZ };
+                       double RMod[N][N], RResult[N][N];
+                       for (int i = 0; i < 3; i++) {
+                         TV[i] = TU[i] + MInv[i][0] * TDelta[0] + MInv[i][1] * TDelta[1] + MInv[i][2] * TDelta[2];
+                         for (int j = 0; j < 3; j++)
+                           RMod[i][j] = VTokens[5 + i * 3 + j].toDouble();
+                       }
+                       Multiply(MInv, RMod, RResult);
+                       for (int i = 0; i < 3; i++)
+                         for (int j = 0; j < 3; j++)
+                           RV[i][j] = RResult[i][j];
+                     }
+                   }
+
                    // Result
                    Result = QString("1 %1 "         // Line Type and Colour
                                     "%2 %3 %4 "     // Translation
@@ -5754,7 +5801,7 @@ bool Gui::getSelectedLine(int modelIndex, int lineIndex, int source, int &lineNu
 {
 
     lineNumber        = EDITOR_LINE   ;             // 0
-    bool currentModel = modelIndex == QString(lpub->viewerStepKey[0]).toInt();
+    bool currentModel = modelIndex == lpub->viewerStepKey.section(';', 0, 0).toInt();
     bool newLine      = lineIndex  == NEW_PART;     //-1
     bool fromViewer   = source      > EDITOR_LINE;  // 0
 /* DEBUG - COMMENT TO ENABLE

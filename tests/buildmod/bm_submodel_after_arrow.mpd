@@ -1,0 +1,54 @@
+0 FILE main.ldr
+0 Build mod of a whole submodel after a push arrow
+0 Name: main.ldr
+0 Author: LPub3D-BB tests
+0 // Step 1: base
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+0 // Step 2: blue brick floats
+0 !LPUB BUILD_MOD BEGIN "blue"
+1 1 -20 -74 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 !LPUB BUILD_MOD END_MOD
+1 1 -20 -24 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 !LPUB BUILD_MOD END
+0 STEP
+0 // Step 3: blue brick in place, with a push arrow that stays in the file
+0 !LPUB BUILD_MOD REMOVE "blue"
+0 !LPUB ARROW BEGIN COLOR 4 FROM -20 -80 0 TO -20 -51 0 DIAMETER 4 STYLE FLAT
+0 !LPUB PLI BEGIN IGN
+1 4 -20 -80 0 1 0 0 0 1 0 0 0 1 lpub3d-bb-arrow-1.ldr
+0 !LPUB PLI END
+0 !LPUB ARROW END
+1 15 20 -24 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP
+0 // Step 4: first submodel
+1 16 -20 -48 0 1 0 0 0 1 0 0 0 1 sub1.ldr
+0 STEP
+0 // Step 5: second submodel, turned. Move it in the Visual Editor and create a build mod
+1 16 20 -48 0 1 0 0 0 1 0 0 0 1 sub2.ldr
+0 ROTSTEP 0 90 0 REL
+0 NOFILE
+0 FILE sub1.ldr
+0 First submodel
+0 Name: sub1.ldr
+0 Author: LPub3D-BB tests
+1 2 0 0 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP
+0 NOFILE
+0 FILE sub2.ldr
+0 Second submodel
+0 Name: sub2.ldr
+0 Author: LPub3D-BB tests
+1 14 0 0 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP
+0 NOFILE
+0 FILE lpub3d-bb-arrow-1.ldr
+0 Build mod arrow
+0 Name: lpub3d-bb-arrow-1.ldr
+0 Author: LPub3D
+0 !LDRAW_ORG Unofficial_Part
+0 BFC NOCERTIFY
+4 16 0 2 0 17 2 0 17 -2 0 0 -2 0
+3 16 17 5 0 29 0 0 17 -5 0
+0 NOFILE
+0
