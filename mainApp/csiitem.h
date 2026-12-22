@@ -69,7 +69,7 @@ public:
 
   void setFlag(GraphicsItemFlag flag, bool value);
 
-  AssemBurstItem    *burstItem;
+  QList<AssemBurstItem *> burstItems;
 
   static void partLine(
      const QString      &partLine,

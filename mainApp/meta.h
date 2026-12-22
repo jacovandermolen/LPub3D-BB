@@ -2614,6 +2614,20 @@ public:
 
 /*------------------------*/
 
+/* Burst at the place where a submodel is placed, for all steps or with LOCAL for one step:
+   0 !LPUB ASSEM PLACE_BURST [LOCAL|GLOBAL] (TRUE|FALSE) [COLOR "c"] [SIZE n] */
+
+class PlaceBurstMeta : public BurstMeta
+{
+public:
+  PlaceBurstMeta() : BurstMeta() {}
+  QString format(bool,bool) override;
+  void doc(QStringList &out, QString preamble) override;
+  void metaKeywords(QStringList &out, QString preamble) override;
+};
+
+/*------------------------*/
+
 /* This class is to parse MLCad's rotation step */
 
 class RotStepMeta : public LeafMeta
@@ -3757,6 +3771,7 @@ public:
   StringMeta            blenderEnvVars;
   BoolMeta              showStepNumber;
   BurstMeta             burst;
+  PlaceBurstMeta        placeBurst;
   CsiAnnotationMeta     annotation;
   StudStyleMeta         studStyle;
   AutoEdgeColorMeta     autoEdgeColor;

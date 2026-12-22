@@ -194,6 +194,11 @@ GlobalAssemDialog::GlobalAssemDialog(
   data->children.append(child);
   childlayout->addWidget(child);
 
+  box = new QGroupBox(tr("Burst Where A Submodel Is Placed"));
+  vlayout->addWidget(box);
+  child = new PlaceBurstGui(&assemMeta->placeBurst,box);
+  data->children.append(child);
+
   box = new QGroupBox(tr("Part Annotation"));
   box->setWhatsThis(lpubWT(WT_SETUP_ASSEM_ANNOTATION,box->title()));
   vlayout->addWidget(box);

@@ -247,6 +247,19 @@ lcVector3 lcView::ProjectPoint(const lcVector3& Point) const
 	return lcProjectPoint(Point, mCamera->mWorldView, GetProjectionMatrix(), Viewport);
 }
 
+/*** LPub3D Mod - placed pieces ***/
+// The place of a point in the image made with BeginRenderToImage, in pixels from the top left
+QPointF lcView::ProjectPointToImage(const lcVector3& Point) const
+{
+	const int Viewport[4] = { 0, 0, mRenderImage.width(), mRenderImage.height() };
+	// all of the image as one tile
+	const lcMatrix44 Projection = GetTileProjectionMatrix(0, 0, Viewport[2], Viewport[3]);
+	const lcVector3 Pixel = lcProjectPoint(Point, mCamera->mWorldView, Projection, Viewport);
+
+	return QPointF(Pixel.x, Viewport[3] - Pixel.y);
+}
+/*** LPub3D Mod end ***/
+
 lcVector3 lcView::UnprojectPoint(const lcVector3& Point) const
 {
 	int Viewport[4] = { 0, 0, mWidth, mHeight };

@@ -76,6 +76,11 @@ class Step : public AbstractRangeElement
     RotateIconMeta        rotateIconMeta;
     BurstMeta             burst;               // set with setBurst
     void setBurst(const BurstMeta &meta);
+    PlaceBurstMeta        placeBurst;          // set with setPlaceBurst
+    QVector<PlacedPiece>  placedPieces;        // what this step adds, see AssemBurst::placedPieces
+    bool                  placesSubmodel = false;
+    void setPlaceBurst(const PlaceBurstMeta &meta, const QStringList &csiParts, int previousLineCount);
+    bool showPlaceBurst();
     RotateIconItem        rotateIcon;
     UnitsMeta             stepSize;
     PlacementNum          stepNumber;

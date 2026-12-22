@@ -75,6 +75,29 @@ protected:
 
 /***********************************************************************
  *
+ * Burst where a submodel is placed
+ *
+ **********************************************************************/
+
+class PlaceBurstMeta;
+class PlaceBurstGui : public MetaGui
+{
+  Q_OBJECT
+public:
+
+  PlaceBurstGui(
+    PlaceBurstMeta *meta,
+    QGroupBox      *parent = nullptr);
+  ~PlaceBurstGui() {}
+
+  virtual void apply(QString &modelName);
+
+private:
+  PlaceBurstMeta *meta;
+};
+
+/***********************************************************************
+ *
  * Bool
  *
  **********************************************************************/
