@@ -72,6 +72,13 @@ struct BuildModMovement
     QVector3D moved;            // average position of the moved parts
     QVector3D placed;           // average position of the parts in place
     QVector3D view  = QVector3D(0.61f, -0.5f, -0.61f);
+    // each moved part: its moved and final position. Parts that move along their own
+    // up axis use the bottom centre (anti-studs) and, in place, the studs below it.
+    struct Part { QString name; QVector3D moved; QVector3D placed; };
+    QList<Part> parts;
+    // moved / placed position for arrow part index part (-1: all parts, average)
+    QVector3D movedOf(int part) const  { return part >= 0 && part < parts.size() ? parts.at(part).moved : moved; }
+    QVector3D placedOf(int part) const { return part >= 0 && part < parts.size() ? parts.at(part).placed : placed; }
 };
 
 struct BuildModArrow
@@ -91,12 +98,13 @@ struct BuildModArrow
     double    shift    = 0.0;   // ALONG: sideways shift (on screen)
     bool      reverse  = false; // ALONG: point against the movement
     double    roll     = 0.0;   // flat arrow: rotation around its own axis, degrees
+    int       part     = -1;    // ALONG: moved part the arrow follows (index), -1: all parts
     QString   partName;         // arrow part file (lpub3d-bb-arrow-N.ldr); empty: loose lines (old format)
 
     // ALONG: set from and to from the movement
     void place(const BuildModMovement &movement);
     // arrow along the movement with sensible defaults
-    static BuildModArrow defaultArrow(const BuildModMovement &movement);
+    static BuildModArrow defaultArrow(const BuildModMovement &movement, int part = -1);
 
     QString     beginLine() const;
     QStringList geometry() const;
@@ -156,6 +164,7 @@ private:
 
     QListWidget    *mList;
     QComboBox      *mPlacement;
+    QComboBox      *mPart;
     QDoubleSpinBox *mLength, *mGap, *mShift, *mRoll, *mWidth;
     QDoubleSpinBox *mFrom[3], *mTo[3];
     QComboBox      *mStyle;

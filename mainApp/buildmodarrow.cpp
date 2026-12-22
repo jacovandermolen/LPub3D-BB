@@ -42,6 +42,9 @@
 #include "lc_colors.h"
 #include "version.h"
 #include "declarations.h"
+#include "lc_application.h"
+#include "lc_library.h"
+#include "pieceinf.h"
 
 namespace {
 
@@ -95,7 +98,8 @@ QString BuildModArrow::beginLine() const
                ? QString(" PLACE ALONG LENGTH %1 GAP %2 SHIFT %3%4")
                  .arg(num(length), num(gap), num(shift), reverse ? QStringLiteral(" REVERSE") : QString())
                : QString())
-            + (qAbs(roll) > 0.001 ? QString(" ROLL %1").arg(num(roll)) : QString());
+            + (qAbs(roll) > 0.001 ? QString(" ROLL %1").arg(num(roll)) : QString())
+            + (placement == Along && part >= 0 ? QString(" PART %1").arg(part + 1) : QString());
 }
 
 bool BuildModArrow::isBeginLine(const QString &line)
@@ -147,6 +151,8 @@ bool BuildModArrow::parseBeginLine(const QString &line, BuildModArrow &arrow)
             a.reverse = true;
         } else if (key == "ROLL" && i + 1 < t.size()) {
             a.roll = t.at(++i).toDouble(&ok);
+        } else if (key == "PART" && i + 1 < t.size()) {
+            a.part = t.at(++i).toInt(&ok) - 1;
         }
     }
     if (ok)
@@ -262,7 +268,9 @@ void BuildModArrow::place(const BuildModMovement &movement)
 {
     if (!movement.valid)
         return;
-    QVector3D d = movement.placed - movement.moved;
+    const QVector3D moved  = movement.movedOf(part);
+    const QVector3D placed = movement.placedOf(part);
+    QVector3D d = placed - moved;
     if (d.length() < 0.001f)
         return;
     d.normalize();
@@ -272,19 +280,20 @@ void BuildModArrow::place(const BuildModMovement &movement)
         side = QVector3D::crossProduct(d, qAbs(d.y()) < 0.9f ? QVector3D(0, 1, 0) : QVector3D(1, 0, 0));
     side.normalize();
 
-    const QVector3D end = movement.push ? movement.moved : movement.placed;
+    const QVector3D end = movement.push ? moved : placed;
     to   = end - d * float(gap) + side * float(shift);
     from = to - d * float(length);
     if (reverse)
         std::swap(from, to);
 }
 
-BuildModArrow BuildModArrow::defaultArrow(const BuildModMovement &movement)
+BuildModArrow BuildModArrow::defaultArrow(const BuildModMovement &movement, int part)
 {
     BuildModArrow arrow;
     arrow.view = movement.view;
+    arrow.part = part >= 0 && part < movement.parts.size() ? part : -1;
     if (movement.valid) {
-        const float distance = (movement.placed - movement.moved).length();
+        const float distance = (movement.placedOf(arrow.part) - movement.movedOf(arrow.part)).length();
         arrow.placement = Along;
         if (movement.push) {
             // behind the parts, pushing them in
@@ -477,6 +486,19 @@ BuildModArrowDialog::BuildModArrowDialog(
     mAlongNote->setWordWrap(true);
     grid->addWidget(mAlongNote, row++, 0, 1, 3);
 
+    // with more moved parts, an arrow can follow one of them
+    QLabel *partLabel = new QLabel(tr("Follow part"), this);
+    grid->addWidget(partLabel, row, 0);
+    mPart = new QComboBox(this);
+    mPart->addItem(tr("All moved parts (middle)"));
+    for (int i = 0; i < mMovement.parts.size(); ++i)
+        mPart->addItem(tr("Part %1: %2").arg(i + 1).arg(mMovement.parts.at(i).name));
+    mPart->setToolTip(tr("The part whose movement the arrow follows"));
+    grid->addWidget(mPart, row++, 1, 1, 2);
+    partLabel->setVisible(mMovement.parts.size() > 1);
+    mPart->setVisible(mMovement.parts.size() > 1);
+    connect(mPart, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &BuildModArrowDialog::panelChanged);
+
     mLength = addSlider(grid, row++, tr("Length"), 1, 400, tr("Length of the arrow (LDU)"));
     mGap    = addSlider(grid, row++, tr("Distance to part"), -200, 200,
                         tr("Distance between the arrow point and the end position of the parts (LDU)"));
@@ -525,8 +547,15 @@ BuildModArrowDialog::BuildModArrowDialog(
     connect(box->button(QDialogButtonBox::Apply), &QPushButton::clicked, this, [this] () { done(Apply); });
     layout->addWidget(box);
 
-    if (mArrows.isEmpty())
-        mArrows << BuildModArrow::defaultArrow(mMovement);
+    if (mArrows.isEmpty()) {
+        // one arrow for each moved part (e.g. two identical parts), else one arrow
+        if (mMovement.valid && mMovement.parts.size() > 1) {
+            for (int i = 0; i < mMovement.parts.size(); ++i)
+                mArrows << BuildModArrow::defaultArrow(mMovement, i);
+        } else {
+            mArrows << BuildModArrow::defaultArrow(mMovement);
+        }
+    }
     refreshList();
     mList->setCurrentRow(0);
     setMinimumWidth(620);
@@ -592,6 +621,7 @@ void BuildModArrowDialog::loadPanel()
     if (arrow.placement == BuildModArrow::Along && mMovement.valid)
         arrow.place(mMovement);
     mPlacement->setCurrentIndex(arrow.placement == BuildModArrow::Along ? 0 : 1);
+    mPart->setCurrentIndex(arrow.part >= 0 && arrow.part < mMovement.parts.size() ? arrow.part + 1 : 0);
     mLength->setValue(arrow.length);
     mGap->setValue(arrow.gap);
     mShift->setValue(arrow.shift);
@@ -620,6 +650,7 @@ void BuildModArrowDialog::panelChanged()
         mLoading = false;
     }
     arrow.placement = along ? BuildModArrow::Along : BuildModArrow::Free;
+    arrow.part      = mPart->currentIndex() - 1;
     arrow.length    = mLength->value();
     arrow.gap       = mGap->value();
     arrow.shift     = mShift->value();
@@ -650,6 +681,7 @@ void BuildModArrowDialog::panelChanged()
     enable(mShift, along);
     enable(mRoll, arrow.style == BuildModArrow::Flat);
     enable(mWidth, true);
+    mPart->setEnabled(along);
     for (int i = 0; i < 3; ++i) {
         mFrom[i]->setEnabled(!along);
         mTo[i]->setEnabled(!along);
@@ -690,9 +722,23 @@ void BuildModArrowDialog::chooseColour()
 
 void BuildModArrowDialog::addArrow()
 {
-    // new arrow: a copy of the selected one, shifted a bit, or the default
+    // new arrow: for a moved part that has no arrow yet, else a copy of the selected
+    // one, shifted a bit, or the default
     BuildModArrow arrow = BuildModArrow::defaultArrow(mMovement);
-    if (mCurrent >= 0 && mCurrent < mArrows.size()) {
+    int freePart = -1;
+    for (int i = 0; i < mMovement.parts.size() && mMovement.parts.size() > 1 && freePart < 0; ++i) {
+        freePart = i;
+        for (const BuildModArrow &a : mArrows)
+            if (a.part == i)
+                freePart = -1;
+    }
+    if (mMovement.valid && freePart >= 0) {
+        arrow = BuildModArrow::defaultArrow(mMovement, freePart);
+        if (mCurrent >= 0 && mCurrent < mArrows.size()) {
+            const BuildModArrow &current = mArrows[mCurrent];
+            arrow.color = current.color; arrow.diameter = current.diameter; arrow.style = current.style; arrow.roll = current.roll;
+        }
+    } else if (mCurrent >= 0 && mCurrent < mArrows.size()) {
         arrow = mArrows[mCurrent];
         arrow.shift += 20.0;
         arrow.from += QVector3D(20, 0, 0);
@@ -852,11 +898,12 @@ QList<ArrowTarget> findArrowTargets(const Where &top, int lastLine)
     return targets;
 }
 
-// Average position of the type 1 lines in [first, last], skipping arrow blocks.
-bool averagePosition(const QString &modelName, int modelIndex, int first, int last, QVector3D &position)
+struct PartLine { QString name; QVector3D pos; QVector3D R[3]; };
+
+// Type 1 lines in [first, last], skipping arrow blocks.
+QList<PartLine> partLines(const QString &modelName, int modelIndex, int first, int last)
 {
-    QVector3D sum;
-    int count = 0;
+    QList<PartLine> parts;
     bool inArrow = false;
     for (int i = first; i <= last; ++i) {
         const QString line = readModelLine(modelName, modelIndex, i);
@@ -865,23 +912,68 @@ bool averagePosition(const QString &modelName, int modelIndex, int first, int la
         if (inArrow)
             continue;
         const QStringList t = line.split(QRegularExpression("\\s+"), Qt::SkipEmptyParts);
-        if (t.size() >= 15 && t.at(0) == "1") {
-            sum += QVector3D(t.at(2).toFloat(), t.at(3).toFloat(), t.at(4).toFloat());
-            ++count;
-        }
+        if (t.size() < 15 || t.at(0) != "1")
+            continue;
+        PartLine part;
+        part.pos = QVector3D(t.at(2).toFloat(), t.at(3).toFloat(), t.at(4).toFloat());
+        for (int r = 0; r < 3; ++r)
+            part.R[r] = QVector3D(t.at(5 + 3 * r).toFloat(), t.at(6 + 3 * r).toFloat(), t.at(7 + 3 * r).toFloat());
+        part.name = t.mid(14).join(' ');
+        parts << part;
     }
-    if (!count)
-        return false;
-    position = sum / float(count);
-    return true;
+    return parts;
 }
 
-// Moved and final position of the parts of build mod key, from its BEGIN .. END block in the model.
-bool buildModPositions(const QString &modelName, int modelIndex, const QString &key, QVector3D &modPos, QVector3D &origPos)
+QVector3D rotate(const QVector3D R[3], const QVector3D &v)
+{
+    return QVector3D(QVector3D::dotProduct(R[0], v), QVector3D::dotProduct(R[1], v), QVector3D::dotProduct(R[2], v));
+}
+
+// Bottom of a part under the stud nearest to its centre (an anti-stud), in its own LDraw coordinates.
+bool partBottom(const QString &name, QVector3D &bottom)
+{
+    static QHash<QString, QVector3D> cache;
+    const QString key = name.toLower();
+    auto it = cache.constFind(key);
+    if (it != cache.constEnd()) {
+        bottom = it.value();
+        return !bottom.isNull();
+    }
+    QVector3D result;
+    lcPiecesLibrary *library = lcGetPiecesLibrary();
+    PieceInfo *info = library ? library->FindPiece(name.toLatin1().constData(), nullptr, false, false) : nullptr;
+    if (info && !info->IsModel() && !info->IsPlaceholder()) {
+        library->LoadPieceInfo(info, true, true);
+        const lcBoundingBox &box = info->GetBoundingBox();
+        // LeoCAD (x, y, z) = LDraw (x, z, -y): the LDraw bottom is the lowest LeoCAD z
+        if (box.Max.z > box.Min.z) {
+            // the stud nearest to the centre: on the centre for an odd number of studs,
+            // 10 LDU beside it for an even number
+            auto studNearCentre = [] (float min, float max) {
+                const float centre = (min + max) / 2.0f;
+                const int studs = qRound((max - min) / 20.0f);
+                return studs > 0 && studs % 2 == 0 ? centre + 10.0f : centre;
+            };
+            result = QVector3D(studNearCentre(box.Min.x, box.Max.x), -box.Min.z, studNearCentre(box.Min.y, box.Max.y));
+        }
+        library->ReleasePieceInfo(info);
+    }
+    cache.insert(key, result);
+    bottom = result;
+    return !bottom.isNull();
+}
+
+/*
+ * Moved and final position of the parts of build mod key, from its BEGIN .. END block
+ * in the model: each moved part is paired with the original line of the same part.
+ * A part lifted along its own up axis (put on studs) uses its bottom centre, so the
+ * arrow runs from its anti-studs to the studs below it.
+ */
+bool buildModMovement(const QString &modelName, int modelIndex, const QString &key, BuildModMovement &movement)
 {
     const int size = lpub->ldrawFile.size(modelName);
-    int beginLine = -1, endModLine = -1;
-    for (int i = 0; i < size; ++i) {
+    int beginLine = -1, endModLine = -1, endLine = -1;
+    for (int i = 0; i < size && endLine < 0; ++i) {
         const QRegularExpressionMatch match = buildModRx().match(readModelLine(modelName, modelIndex, i));
         if (!match.hasMatch())
             continue;
@@ -893,11 +985,67 @@ bool buildModPositions(const QString &modelName, int modelIndex, const QString &
             if (action == "END_MOD")
                 endModLine = i;
         } else if (action == "END") {
-            return averagePosition(modelName, modelIndex, beginLine + 1, endModLine - 1, modPos) &&
-                   averagePosition(modelName, modelIndex, endModLine + 1, i - 1, origPos);
+            endLine = i;
         }
     }
-    return false;
+    if (endLine < 0)
+        return false;
+
+    const QList<PartLine> moved = partLines(modelName, modelIndex, beginLine + 1, endModLine - 1);
+    QList<PartLine> original = partLines(modelName, modelIndex, endModLine + 1, endLine - 1);
+    if (moved.isEmpty() || original.isEmpty())
+        return false;
+
+    QVector3D movedSum, placedSum;
+    for (const PartLine &part : moved)
+        movedSum += part.pos;
+    for (const PartLine &part : original)
+        placedSum += part.pos;
+    movement.moved  = movedSum / float(moved.size());
+    movement.placed = placedSum / float(original.size());
+
+    QList<bool> used;
+    for (int i = 0; i < original.size(); ++i)
+        used << false;
+    QList<BuildModMovement::Part> parts;
+    bool allUp = true;
+    QVector3D movedBottomSum, placedBottomSum;
+    for (const PartLine &part : moved) {
+        int match = -1;
+        for (int i = 0; i < original.size() && match < 0; ++i)
+            if (!used.at(i) && original.at(i).name.compare(part.name, Qt::CaseInsensitive) == 0)
+                match = i;
+        if (match < 0)
+            continue;
+        used[match] = true;
+        const PartLine &place = original.at(match);
+        BuildModMovement::Part entry;
+        entry.name   = part.name;
+        entry.moved  = part.pos;
+        entry.placed = place.pos;
+        const QVector3D d = place.pos - part.pos;
+        if (d.length() <= 1.0f)
+            continue;   // this part does not move
+        QVector3D bottom;
+        const QVector3D up = rotate(place.R, QVector3D(0, 1, 0)).normalized();
+        // not for a push (arrow behind the parts) or a short move (arrow behind the parts too)
+        if (!movement.push && d.length() >= 40.0f &&
+            qAbs(QVector3D::dotProduct(d.normalized(), up)) > 0.9f && partBottom(part.name, bottom)) {
+            entry.moved  = part.pos  + rotate(part.R, bottom);
+            entry.placed = place.pos + rotate(place.R, bottom);
+        } else {
+            allUp = false;
+        }
+        movedBottomSum  += entry.moved;
+        placedBottomSum += entry.placed;
+        parts << entry;
+    }
+    if (!parts.isEmpty() && allUp) {
+        movement.moved  = movedBottomSum / float(parts.size());
+        movement.placed = placedBottomSum / float(parts.size());
+    }
+    movement.parts = parts;
+    return true;
 }
 
 } // namespace
@@ -1063,7 +1211,7 @@ void editBuildModArrows(Step *step, int targetIndex, QWidget *parent)
         BuildModMovement movement;
         movement.view = view;
         movement.push = target.kind == ArrowTarget::Remove;
-        movement.valid = buildModPositions(target.modelName, target.modelIndex, target.key, movement.moved, movement.placed) &&
+        movement.valid = buildModMovement(target.modelName, target.modelIndex, target.key, movement) &&
                          (movement.placed - movement.moved).length() > 1.0f;
 
         const QString title = target.kind == ArrowTarget::Begin
