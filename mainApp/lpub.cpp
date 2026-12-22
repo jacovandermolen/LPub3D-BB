@@ -5926,6 +5926,15 @@ void Gui::createActions()
                                                 "  You can insert a rotate image to the model assembly.\n"));
         lpub->actions.insert(insertRotateIconAction->objectName(), Action(QStringLiteral("AssemblyContext.Insert Rotate Icon"), insertRotateIconAction));
 
+        QAction *insertClickIconAction = commonMenus.addAction(*contextMenu,QIcon(":/resources/clickicon.png"),tr("Insert Click Icon"));
+        insertClickIconAction->setObjectName("insertClickIconAction.1");
+        insertClickIconAction->setStatusTip(tr("Show that parts click together at this place in the model assembly"));
+        insertClickIconAction->setWhatsThis(tr("Insert Click Icon:\n"
+                                               "  Right click the place where parts click together to put a click icon there.\n"
+                                               "  You can drag the icon, drag its corners to resize it and right click it\n"
+                                               "  to choose another style.\n"));
+        lpub->actions.insert(insertClickIconAction->objectName(), Action(QStringLiteral("AssemblyContext.Insert Click Icon"), insertClickIconAction));
+
         QAction *addPagePointerAction = commonMenus.addAction(*contextMenu,QIcon(":/resources/addpointer.png"),tr("Place Page Pointer"));
         addPagePointerAction->setObjectName("addPagePointerAction.1");
         addPagePointerAction->setStatusTip(tr("Add pointer from the page to this assembly image"));

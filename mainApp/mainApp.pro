@@ -406,6 +406,8 @@ HEADERS += \
     csiitem.h \
     assemburst.h \
     buildmodarrow.h \
+    clickicon.h \
+    clickiconitem.h \
     declarations.h \
     dependencies.h \
     dialogexportpages.h \
@@ -531,6 +533,8 @@ SOURCES += \
     csiitem.cpp \
     assemburst.cpp \
     buildmodarrow.cpp \
+    clickicon.cpp \
+    clickiconitem.cpp \
     partcallout.cpp \
     dependencies.cpp \
     dialogexportpages.cpp \
