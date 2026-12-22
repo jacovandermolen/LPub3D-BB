@@ -1,0 +1,22 @@
+0 FILE main.ldr
+0 Step number and page margins
+0 Name: main.ldr
+0 Author: LPub3D-BB
+0 !LPUB PAGE MARGINS GLOBAL 1.0000 0.5000
+0 !LPUB PAGE SIZE GLOBAL A4
+0 !LPUB PAGE ORIENTATION GLOBAL LANDSCAPE
+0 // Page 1 and 2: the step number starts at the page margin (1 inch)
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+1 1 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+0 // Submodel with one step has no step number: the parts list starts at the page margin
+1 16 0 -48 0 1 0 0 0 1 0 0 0 1 sub.ldr
+0 STEP
+0 FILE sub.ldr
+0 Submodel with one step
+0 Name: sub.ldr
+0 Author: LPub3D-BB
+1 14 0 0 0 1 0 0 0 1 0 0 0 1 3003.dat
+1 14 40 0 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP
