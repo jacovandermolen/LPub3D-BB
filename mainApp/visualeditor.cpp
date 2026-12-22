@@ -4936,6 +4936,10 @@ void Gui::ReloadVisualEditor() {
                  emit gui->messageSig(LOG_DEBUG, message);
              }
 
+             // "Add arrow?": the arrow goes in the same macro, so one undo removes mod and arrow
+             if (!Update && BuildModPieces)
+                 offerBuildModArrows(currentStep, ModelName, ModelIndex, BuildModKey, this);
+
              endMacro();
 
              // Reset the build modification range

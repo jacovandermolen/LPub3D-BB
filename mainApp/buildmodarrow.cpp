@@ -14,7 +14,9 @@
 
 #include "buildmodarrow.h"
 
+#include <QCheckBox>
 #include <QComboBox>
+#include <QSettings>
 #include <QGridLayout>
 #include <QListWidget>
 #include <QHash>
@@ -540,6 +542,19 @@ BuildModArrowDialog::BuildModArrowDialog(
     mColour = new QPushButton(this);
     grid->addWidget(mColour, row++, 1, 1, 2);
     connect(mColour, &QPushButton::clicked, this, &BuildModArrowDialog::chooseColour);
+
+    // what Create Build Modification does with arrows (the choice of its question)
+    QHBoxLayout *createRow = new QHBoxLayout;
+    createRow->addWidget(new QLabel(tr("New build modifications:"), this));
+    QComboBox *createChoice = new QComboBox(this);
+    createChoice->addItems({ tr("Ask \"Add arrow?\""), tr("Always add arrows"), tr("Never add arrows") });
+    createChoice->setCurrentIndex(int(createBuildModArrowsChoice()));
+    createChoice->setToolTip(tr("What happens when you create a build modification in the Visual Editor"));
+    createRow->addWidget(createChoice, 1);
+    layout->addLayout(createRow);
+    connect(createChoice, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [] (int index) {
+        setCreateBuildModArrowsChoice(CreateArrowsChoice(index));
+    });
 
     QDialogButtonBox *box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Apply | QDialogButtonBox::Cancel, this);
     connect(box, &QDialogButtonBox::accepted, this, &QDialog::accept);
@@ -1308,6 +1323,93 @@ QStringList buildModArrowMenuLabels(Step *step)
 
 namespace {
 void storeArrowPart(BuildModArrow &arrow);
+}
+
+namespace {
+const QLatin1String CreateArrowsKey("BuildModCreateArrows");
+}
+
+CreateArrowsChoice createBuildModArrowsChoice()
+{
+    QSettings Settings;
+    const int value = Settings.value(QString("%1/%2").arg(SETTINGS, CreateArrowsKey), int(CreateArrowsAsk)).toInt();
+    return value == int(CreateArrowsAlways) || value == int(CreateArrowsNever) ? CreateArrowsChoice(value) : CreateArrowsAsk;
+}
+
+void setCreateBuildModArrowsChoice(CreateArrowsChoice choice)
+{
+    QSettings Settings;
+    Settings.setValue(QString("%1/%2").arg(SETTINGS, CreateArrowsKey), int(choice));
+}
+
+int offerBuildModArrows(Step *step, const QString &modelName, int modelIndex, const QString &key, QWidget *parent)
+{
+    CreateArrowsChoice choice = createBuildModArrowsChoice();
+    if (choice == CreateArrowsNever || !Preferences::buildModEnabled || Gui::exporting())
+        return 0;
+
+    // where the modified (floating) lines of the new build mod end
+    int beginLine = -1, endModLine = -1;
+    const int size = lpub->ldrawFile.size(modelName);
+    for (int i = 0; i < size && endModLine < 0; ++i) {
+        const QRegularExpressionMatch match = buildModRx().match(readModelLine(modelName, modelIndex, i));
+        if (!match.hasMatch())
+            continue;
+        const QString action = match.captured(1).toUpper();
+        if (action == "BEGIN")   // END_MOD has no key: the one after our BEGIN
+            beginLine = match.captured(2).trimmed().remove('"').compare(key, Qt::CaseInsensitive) == 0 ? i : -1;
+        else if (action == "END_MOD" && beginLine >= 0)
+            endModLine = i;
+    }
+    if (beginLine < 0 || endModLine < 0)
+        return 0;
+    for (int i = beginLine + 1; i < endModLine; ++i)
+        if (BuildModArrow::isBeginLine(readModelLine(modelName, modelIndex, i)))
+            return 0;   // it already has arrows
+
+    BuildModMovement movement;
+    movement.view = step ? stepViewDirection(step) : QVector3D(0, 0, -1);
+    movement.push = false;
+    movement.valid = buildModMovement(modelName, modelIndex, key, movement) &&
+                     (movement.placed - movement.moved).length() > 1.0f;
+    if (!movement.valid)
+        return 0;   // nothing moved: no arrow to point with
+
+    if (choice == CreateArrowsAsk) {
+        QMessageBox box(QMessageBox::Question, QObject::tr("Build Modification Arrows"),
+                        QObject::tr("Add an arrow for the moved parts of build modification <b>%1</b>?")
+                        .arg(key.toHtmlEscaped()),
+                        QMessageBox::Yes | QMessageBox::No, parent ? parent : gui);
+        box.setInformativeText(QObject::tr("You can adjust or remove the arrow later with "
+                                           "<i>Build Mod Arrows (moved parts)...</i> in the assembly menu."));
+        QCheckBox *remember = new QCheckBox(QObject::tr("Remember my choice"), &box);
+        remember->setToolTip(QObject::tr("Change it later in the Build Modification Arrows dialog"));
+        box.setCheckBox(remember);
+        box.setDefaultButton(QMessageBox::Yes);
+        const bool yes = box.exec() == QMessageBox::Yes;
+        if (remember->isChecked())
+            setCreateBuildModArrowsChoice(yes ? CreateArrowsAlways : CreateArrowsNever);
+        if (!yes)
+            return 0;
+    }
+
+    // one arrow for each moved part (e.g. two identical parts), else one arrow
+    QList<BuildModArrow> arrows;
+    if (movement.parts.size() > 1) {
+        for (int i = 0; i < movement.parts.size(); ++i)
+            arrows << BuildModArrow::defaultArrow(movement, i);
+    } else {
+        arrows << BuildModArrow::defaultArrow(movement);
+    }
+
+    int insertAt = endModLine;
+    for (BuildModArrow &arrow : arrows) {
+        arrow.view = movement.view;
+        storeArrowPart(arrow);
+        for (const QString &line : arrow.lines())
+            gui->insertLine(Where(modelName, modelIndex, insertAt++), line);
+    }
+    return insertAt - endModLine;
 }
 
 void editBuildModArrows(Step *step, int targetIndex, QWidget *parent)

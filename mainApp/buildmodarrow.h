@@ -180,6 +180,17 @@ QStringList buildModArrowMenuLabels(Step *step);
 // and writes the result to the model file.
 void editBuildModArrows(Step *step, int targetIndex, QWidget *parent = nullptr);
 
+// What Create Build Modification does with arrows: ask, always add or never add.
+enum CreateArrowsChoice { CreateArrowsAsk = 0, CreateArrowsAlways = 1, CreateArrowsNever = 2 };
+CreateArrowsChoice createBuildModArrowsChoice();
+void setCreateBuildModArrowsChoice(CreateArrowsChoice choice);
+
+// After a new build mod is written: asks "Add arrow?" (unless the choice is remembered)
+// and inserts a default arrow for each moved part before BUILD_MOD END_MOD. Call it inside
+// the macro that creates the build mod, so one undo removes both. Returns the lines added.
+int offerBuildModArrows(Step *step, const QString &modelName, int modelIndex, const QString &key,
+                        QWidget *parent = nullptr);
+
 // Arrows are only shown in the step that holds them. A build mod can keep
 // its parts floating over several steps; in the later steps the arrow lines
 // that are still in csiParts are replaced by an empty comment line, so the
