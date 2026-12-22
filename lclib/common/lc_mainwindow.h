@@ -377,6 +377,10 @@ public:
 /*** LPub3D Mod end ***/
  /*** LPub3D Mod - Rotate step angles ***/
 	void GetRotStepMetaAngles();
+	void BeginRotStepTracking();
+	void EndRotStepTracking(bool Accept);
+	void UpdateRotStepAngles();
+	void StoreRotStepAngles(const lcVector3& Angles, const QString& RotStepType, bool Display);
 /*** LPub3D Mod end ***/
 /*** LPub3D Mod - parse and set rotstep line on model file load ***/
 	void ParseAndSetRotStep(QTextStream& LineStream);
@@ -526,6 +530,9 @@ protected:
 	lcVector3 mExistingTransform;
 	lcVector3 mExistingRotStep;
 	QString mRotStepType;
+	lcVector3 mTrackStartRotStep;
+	lcMatrix33 mTrackStartRotation;
+	bool mRotStepTracking = false;
 /*** LPub3D Mod end ***/
 
 	QToolBar* mTimeToolBar;

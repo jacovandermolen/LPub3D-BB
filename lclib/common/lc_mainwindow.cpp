@@ -1280,15 +1280,9 @@ void lcMainWindow::ApplyRotStepMeta(lcCommandId CommandId)
 		RotStepAngles.y = normaliseRotation(mExistingRotStep.y + AddTransform.y,-360.0,360.0);
 		RotStepAngles.z = normaliseRotation(mExistingRotStep.z + AddTransform.z,-360.0,360.0);
 
-		if ((mExistingTransform != RotStepAngles) || (mRotStepType != RotStepType))
+		if ((mExistingRotStep != RotStepAngles) || (mRotStepType != RotStepType))
 		{
-			if (RotStepAngles.x != mExistingRotStep.x)
-				emit SetRotStepAngleX(RotStepAngles.x);
-			if (RotStepAngles.y != mExistingRotStep.y)
-				emit SetRotStepAngleY(RotStepAngles.y);
-			if (RotStepAngles.z != mExistingRotStep.z)
-				emit SetRotStepAngleZ(RotStepAngles.z);
-			emit SetRotStepType(RotStepType,true/*display*/);
+			StoreRotStepAngles(RotStepAngles, RotStepType, true/*display*/);
 
 			mActions[LC_EDIT_ACTION_ROTATESTEP]->setEnabled(true);
 			/*
@@ -1301,8 +1295,6 @@ void lcMainWindow::ApplyRotStepMeta(lcCommandId CommandId)
 										   QString::number(double(mExistingRotStep.z),'g',2),
 										   QString::number(double(RotStepAngles.z),'g',2)));
 			*/
-			mExistingRotStep = RotStepAngles;
-			mRotStepType = RotStepType;
 		}
 	}
 	else if (CommandId == LC_EDIT_ACTION_ROTATESTEP)
@@ -1314,90 +1306,173 @@ void lcMainWindow::ApplyRotStepMeta(lcCommandId CommandId)
 /*** LPub3D Mod end ***/
 
 /*** LPub3D Mod - Rotate step angles ***/
+static const double RotStepPi = 3.14159265358979323846;
+
+// Rotation matrix (LDraw axes, column vectors) for ROTSTEP angles, same order as matrixMakeRot in rotate.cpp
+static void RotStepAnglesToMatrix(const lcVector3& Angles, double (&Matrix)[3][3])
+{
+	const double s1 = sin(double(Angles.x) * RotStepPi / 180.0), c1 = cos(double(Angles.x) * RotStepPi / 180.0);
+	const double s2 = sin(double(Angles.y) * RotStepPi / 180.0), c2 = cos(double(Angles.y) * RotStepPi / 180.0);
+	const double s3 = sin(double(Angles.z) * RotStepPi / 180.0), c3 = cos(double(Angles.z) * RotStepPi / 180.0);
+
+	Matrix[0][0] = c2 * c3;
+	Matrix[0][1] = -c2 * s3;
+	Matrix[0][2] = s2;
+	Matrix[1][0] = c1 * s3 + s1 * s2 * c3;
+	Matrix[1][1] = c1 * c3 - s1 * s2 * s3;
+	Matrix[1][2] = -s1 * c2;
+	Matrix[2][0] = s1 * s3 - c1 * s2 * c3;
+	Matrix[2][1] = s1 * c3 + c1 * s2 * s3;
+	Matrix[2][2] = c1 * c2;
+}
+
+// ROTSTEP angles for a rotation matrix. Two sets of angles give the same rotation, use the set closest to Reference
+static lcVector3 RotStepMatrixToAngles(const double (&Matrix)[3][3], const lcVector3& Reference)
+{
+	const double ToDegrees = 180.0 / RotStepPi;
+	const double SinY = qBound(-1.0, Matrix[0][2], 1.0);
+	double X, Y = asin(SinY) * ToDegrees, Z;
+
+	if (fabs(SinY) > 0.999999)
+	{
+		// X and Z turn around the same axis
+		X = atan2(Matrix[2][1], Matrix[1][1]) * ToDegrees;
+		Z = 0.0;
+	}
+	else
+	{
+		X = atan2(-Matrix[1][2], Matrix[2][2]) * ToDegrees;
+		Z = atan2(-Matrix[0][1], Matrix[0][0]) * ToDegrees;
+	}
+
+	auto Closest = [](double Angle, double Target)
+	{
+		return Angle - 360.0 * std::round((Angle - Target) / 360.0);
+	};
+
+	auto Difference = [&Reference](const double (&Angles)[3])
+	{
+		return fabs(Angles[0] - double(Reference.x)) + fabs(Angles[1] - double(Reference.y)) + fabs(Angles[2] - double(Reference.z));
+	};
+
+	const double First[3]  = { Closest(X, Reference.x), Closest(Y, Reference.y), Closest(Z, Reference.z) };
+	const double Second[3] = { Closest(X + 180.0, Reference.x), Closest(180.0 - Y, Reference.y), Closest(Z + 180.0, Reference.z) };
+	const double (&Best)[3] = Difference(First) <= Difference(Second) ? First : Second;
+
+	lcVector3 Angles;
+	for (int i = 0; i < 3; i++)
+		Angles[i] = normaliseRotation(float(std::round(Best[i] * 100.0) / 100.0), -360.0, 360.0) + 0.0f/*no -0*/;
+
+	return Angles;
+}
+
+static lcPiece* GetFirstSelectedPiece()
+{
+	lcModel* Model = lcGetActiveModel();
+
+	if (Model)
+		for (const std::unique_ptr<lcPiece>& Piece : Model->GetPieces())
+			if (Piece->IsSelected())
+				return Piece.get();
+
+	return nullptr;
+}
+
+// A mouse tool starts: remember where the pieces and the ROTSTEP angles are
+void lcMainWindow::BeginRotStepTracking()
+{
+	const lcPiece* Piece = GetFirstSelectedPiece();
+
+	mRotStepTracking = false;
+	mTrackStartRotStep = mExistingRotStep;
+	mTrackStartRotation = Piece ? lcMatrix33(Piece->mModelWorld) : lcMatrix33Identity();
+}
+
+// A mouse tool ends: include the last mouse move, it may not have been drawn
+void lcMainWindow::EndRotStepTracking(bool Accept)
+{
+	if (!mRotStepTracking)
+		return;
+
+	if (Accept)
+		UpdateRotStepAngles();
+	else if (!lcGetPreferences().mBuildModificationEnabled)
+		StoreRotStepAngles(mTrackStartRotStep, mRotStepType, true);
+
+	mRotStepTracking = false;
+}
+
 void lcMainWindow::GetRotStepMetaAngles()
 {
-	lcView* mView = GetActiveView();
-
-	if (mView->IsTracking())
+	if (GetActiveView()->IsTracking())
 	{
-		lcModel* mModel = lcGetActiveModel();
+		mRotStepTracking = true;
+		UpdateRotStepAngles();
+	}
+}
 
-		lcVector3 MouseToolDistance = mModel->SnapRotation(mModel->GetMouseToolDistance());
+void lcMainWindow::StoreRotStepAngles(const lcVector3& Angles, const QString& RotStepType, bool Display)
+{
+	mExistingRotStep = Angles;
+	// Switch Y and Z axis with -Y(LC -Z) in the up direction
+	mExistingTransform = lcVector3(Angles.x, -Angles.z, Angles.y);
+	mRotStepType = RotStepType;
 
-		QString RotStepType = mRotStepType;
+	emit SetRotStepAngles(QVector<float>{ Angles.x, Angles.y, Angles.z });
+	emit SetRotStepType(RotStepType, Display);
+}
 
-		lcVector3 RotStepAngles = lcVector3(0.0f,0.0f,0.0f);
+// The ROTSTEP angles are the angles at the start of the mouse move combined with the
+// rotation the pieces really made since then, so the command gives the view that is shown.
+void lcMainWindow::UpdateRotStepAngles()
+{
+	const QString RotStepType = GetRelativeTransform() ? QLatin1String("REL") : QLatin1String("ABS");
 
-		lcVector3 ExistingRotStep = mExistingTransform;
+	if (lcGetPreferences().mBuildModificationEnabled)
+	{
+		// Only the selected pieces turn, this is not a ROTSTEP. Just show the angles
+		lcModel* Model = lcGetActiveModel();
+		const lcVector3 Distance = Model->SnapRotation(Model->GetMouseToolDistance());
+		emit SetRotStepAngles(QVector<float>{ Distance.x, -Distance.z, Distance.y });
+		emit SetRotStepType(RotStepType, true/*display*/);
+		return;
+	}
 
-		bool display = false;
+	const lcPiece* Piece = GetFirstSelectedPiece();
 
-		switch (mView->GetTrackTool())
+	if (!Piece)
+		return;
+
+	// Turn made by the pieces, LeoCAD axes (lcMatrix33 holds row vectors)
+	const lcMatrix33 Rotation(Piece->mModelWorld);
+	double Turn[3][3];
+	for (int Row = 0; Row < 3; Row++)
+		for (int Col = 0; Col < 3; Col++)
 		{
-		case lcTrackTool::RotateX:
-			RotStepAngles.x = normaliseRotation(MouseToolDistance.x + ExistingRotStep.x,-360.0,360.0);
-			if ((display = RotStepAngles.x != mExistingTransform.x))
-				emit SetRotStepAngleX(RotStepAngles.x);
-			// qDebug() << "DEBUG: Rotate X: " << RotStepAngles.x;
-			break;
-
-		case lcTrackTool::RotateY:
-			/*** LPub3D Mod - Switch Y and Z axis with -Y(LC -Z) in the up direction (Reset) ***/
-			RotStepAngles.y = normaliseRotation(MouseToolDistance.y + ExistingRotStep.z,-360.0,360.0);
-			if ((display |= RotStepAngles.y != mExistingTransform.y))
-				emit SetRotStepAngleZ(RotStepAngles.y);
-			// qDebug() << "DEBUG: Rotate Y(Z): " << RotStepAngles.y;
-			break;
-
-		case lcTrackTool::RotateZ:
-			/*** LPub3D Mod - Switch Y and Z axis with -Y(LC -Z) in the up direction (Reset) ***/
-			RotStepAngles.z = normaliseRotation(MouseToolDistance.z - ExistingRotStep.y,-360.0,360.0);
-			if ((display |= RotStepAngles.z != mExistingTransform.z))
-				emit SetRotStepAngleY(-RotStepAngles.z);
-			// qDebug() << "DEBUG: Rotate Z(Y): " << -RotStepAngles.z;
-			break;
-
-		case lcTrackTool::RotateXYZ:
-			RotStepAngles.x = normaliseRotation(MouseToolDistance.x + ExistingRotStep.x,-360.0,360.0);
-			RotStepAngles.y = normaliseRotation(MouseToolDistance.y + ExistingRotStep.z,-360.0,360.0);
-			RotStepAngles.z = normaliseRotation(MouseToolDistance.z - ExistingRotStep.y,-360.0,360.0);
-			if ((display |= RotStepAngles != mExistingTransform))
-			{
-				QVector<float> Angles(3);
-				Angles.append(RotStepAngles.x);
-				Angles.append(-RotStepAngles.z);
-				Angles.append(RotStepAngles.y);
-				emit SetRotStepAngles(Angles);
-			}
-			break;
-
-		default:
-			RotStepAngles = lcVector3(0.0f,0.0f,0.0f);
-			break;
-		};
-
-		RotStepType = GetRelativeTransform() ? QLatin1String("REL") : QLatin1String("ABS");
-
-		emit SetRotStepType(RotStepType,display);
-
-		if ((mExistingTransform != RotStepAngles) || (mRotStepType != RotStepType))
-		{
-			mActions[LC_EDIT_ACTION_ROTATESTEP]->setEnabled(true);
-
-			/*** LPub3D Mod - Switch Y and Z axis with -Y(LC -Z) in the up direction (Reset) ***/
-			/*
-			qDebug() << qPrintable(tr("DEBUG: GetRotStepMetaAngles ROTSTEP old[new] TRANS: %1[%2] X: %3[%4] Y: %5[%6] Z: %7[%8]")
-									  .arg(mRotStepType,RotStepType)
-									  .arg(QString::number(double(mExistingTransform.x),'g',2),
-										   QString::number(double(RotStepAngles.x),'g',2),
-										   QString::number(double(-mExistingTransform.z),'g',2),
-										   QString::number(double(-RotStepAngles.z),'g',2),
-										   QString::number(double(mExistingTransform.y),'g',2),
-										   QString::number(double(RotStepAngles.y),'g',2)));
-			*/
-			mExistingTransform = RotStepAngles;
-			mRotStepType = RotStepType;
+			Turn[Row][Col] = 0.0;
+			for (int i = 0; i < 3; i++)
+				Turn[Row][Col] += double(Rotation.r[i][Row]) * double(mTrackStartRotation.r[i][Col]);
 		}
+
+	// LDraw x, y, z is LeoCAD x, -z, y
+	static const int Axis[3] = { 0, 2, 1 };
+	static const double Sign[3] = { 1.0, -1.0, 1.0 };
+	double Start[3][3], Total[3][3];
+	RotStepAnglesToMatrix(mTrackStartRotStep, Start);
+	for (int Row = 0; Row < 3; Row++)
+		for (int Col = 0; Col < 3; Col++)
+		{
+			Total[Row][Col] = 0.0;
+			for (int i = 0; i < 3; i++)
+				Total[Row][Col] += Sign[Row] * Sign[i] * Turn[Axis[Row]][Axis[i]] * Start[i][Col];
+		}
+
+	const lcVector3 Angles = RotStepMatrixToAngles(Total, mTrackStartRotStep);
+
+	if (Angles != mExistingRotStep || RotStepType != mRotStepType)
+	{
+		StoreRotStepAngles(Angles, RotStepType, true/*display*/);
+		mActions[LC_EDIT_ACTION_ROTATESTEP]->setEnabled(true);
 	}
 }
 /*** LPub3D Mod end ***/
@@ -1411,10 +1486,6 @@ void lcMainWindow::ParseAndSetRotStep(QTextStream& LineStream)
 	// mExistingTransform and mRotStepType for consumption when parts
 	// are manually user-rotated from the Visual Editor
 	static QRegularExpression RotStepRx("ABS|REL");
-
-	lcVector3 ExistingRotStep = mExistingTransform;
-
-	const QString RotStepType = mRotStepType;
 
 	while (!LineStream.atEnd())
 	{
@@ -1430,14 +1501,8 @@ void lcMainWindow::ParseAndSetRotStep(QTextStream& LineStream)
 
 		mExistingTransform = lcVector3(mExistingRotStep.x,-mExistingRotStep.z,mExistingRotStep.y);
 
-		if (ExistingRotStep != mExistingRotStep || RotStepType != mRotStepType)
-		{
-			QVector<float> Angles(3);
-			Angles.append(mExistingRotStep.x);
-			Angles.append(mExistingRotStep.y);
-			Angles.append(mExistingRotStep.z);
-			emit SetRotStepAngles(Angles);
-		}
+		// QVector<float>(3) followed by append gave 0 0 0, so the angles of the step got lost
+		emit SetRotStepAngles(QVector<float>{ mExistingRotStep.x, mExistingRotStep.y, mExistingRotStep.z });
 		emit SetRotStepType(mRotStepType);
 		/*
 		qDebug() << qPrintable(tr("DEBUG: INPUT ROTSTEP 0 // ROTSTEP %1 %2 %3 %4")
