@@ -38,6 +38,7 @@
 #include <QtWidgets>
 #include <QStringList>
 
+#include "clickicon.h"
 #include "meta.h"
 #include "lpub.h"
 #include "lc_profile.h"
@@ -3642,7 +3643,8 @@ void ColorMeta::metaKeywords(QStringList &out, QString preamble)
  *   MODEL
  *   DISPLAY_MODEL
  *   COVER_PAGE
- *   ROTATE_ICON)
+ *   ROTATE_ICON
+ *   CLICK_ICON (STYLE BURST|TEXT|RAYS) (SCALE x))
  *   OFFSET x y
  */
 
@@ -3785,6 +3787,23 @@ Rc InsertMeta::parse(QStringList &argv, int index, Where &here)
   } else if (argv[index] == "ROTATE_ICON") {
     insertData.type = InsertData::InsertRotateIcon;
     ++index;
+  } else if (argv[index] == "CLICK_ICON") {
+    insertData.type = InsertData::InsertClickIcon;
+    ++index;
+    if (argv.size() - index >= 2 && argv[index] == "STYLE") {
+      ClickIcon::Style style = ClickIcon::Burst;
+      if (! ClickIcon::styleFromName(argv[index+1], style))
+        rc = FailureRc;
+      insertData.clickIconStyle = style;
+      index += 2;
+    }
+    if (argv.size() - index >= 2 && argv[index] == "SCALE") {
+      bool good;
+      insertData.picScale = argv[index+1].toDouble(&good);
+      if (! good || insertData.picScale <= 0.0)
+        rc = FailureRc;
+      index += 2;
+    }
   } else if (argv.size() - index >= 8 && argv[index] == "ARROW") {
     insertData.type = InsertData::InsertArrow;
     bool good, ok;
@@ -3867,6 +3886,14 @@ QString InsertMeta::format(bool local, bool global)
     case InsertData::InsertRotateIcon:
       foo += " ROTATE_ICON";
       break;
+    case InsertData::InsertClickIcon:
+      foo += QString("CLICK_ICON STYLE %1 SCALE %2")
+                     .arg(ClickIcon::styleName(ClickIcon::Style(_value.clickIconStyle)))
+                     .arg(_value.picScale,0,'f',3);
+      // 0 0 is the top left corner here, so it must be written too
+      if (_value.offsets[0] == 0.0f && _value.offsets[1] == 0.0f)
+        foo += " OFFSET 0 0";
+      break;
     case InsertData::InsertArrow:
       foo += " ARROW";
       foo += QString(" %1") .arg(_value.arrowHead.rx());
@@ -3895,12 +3922,12 @@ void InsertMeta::doc(QStringList &out, QString preamble)
 {
   out << preamble + " ( PICTURE <\"file path\"> ) | ( TEXT <\"text\"> <\"#RRGGBB\"> ) | ( RICH_TEXT <\"text\"> ) | ( HTML_TEXT <\"text\"> ) | "
                     "( TEXT PLACEMENT ( TOP | BOTTOM | LEFT | CENTER | RIGHT | TOP_LEFT | TOP_RIGHT | BOTTOM_LEFT | BOTTOM_RIGHT ) (PAGE | PAGE_HEADER | PAGE_FOOTER) ( INSIDE | OUTSIDE )) | "
-                    "( PAGE | BOM | MODEL | DISPLAY_MODEL | COVER_PAGE [ FRONT | BACK ] | ROTATE_ICON ) ( OFFSET <decimal X> <decimal Y> )";
+                    "( PAGE | BOM | MODEL | DISPLAY_MODEL | COVER_PAGE [ FRONT | BACK ] | ROTATE_ICON | CLICK_ICON [ STYLE ( BURST | TEXT | RAYS ) ] [ SCALE <decimal> ] ) ( OFFSET <decimal X> <decimal Y> )";
 }
 
 void InsertMeta::metaKeywords(QStringList &out, QString preamble)
 {
-  out << preamble + " BEGIN BOM COVER_PAGE FRONT BACK DISPLAY_MODEL FOR_SUBMODEL HTML_TEXT LOCAL MODEL OFFSET PAGE PICTURE RICH_TEXT ROTATE_ICON SCALE SUB TEXT "
+  out << preamble + " BEGIN BOM BURST CLICK_ICON COVER_PAGE FRONT BACK DISPLAY_MODEL FOR_SUBMODEL HTML_TEXT LOCAL MODEL OFFSET PAGE PICTURE RAYS RICH_TEXT ROTATE_ICON SCALE STYLE SUB TEXT "
                     "PLACEMENT TOP BOTTOM LEFT CENTER RIGHT TOP_LEFT TOP_RIGHT BOTTOM_LEFT BOTTOM_RIGHT PAGE PAGE_HEADER PAGE_FOOTER INSIDE OUTSIDE";
 }
 /* ------------------ */

@@ -40,6 +40,7 @@
 #include "dependencies.h"
 #include "metaitem.h"
 #include "commonmenus.h"
+#include "clickiconitem.h"
 #include "pointer.h"
 #include "paths.h"
 #include "editwindow.h"
@@ -511,6 +512,13 @@ void CsiItem::contextMenuEvent(QGraphicsSceneContextMenuEvent *event)
         }
     }
 
+    // LPub3D-BB: pages show inserts of their own steps only, not of callout steps
+    QAction *insertClickIconAction     = nullptr;
+    if (fullContextMenu && parentRelativeType != CalloutType) {
+        insertClickIconAction          = lpub->getAct("insertClickIconAction.1");
+        commonMenus.addAction(insertClickIconAction,menu);
+    }
+
     QAction *endRotationAction         = nullptr;
     if (fullContextMenu) {
         endRotationAction              = lpub->getAct("endRotationAction.1");
@@ -747,6 +755,8 @@ void CsiItem::contextMenuEvent(QGraphicsSceneContextMenuEvent *event)
         appendMeta(topOfStep,"0 !LPUB NOSTEP");
     } else if (selectedAction == insertRotateIconAction) {
         appendMeta(topOfStep,"0 !LPUB INSERT ROTATE_ICON");
+    } else if (insertClickIconAction && selectedAction == insertClickIconAction) {
+        ClickIconItem::insert(this,event->pos());
     } else if (selectedAction == addCsiAnnoAction) {
         step->setCsiAnnotationMetas(*meta);
     } else if (selectedAction == refreshCsiAnnoAction) {
