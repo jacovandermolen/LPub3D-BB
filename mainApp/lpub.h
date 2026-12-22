@@ -1253,6 +1253,9 @@ public:
 
   QAction *getAct(const QString &objectName);
 
+  void setStepEndCommand(Step *step, MetaItem *mi, const QString &command);
+  void endStepRotation(Step *step);
+
 public slots:
 #ifndef QT_NO_CLIPBOARD
   void updateClipboard();
@@ -1269,6 +1272,7 @@ public slots:
   void SetRotStepAngleZ(float AngleZ, bool display);
   void SetRotStepType(const QString &RotStepType, bool display);
   void SetRotStepCommand();
+  void endStepRotation();
 
   void ShowStepRotationStatus();
   void SetCurrentModel(const QString &modelName);
@@ -2135,6 +2139,7 @@ private:
   QAction *DeleteBuildModActionAct;
   QAction *EnableBuildModRotateAct;
   QAction *EnableRotstepRotateAct;
+  QAction *EndStepRotationAct;
   QAction *UseImageSizeAct;
   QAction *AutoCenterSelectionAct;
   QAction *DefaultCameraPropertiesAct;

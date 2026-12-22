@@ -511,6 +511,13 @@ void CsiItem::contextMenuEvent(QGraphicsSceneContextMenuEvent *event)
         }
     }
 
+    QAction *endRotationAction         = nullptr;
+    if (fullContextMenu) {
+        endRotationAction              = lpub->getAct("endRotationAction.1");
+        endRotationAction->setEnabled(step->rotStepMeta.isRotated());
+        commonMenus.addAction(endRotationAction,menu);
+    }
+
     QAction *addPagePointerAction      = lpub->getAct("addPagePointerAction.1");
     commonMenus.addAction(addPagePointerAction,menu);
 
@@ -734,6 +741,8 @@ void CsiItem::contextMenuEvent(QGraphicsSceneContextMenuEvent *event)
                       topOfStep,
                       bottomOfStep,
                       &step->csiPlacement.margin);
+    } else if (endRotationAction && selectedAction == endRotationAction) {
+        gui->endStepRotation(step);
     } else if (selectedAction == noStepAction) {
         appendMeta(topOfStep,"0 !LPUB NOSTEP");
     } else if (selectedAction == insertRotateIconAction) {

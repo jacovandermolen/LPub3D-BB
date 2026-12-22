@@ -2617,6 +2617,14 @@ public:
     _value.type.clear();
     _value.populated = false;
   }
+  // true when the step is turned: ROTSTEP END brings the model back to its normal view
+  bool isRotated() const
+  {
+    return _value.rots[0] != 0 ||
+           _value.rots[1] != 0 ||
+           _value.rots[2] != 0 ||
+           _value.type.toUpper() == QLatin1String("ABS"); // 0 0 0 ABS also drops the camera angles
+  }
   RotStepMeta(const RotStepMeta &rhs) : LeafMeta(rhs)
   {
     _value      = rhs.value();

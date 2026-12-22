@@ -1,0 +1,24 @@
+0 FILE rs_end.mpd
+0 ROTSTEP END test: end the rotation from the assembly context menu
+0 Name: rs_end.mpd
+0 !LEOCAD MODEL AUTHOR LPub3D-BB
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+1 14 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 ROTSTEP 0 90 180 REL
+1 1 0 -48 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+1 2 0 -72 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+1 16 0 -96 0 1 0 0 0 1 0 0 0 1 rs_sub.ldr
+0 STEP
+1 15 0 -144 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 NOFILE
+0 FILE rs_sub.ldr
+0 Submodel: not rotated, the menu item is greyed out
+0 Name: rs_sub.ldr
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP
+1 14 0 -24 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP
+0 NOFILE
