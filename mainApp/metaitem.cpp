@@ -3659,6 +3659,25 @@ bool MetaItem::insertFinalModelStep(int atLine)
   return true;
 }
 
+// True if the step with the generated INSERT MODEL at finalModelLine has other LPub commands too
+bool MetaItem::finalModelStepHasUserLines(int finalModelLine)
+{
+  static QRegularExpression boundaryRx("^0\\s+(?:STEP\\s*$|ROTSTEP|!?LPUB\\s+(?:MULTI_STEP|CALLOUT)\\s+END)|^[1-5]\\s+");
+  static QRegularExpression userRx("^0\\s+!?LPUB\\s+(?!INSERT\\s+(?:MODEL|PAGE)\\s*$)");
+  const QString modelName = lpub->ldrawFile.topLevelFile();
+  const int numLines = lpub->ldrawFile.size(modelName);
+  for (int direction : {-1, 1}) {
+    for (int i = finalModelLine + direction; i >= 0 && i < numLines; i += direction) {
+      const QString line = lpub->ldrawFile.readLine(modelName,i).trimmed();
+      if (line.contains(boundaryRx))
+        break;
+      if (line.contains(userRx))
+        return true;
+    }
+  }
+  return false;
+}
+
 bool MetaItem::deleteFinalModelStep(bool force) {
 
   bool foundFinalModel = false;
@@ -3685,6 +3704,7 @@ bool MetaItem::deleteFinalModelStep(bool force) {
   } else return foundFinalModel;
 
   if (foundFinalModel && (rc == StepRc || rc == RotStepRc || rc == EndOfFileRc)) {
+    const int insertModelLine = here.lineNumber;
     static QRegularExpression rx;
     rx.setPattern("^\\s*0\\s+\\/\\/\\s*These 6 command lines were auto-generated for (?:fade previous steps(?: and)? highlight current step).$");
     rx.setPatternOptions(QRegularExpression::CaseInsensitiveOption);
@@ -3697,6 +3717,25 @@ bool MetaItem::deleteFinalModelStep(bool force) {
         continue;
       else
         break;
+    }
+
+    // The user changed the generated page, e.g. added a star burst: those lines would move to
+    // the next step when the generated lines go. Make it a permanent display model page.
+    if (finalModelStepHasUserLines(insertModelLine)) {
+      static QRegularExpression disclaimerRx("^\\s*0\\s+//\\s+(?:These 6 command lines were auto-generated|These lines are not saved|Remove comment lines and replace MODEL)");
+      beginMacro("keepFinalModelStep");
+      replaceMeta(Where(here.modelName,insertModelLine),QLatin1String("0 !LPUB INSERT DISPLAY_MODEL"));
+      for (int i = insertModelLine - 1, n = 0; i >= 0 && n < 3; i--) {
+        const QString line = lpub->ldrawFile.readLine(here.modelName,i);
+        if (line.contains(disclaimerRx)) {
+          deleteMeta(Where(here.modelName,i));
+          n++;
+        } else if (line.contains(QRegularExpression("^[1-5]\\s+"))) {
+          break;
+        }
+      }
+      endMacro();
+      return foundFinalModel;
     }
 
     beginMacro("deleteFinalModelStep");

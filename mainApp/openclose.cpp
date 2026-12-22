@@ -925,9 +925,15 @@ bool Gui::maybeSave(bool prompt, int sender /*SaveOnNone=0*/)
 bool Gui::saveFile(const QString &fileName)
 {
   bool rc;
+  const QString topLevelFile = lpub->ldrawFile.topLevelFile();
+  const QStringList contents = lpub->ldrawFile.contents(topLevelFile);
   rc = lpub->ldrawFile.saveFile(fileName);
   gui->setCurrentFile(fileName);
   undoStack->setClean();
+  // Saving can turn the generated final model page into a permanent one: show the new lines,
+  // because edits in the command editor are sent as text positions.
+  if (Preferences::modeGUI && !Gui::exporting() && contents != lpub->ldrawFile.contents(topLevelFile))
+    Gui::displayPage();
   if (rc) {
     int lines = lpub->ldrawFile.savedLines();
     const QString message = tr("File %1 saved (%2 lines)")

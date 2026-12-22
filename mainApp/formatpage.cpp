@@ -657,7 +657,12 @@ int Gui::addGraphicsPageItems(
                     }
                     emit gui->progressBarPermSetRangeSig(0, partCount);
                 }
+                const bool defaultConstrain = page->meta.LPub.bom.constrain.isDefault();
                 page->pli.sizePli(&page->meta,page->relativeType,false); // must run on UI thread
+                // The default gives a long strip for a model with many parts: fit it to the page width
+                const int bomWidth = plPage.size[XX] - 2 * page->meta.LPub.page.margin.valuePixels(XX);
+                if (defaultConstrain && page->pli.size[XX] > bomWidth && bomWidth > 0)
+                    page->pli.sizePli(ConstrainData::PliConstrainWidth, unsigned(bomWidth));
                 page->pli.relativeToSize[0] = plPage.size[XX];
                 page->pli.relativeToSize[1] = plPage.size[YY];
                 if (Preferences::modeGUI && !Gui::exporting())

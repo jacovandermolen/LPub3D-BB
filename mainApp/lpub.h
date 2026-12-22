@@ -1130,6 +1130,7 @@ public:
   void endMacro();
 
   static void scanPast(    Where &here, const QRegularExpression &lineRx);
+  static bool isBomOnlyStep(const Where &here);
   static bool stepContains(Where &here, const QString &value);
   static bool stepContains(Where &here, const QRegularExpression &lineRx, QString &result, int capGrp = 0, bool displayModel = false);
   static bool stepContains(Where &here, QRegularExpression &lineRx, bool displayModel = false);

@@ -1,0 +1,29 @@
+0 FILE main.ldr
+0 Final model page, bill of materials and back cover
+0 Name: main.ldr
+0 Author: LPub3D-BB
+0 !LPUB HIGHLIGHT_STEP ENABLED GLOBAL TRUE
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+0 !LPUB CALLOUT BEGIN
+1 2 0 -24 0 1 0 0 0 1 0 0 0 1 sub.ldr
+0 !LPUB BUILD_MOD BEGIN "main.ldr Mod 1"
+1 2 0 -120 0 1 0 0 0 1 0 0 0 1 sub.ldr
+0 !LPUB BUILD_MOD END_MOD
+1 2 0 -48 0 1 0 0 0 1 0 0 0 1 sub.ldr
+0 !LPUB BUILD_MOD END
+0 !LPUB CALLOUT END
+0 STEP
+0 !LPUB BUILD_MOD REMOVE "main.ldr Mod 1"
+0 STEP
+0 !LPUB INSERT BOM
+0 STEP
+0 !LPUB INSERT COVER_PAGE BACK
+0 NOFILE
+0 FILE sub.ldr
+0 sub
+0 Name: sub.ldr
+0 Author: LPub3D-BB
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+0 NOFILE
