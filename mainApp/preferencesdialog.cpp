@@ -939,7 +939,7 @@ void PreferencesDialog::on_fadeStepsOpacitySlider_valueChanged(int trans)
 void PreferencesDialog::on_highlightStepBtn_clicked()
 {
   QColorDialog::ColorDialogOptions options = QColorDialog::ShowAlphaChannel;
-  QColor highlightColour = QColorDialog::getColor(ui.highlightStepColorLabel->palette().window().color(), this, tr("Highlight Colour"), options);
+  QColor highlightColour = QColorDialog::getColor(ui.highlightStepColorLabel->palette().window().color(), this, tr("Outline Colour"), options);
   if(highlightColour.isValid()) {
     QString styleSheet =
         QString("QLabel { background-color: rgba(%1, %2, %3, %4); }")

@@ -4786,7 +4786,7 @@ void HighlightStepMeta::setPreferences(bool reset)
     }
   }
 
-  QString const message = QObject::tr("Highlight current step %1 %2%3.")
+  QString const message = QObject::tr("Outline current step %1 %2%3.")
                               .arg(reset
                                        ? QObject::tr("reset to") : enable.global
                                              ? QObject::tr("save as") : Preferences::enableHighlightStep != enable.value()
@@ -4794,7 +4794,7 @@ void HighlightStepMeta::setPreferences(bool reset)
                                   Preferences::enableFadeSteps
                                       ? QObject::tr("ON") : QObject::tr("OFF"),
                                   Preferences::enableHighlightStep && !Preferences::highlightStepColour.isEmpty()
-                                      ? QObject::tr(" Highlight Color %1").arg(Preferences::highlightStepColour) : "");
+                                      ? QObject::tr(" Outline Color %1").arg(Preferences::highlightStepColour) : "");
   if (displayPreference)
     emit gui->messageSig(LOG_INFO, message);
 

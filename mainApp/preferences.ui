@@ -548,10 +548,10 @@
             </size>
            </property>
            <property name="toolTip">
-            <string>This setting allows you to highlight current build step parts</string>
+            <string>Draw an outline around the new parts of each step</string>
            </property>
            <property name="title">
-            <string>Enable Highlight Step</string>
+            <string>Enable Outline Step</string>
            </property>
            <property name="checkable">
             <bool>true</bool>
@@ -572,14 +572,14 @@
                </sizepolicy>
               </property>
               <property name="text">
-               <string>Highlight Color...</string>
+               <string>Outline Color...</string>
               </property>
              </widget>
             </item>
             <item row="2" column="0" colspan="2">
              <widget class="QLabel" name="highlightStepLabel">
               <property name="toolTip">
-               <string>Width of the outline around the highlighted parts, in points (1/72 inch)</string>
+               <string>Width of the outline around the new parts, in points (1/72 inch)</string>
               </property>
               <property name="text">
                <string>Outline Width</string>
@@ -589,7 +589,7 @@
             <item row="0" column="0" colspan="4">
              <widget class="QCheckBox" name="highlightFirstStepBox">
               <property name="text">
-               <string>Highlight First Step</string>
+               <string>Outline First Step</string>
               </property>
              </widget>
             </item>
@@ -653,7 +653,7 @@
                <bool>false</bool>
               </property>
               <property name="toolTip">
-               <string>Width of the outline around the highlighted parts, in points (1/72 inch)</string>
+               <string>Width of the outline around the new parts, in points (1/72 inch)</string>
               </property>
               <property name="suffix">
                <string> pt</string>
@@ -1429,10 +1429,10 @@
               <item row="3" column="5">
                <widget class="QCheckBox" name="HighlightNewParts">
                 <property name="toolTip">
-                 <string>Enable native highlight parts behaviour</string>
+                 <string>Enable native outline parts behaviour</string>
                 </property>
                 <property name="text">
-                 <string>Native Highlight Parts:</string>
+                 <string>Native Outline Parts:</string>
                 </property>
                </widget>
               </item>
@@ -1483,10 +1483,10 @@
               <item row="0" column="5" colspan="3">
                <widget class="QCheckBox" name="LPubFadeHighlight">
                 <property name="toolTip">
-                 <string>Make faded parts translucent but do not draw back faces or highlight part edges</string>
+                 <string>Make faded parts translucent but do not draw back faces or outline part edges</string>
                 </property>
                 <property name="text">
-                 <string>LPub3D Fade and Highlight Parts</string>
+                 <string>LPub3D Fade and Outline Parts</string>
                 </property>
                </widget>
               </item>

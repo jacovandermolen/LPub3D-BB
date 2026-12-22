@@ -73,7 +73,7 @@ GlobalHighlightStepDialog::GlobalHighlightStepDialog(
   HighlightStepMeta *highlightStepMeta = &data->meta.LPub.highlightStep;
   LPubMeta *lpubMeta = &data->meta.LPub;
 
-  setWindowTitle(tr("Highlight Step Globals Setup"));
+  setWindowTitle(tr("Outline Step Globals Setup"));
 
   setWhatsThis(lpubWT(WT_SETUP_HIGHLIGHT_STEP,windowTitle()));
 
@@ -82,14 +82,14 @@ GlobalHighlightStepDialog::GlobalHighlightStepDialog(
   layout->addWidget(&sw);
   setLayout(layout);
 
-  QGroupBox *box = new QGroupBox(tr("Highlight Step"));
-  box->setToolTip(tr("Enable highlight current step"));
+  QGroupBox *box = new QGroupBox(tr("Outline Step"));
+  box->setToolTip(tr("Draw an outline around the new parts of each step"));
   layout->addWidget(box);
   highlightStepChild = new HighlightStepGui(highlightStepMeta,box);
   data->children.append(highlightStepChild);
 
   box = new QGroupBox(tr("Final Model Step"));
-  box->setToolTip(tr("Automatically, append an un-faded and/or un-highlighted final step "
+  box->setToolTip(tr("Automatically, append an un-faded and/or un-outlined final step "
                      "to the top level model file. This step will not be saved."));
   layout->addWidget(box);
   finalModelEnabledChild = new FinalModelEnabledGui(tr("Enable Final Model Step"),&lpubMeta->finalModelEnabled,box);

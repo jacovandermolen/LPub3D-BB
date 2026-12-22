@@ -3556,7 +3556,7 @@ bool MetaItem::insertFinalModelStep()
     int lineNumber = displayModelStepExists(rc);
     if (lineNumber) {
       if (rc != InsertFinalModelRc && rc != InsertDisplayModelRc) {
-        emit lpub->messageSig(LOG_INFO, QObject::tr("Inserting fade/highlight final model step at line %1...").arg(lineNumber));
+        emit lpub->messageSig(LOG_INFO, QObject::tr("Inserting fade/outline final model step at line %1...").arg(lineNumber));
         return insertFinalModelStep(lineNumber);
       }
     }
@@ -3584,7 +3584,7 @@ bool MetaItem::deleteFinalModelStep(bool force) {
   if (currentFile() && (force || (Preferences::finalModelEnabled && (Preferences::enableFadeSteps || Preferences::enableHighlightStep)))) {
     int finalModelLine = displayModelStepExists(rc, true/*deleteStep*/);
     if ((foundFinalModel = finalModelLine && rc == InsertFinalModelRc)) {
-      emit lpub->messageSig(LOG_INFO, QObject::tr("Removing fade/highlight final model step at line %1...").arg(finalModelLine));
+      emit lpub->messageSig(LOG_INFO, QObject::tr("Removing fade/outline final model step at line %1...").arg(finalModelLine));
       here = Where(lpub->ldrawFile.topLevelFile(),finalModelLine);// start at insert meta command line //start at bottom of file
       walk = here;                                                //mark line as starting point for deletion
       int maxLines = lpub->ldrawFile.size(lpub->ldrawFile.topLevelFile());

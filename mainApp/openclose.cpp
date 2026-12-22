@@ -1158,10 +1158,10 @@ int Gui::setupFadeOrHighlight(bool setupFadeSteps, bool setupHighlightStep)
 
   if (!Gui::m_fadeStepsSetup || !Gui::m_highlightStepSetup) {
     QString const message = setupFadeSteps && setupHighlightStep
-        ? tr("Setup and load fade and highlight color parts...")
+        ? tr("Setup and load fade and outline color parts...")
         : setupFadeSteps
             ? tr("Setup and load fade color parts...")
-            : tr("Setup and load highlight color parts...");
+            : tr("Setup and load outline color parts...");
     emit lpub->messageSig(LOG_INFO_STATUS, message);
   }
 
@@ -1193,7 +1193,7 @@ void Gui::enableLPubFadeOrHighlight(bool enableFadeSteps, bool enableHighlightSt
   if (enableFadeSteps)
     emit lpub->messageSig(LOG_INFO_STATUS,tr("LPub Fade Steps is ENABLED."));
   if (enableHighlightStep)
-    emit lpub->messageSig(LOG_INFO_STATUS,tr("LPub Highlight Step is ENABLED."));
+    emit lpub->messageSig(LOG_INFO_STATUS,tr("LPub Outline Step is ENABLED."));
 
   QFuture<int> future = QtConcurrent::run([&]()->int{
       bool enableFade = (Gui::m_fadeStepsSetup || enableFadeSteps) ? true : lpub->setFadeStepsFromCommand();

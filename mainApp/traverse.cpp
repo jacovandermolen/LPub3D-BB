@@ -1301,7 +1301,7 @@ int Gui::drawPage(
                          /*rc == EnableHighlightStepAssemRc*/
                          !curMeta.LPub.assem.highlightStep.enable.global &&
                          !curMeta.LPub.assem.highlightStep.setup.value())) {
-                    emit gui->parseErrorSig(tr("Highlight current step command IGNORED."
+                    emit gui->parseErrorSig(tr("Outline current step command IGNORED."
                                                "<br>HIGHLIGHT_STEP SETUP TRUE not deteced."
                                                "<br>HIGHLIGHT_STEP SETUP must precede HIGHLIGHT_STEP ENABLED."
                                                "<br>GLOBAL command must appear in the header of the top model."),opts.current);
@@ -1325,7 +1325,7 @@ int Gui::drawPage(
                 if (!curMeta.LPub.highlightStep.enable.global &&
                         !curMeta.LPub.highlightStep.setup.value() &&
                         step->csiStepMeta.highlightStep.lpubHighlight.value()) {
-                    emit gui->parseErrorSig(tr("Highlight current step command IGNORED."
+                    emit gui->parseErrorSig(tr("Outline current step command IGNORED."
                                                "<br>HIGHLIGHT_STEP SETUP must be set to TRUE."
                                                "<br>HIGHLIGHT_STEP SETUP must precede HIGHLIGHT_STEP ENABLED."
                                                "<br>GLOBAL command must appear in the header of the top model."),opts.current);
@@ -4503,7 +4503,7 @@ int Gui::findPage(
                     if (Preferences::finalModelEnabled != enabled) {
                         Preferences::finalModelEnabled  = enabled;
                         gui->enableVisualBuildModification();
-                        emit gui->messageSig(LOG_INFO, tr("Fade/Highlight final model step is %1")
+                        emit gui->messageSig(LOG_INFO, tr("Fade/Outline final model step is %1")
                                                           .arg(enabled ? tr("Enabled") : tr("Disabled")));
                     }
                 }

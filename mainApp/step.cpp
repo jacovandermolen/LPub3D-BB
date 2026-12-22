@@ -963,7 +963,7 @@ QStringList Step::configureModelStep(const QStringList &csiParts, Where &current
               if (colour.isValid())
                 highlightColour = argv[2];
               else
-                emit lpub->messageSig(LOG_WARNING, QObject::tr("Specified highlight colour is invalid [%1] ").arg(argv[2]));
+                emit lpub->messageSig(LOG_WARNING, QObject::tr("Specified outline colour is invalid [%1] ").arg(argv[2]));
             } else
             if (argv.size() == 4) {
               float width = argv[2].toFloat(&ok);
@@ -973,7 +973,7 @@ QStringList Step::configureModelStep(const QStringList &csiParts, Where &current
               if (colour.isValid())
                 highlightColour = argv[3];
               else
-                emit lpub->messageSig(LOG_WARNING, QObject::tr("Specified highlight colour is invalid [%1] ").arg(argv[3]));
+                emit lpub->messageSig(LOG_WARNING, QObject::tr("Specified outline colour is invalid [%1] ").arg(argv[3]));
             }
             if (highlightColour != csiStepMeta.highlightStep.color.value()) {
               update = true;

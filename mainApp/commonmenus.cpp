@@ -1200,18 +1200,18 @@ QAction* CommonMenus::highlightStepMenu(
 {
   QAction *action;
 
-  QString formatted = QObject::tr("Highlight Current %1 Step") .arg(name);
+  QString formatted = QObject::tr("Outline Current %1 Step") .arg(name);
   action = menu.addAction(formatted);
   action->setParent(menu.parent());
   action->setObjectName("highlightStepAction.1");
   action->setProperty("name", name);
   action->setIcon(QIcon(":/resources/highlightstep.png"));
 
-  formatted = QObject::tr("Turn on or off highlight current step for this %1 image") .arg(name.toLower());
+  formatted = QObject::tr("Turn on or off the outline around the new parts for this %1 image") .arg(name.toLower());
   action->setStatusTip(formatted);
 
-  formatted = QObject::tr("Highlight Current %1 Step:<br>"
-                          "  You can turn on or off highlight current step for<br>"
+  formatted = QObject::tr("Outline Current %1 Step:<br>"
+                          "  You can turn on or off the outline of new parts for<br>"
                           "  this %2 image.<br>") .arg(name, name.toLower());
   action->setWhatsThis(formatted);
 
@@ -1669,7 +1669,7 @@ void CommonMenus::setWhatsThis()
         {
             QObject::tr(
             "  Configure %1 LDraw library path, alternative LDConfig<br>"
-            "  model file load, model step fade and highlight options,<br>"
+            "  model file load, model step fade and outline options,<br>"
             "  part list instance (PLI) setings, and default options<br>"
             "  for units, camara angles and dialog messages.%2<br>")
             .arg(QLatin1String(VER_PRODUCTNAME_STR))
@@ -2579,8 +2579,8 @@ void CommonMenus::setWhatsThis()
         {
             QObject::tr(
             "  Configure and edit your instructions document<br>"
-            "  highlight current step or step parts settings.<br><br>"
-            "  You can configure your highlight current step<br>"
+            "  outline current step or step parts settings.<br><br>"
+            "  You can configure your outline current step<br>"
             "  or step parts display, setup and final model<br>"
             "  step settings.%1<br>")
             .arg(
@@ -3922,13 +3922,13 @@ void CommonMenus::setWhatsThis()
         // WT_DIALOG_FADE_HIGHLIGHT
         {
             QObject::tr(
-            "  Enable or disable fade previous steps and highlight<br>"
+            "  Enable or disable fade previous steps and outline<br>"
             "  current step.<br><br>"
             "  This dialog is only available when Fade Previous Steps<br>"
-            "  Setup and/or Highlight Current Step Setup is enabled.<br>"
-            "  Fade and highlight step Setup is configured from the<br>"
+            "  Setup and/or Outline Current Step Setup is enabled.<br>"
+            "  Fade and outline step Setup is configured from the<br>"
             "  Configuration, Build Instruction Setup menu using<br>"
-            "  Fade Steps Setup and/or Highlight Step Setup menu<br>"
+            "  Fade Steps Setup and/or Outline Step Setup menu<br>"
             "  actions.%1<br>")
             .arg(
 #ifdef QT_DEBUG_MODE
@@ -5014,20 +5014,18 @@ void CommonMenus::setWhatsThis()
         // WT_CONTROL_LPUB3D_PREFERENCES_HIGHLIGHT_STEP
         {
             QObject::tr(
-            "  Configure %1 highlight current step default settings.<br><br>"
-            "  - Enable Highlight Current Step: turn on or off this<br>"
+            "  Configure %1 outline current step default settings.<br><br>"
+            "  - Enable Outline Current Step: turn on or off this<br>"
             "    feature.<br><br>"
-            "  - Highlight first step: turn on or off highlighting the<br>"
+            "  - Outline first step: turn on or off outlining the<br>"
             "    first step in the in the instruction document.<br><br>"
-            "  - Highlight Color: use the dropdown list<br>"
-            "    select your desired highlight color using the Color<br>"
+            "  - Outline Color: use the dropdown list<br>"
+            "    select your desired outline color using the Color<br>"
             "    picker.%2%3<br>")
             .arg(QLatin1String(VER_PRODUCTNAME_STR))
-            .arg(MetaDefaults::getPreferredRenderer() == QLatin1String("LDGLite")
-            ? QObject::tr("<br>"
-            "  - Highlight line width: set the highlight line width<br>"
-            "    using an integer number.<br>")
-            : "")
+            .arg(QObject::tr("<br>"
+            "  - Outline Width: set the width of the outline in<br>"
+            "    points.<br>"))
             .arg(
 #ifdef QT_DEBUG_MODE
                  QLatin1String("<br><br>  WT_CONTROL_LPUB3D_PREFERENCES_HIGHLIGHT_STEP")
@@ -5669,19 +5667,19 @@ void CommonMenus::setWhatsThis()
             "    High Contrast Stud And Edge Color Setttings allow<br>"
             "    you to configure part edge and stud cylinder<br>"
             "    color settings.<br><br>"
-            "  - LPub Fade and Highlight: toggle on or off rendering<br>"
-            "    fade and highlight parts using %1 behaviour.<br>"
+            "  - LPub Fade and Outline: toggle on or off rendering<br>"
+            "    fade and outline parts using %1 behaviour.<br>"
             "    When enabled, the back faces of faded parts will<br>"
-            "    not be drawn. Also, when enabled, Highlight New<br>"
+            "    not be drawn. Also, when enabled, Outline New<br>"
             "    Parts and Fade Previous Steps are disabled.<br><br>"
             "  - Draw Conditional Lines: toggle on or off drawing<br>"
             "    conditional lines.<br><br>"
             "  - Fade Parts: toggle on or off fade parts using the<br>"
             "    Visual Editor/Native Renderer fade behaviour.<br><br>"
-            "  - Highlight Parts: toggle on or off highlight parts<br>"
-            "    using the Visual Editor/Native highlight behavoiur.<br><br>"
-            "    When Fade or Highlight Parts is enabled, LPub Fade<br>"
-            "    and Highlight is disabled. Also, These settings are<br>"
+            "  - Outline Parts: toggle on or off outline parts<br>"
+            "    using the Visual Editor/Native outline behavoiur.<br><br>"
+            "    When Fade or Outline Parts is enabled, LPub Fade<br>"
+            "    and Outline is disabled. Also, These settings are<br>"
             "    applied when exporting HTML steps.<br><br>"
             "  - Automate Edge Color: automatically adjust part edge<br>"
             "    colors based on the following configured settings:<br>"
@@ -8496,38 +8494,38 @@ void CommonMenus::setWhatsThis()
         // WT_GUI_HIGHLIGHT_CURRENT_STEP
         {
             QObject::tr(
-            "  Turn on or off highlight current step or step parts<br>"
+            "  Turn on or off the outline around the new parts<br>"
             "  globally.<br><br>"
-            "  You can highlight step parts locally using the<br>"
+            "  You can outline step parts locally using the<br>"
             "  !SILHOUETTE command.<br>"
-            "  You can configure highlight current step or step parts<br>"
+            "  You can configure outline current step or step parts<br>"
             "  with the following options:<br>"
-            "  - Use LPub Highlight Step: this option will generate<br>"
-            "    highlighted submodels and modify part lines color<br>"
+            "  - Use LPub Outline Step: this option will generate<br>"
+            "    outlined submodels and modify part lines color<br>"
             "    value before submitting them to the renderer. When<br>"
             "    not using the Native renderer, this option is<br>"
             "    obligatory. When unchecked, %1 will use the Native<br>"
-            "    renderer highlight behaviour. Parts and submodels<br>"
+            "    renderer outline behaviour. Parts and submodels<br>"
             "    are not manipulated, so when unchecked, step<br>"
             "    navigation is more performant.<br><br>"
-            "  - Setup LPub Highlight Step: Turn on or off the<br>"
-            "    capability to define highlight current step or step<br>"
+            "  - Setup LPub Outline Step: Turn on or off the<br>"
+            "    capability to define outline current step or step<br>"
             "    parts locally (versus globally). This is to say, you<br>"
-            "    can apply highlight step from the step where the LPub<br>"
+            "    can apply outline step from the step where the LPub<br>"
             "    meta command is placed to enable this feature to the<br>"
             "    step where it is placed to disable it.<br>"
             "    For display model steps, this command is automatically<br>"
             "    disabled at the end of the step.<br>"
-            "    This option requires Use LPub Highlight Step and is<br>"
-            "    disabled if Enable Highlight Step is checked.<br><br>"
-            "  - Highlight Color: set the highlight color using<br>"
+            "    This option requires Use LPub Outline Step and is<br>"
+            "    disabled if Enable Outline Step is checked.<br><br>"
+            "  - Outline Color: set the outline color using<br>"
             "    the color picker.<br>"
-            "    Any color can be selected for the highlight color.<br><br>"
-            "  - Line Width (LDGLite renderer only): set the<br>"
-            "    highlight line width.<br>"
-            "    The mininimum allowed spin box value is 0<br>"
+            "    Any color can be selected for the outline color.<br><br>"
+            "  - Outline Width: set the width of the outline in<br>"
+            "    points.<br>"
+            "    The minimum allowed spin box value is 0<br>"
             "    and the maximum is 10.<br>"
-            "    Spin box values are incremented by 1 step<br>"
+            "    Spin box values are incremented by 0.25 step<br>"
             "    unit.%2<br>")
             .arg(QLatin1String(VER_PRODUCTNAME_STR))
             .arg(
@@ -8542,12 +8540,12 @@ void CommonMenus::setWhatsThis()
         {
             QObject::tr(
             "  Turn on or off auto generating a final step displaying<br>"
-            "  the final model without highlight or fade content.<br><br>"
+            "  the final model without outline or fade content.<br><br>"
             "  The 6 auto-generated command lines that define this step<br>"
             "  are not persisted to your saved ldraw model file.<br><br>"
             "  If you manually save the command 0 !LPUB INSERT MODEL<br>"
             "  to your model file, when you subsequently open the file,<br>"
-            "  if neither fade previous steps nor highlight current step<br>"
+            "  if neither fade previous steps nor outline current step<br>"
             "  is enabled, %1 will remove this command, and any<br>"
             "  adjacent content containing the auto-generted commands<br>"
             "  from the loaded working document.<br><br>"

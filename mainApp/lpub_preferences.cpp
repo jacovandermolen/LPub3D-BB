@@ -4581,7 +4581,7 @@ bool Preferences::getPreferences()
             Settings.setValue(QString("%1/%2").arg(SETTINGS,"HighlightStepColor"),highlightStepColour);
 
             if (dialog->enableHighlightStep())
-                emit lpub->messageSig(LOG_INFO,QMessageBox::tr("Highlight Step Color preference changed from %1 to %2")
+                emit lpub->messageSig(LOG_INFO,QMessageBox::tr("Outline Step Color preference changed from %1 to %2")
                                       .arg(highlightStepColourCompare, highlightStepColour));
         }
 
@@ -4592,7 +4592,7 @@ bool Preferences::getPreferences()
             initHighlightStepLineWidth = highlightStepLineWidth;
             Settings.setValue(QString("%1/%2").arg(SETTINGS,"HighlightStepOutlineWidth"),highlightStepLineWidth);
 
-            emit lpub->messageSig(LOG_INFO,QMessageBox::tr("Highlight Step line width changed from %1 to %2")
+            emit lpub->messageSig(LOG_INFO,QMessageBox::tr("Outline Step width changed from %1 to %2")
                                   .arg(highlightStepLineWidthCompare).arg(highlightStepLineWidth));
         }
 
@@ -4601,7 +4601,7 @@ bool Preferences::getPreferences()
             highlightFirstStep = dialog->highlightFirstStep();
             Settings.setValue(QString("%1/%2").arg(SETTINGS,"HighlightFirstStep"),highlightFirstStep);
 
-            emit lpub->messageSig(LOG_INFO,QMessageBox::tr("Highlight First Step is %1")
+            emit lpub->messageSig(LOG_INFO,QMessageBox::tr("Outline First Step is %1")
                                   .arg(highlightFirstStep ? On : Off));
         }
 
@@ -5420,7 +5420,7 @@ bool Preferences::getPreferences()
 
             emit lpub->messageSig(LOG_INFO,QMessageBox::tr("Fade Steps is %1.")
                                   .arg(dialog->enableFadeSteps() ? On : Off));
-            emit lpub->messageSig(LOG_INFO,QMessageBox::tr("Highlight Step is %1.")
+            emit lpub->messageSig(LOG_INFO,QMessageBox::tr("Outline Step is %1.")
                                   .arg(dialog->enableHighlightStep() ? On : Off));
 
             if (dialog->enableFadeSteps() && !LDrawColourParts::ldrawColorPartsIsLoaded()) {
