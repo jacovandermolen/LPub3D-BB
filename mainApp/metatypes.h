@@ -484,7 +484,8 @@ public:
     InsertArrow,
     InsertBom,
     InsertRotateIcon,
-    InsertClickIcon, // LPub3D-BB
+    InsertClickIcon,   // LPub3D-BB
+    InsertStickerIcon, // LPub3D-BB
   } type;
 
   struct InsertWhere {
@@ -494,7 +495,9 @@ public:
   InsertWhere    where;
   QString        picName;
   qreal          picScale;
-  int            clickIconStyle; // ClickIcon::Style
+  int            iconStyle;      // ClickIcon::Style or StickerIcon::Style
+  QString        stickerNumber;
+  float          iconPoint[2];   // place of the sticker
   QString        text;
   QString        textFont;
   QString        textColor;
@@ -516,7 +519,9 @@ public:
   InsertData()
   {
     picScale           = 1.0;
-    clickIconStyle     = 0;
+    iconStyle          = 0;
+    iconPoint[0]       = 0.5;
+    iconPoint[1]       = 0.5;
     offsets[0]         = 0.5;
     offsets[1]         = 0.5;
     haftingDepth       = 0;

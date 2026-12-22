@@ -40,7 +40,7 @@
 #include "dependencies.h"
 #include "metaitem.h"
 #include "commonmenus.h"
-#include "clickiconitem.h"
+#include "stepiconitem.h"
 #include "pointer.h"
 #include "paths.h"
 #include "editwindow.h"
@@ -512,11 +512,13 @@ void CsiItem::contextMenuEvent(QGraphicsSceneContextMenuEvent *event)
         }
     }
 
-    // LPub3D-BB: pages show inserts of their own steps only, not of callout steps
     QAction *insertClickIconAction     = nullptr;
-    if (fullContextMenu && parentRelativeType != CalloutType) {
+    QAction *insertStickerIconAction   = nullptr;
+    if (fullContextMenu) {
         insertClickIconAction          = lpub->getAct("insertClickIconAction.1");
         commonMenus.addAction(insertClickIconAction,menu);
+        insertStickerIconAction        = lpub->getAct("insertStickerIconAction.1");
+        commonMenus.addAction(insertStickerIconAction,menu);
     }
 
     QAction *endRotationAction         = nullptr;
@@ -756,7 +758,9 @@ void CsiItem::contextMenuEvent(QGraphicsSceneContextMenuEvent *event)
     } else if (selectedAction == insertRotateIconAction) {
         appendMeta(topOfStep,"0 !LPUB INSERT ROTATE_ICON");
     } else if (insertClickIconAction && selectedAction == insertClickIconAction) {
-        ClickIconItem::insert(this,event->pos());
+        StepIconItem::insertClickIcon(this,event->pos());
+    } else if (insertStickerIconAction && selectedAction == insertStickerIconAction) {
+        StepIconItem::insertStickerIcon(this,event->pos());
     } else if (selectedAction == addCsiAnnoAction) {
         step->setCsiAnnotationMetas(*meta);
     } else if (selectedAction == refreshCsiAnnoAction) {

@@ -2821,6 +2821,10 @@ int Gui::drawPage(
 
                             step->placeRotateIcon = rotateIcon;
 
+                            // LPub3D-BB: click and sticker icons in callouts
+                            if (opts.calledOut)
+                                step->inserts = inserts;
+
                             if (returnValue != HitNothing)
                                 emit gui->messageSig(LOG_ERROR, tr("Create CSI failed to create file."));
 

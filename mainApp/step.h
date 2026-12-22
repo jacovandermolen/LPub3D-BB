@@ -64,6 +64,7 @@ class Step : public AbstractRangeElement
     DividerType           dividerType;
     QList<Callout *>      list;
     QList<CsiAnnotation*> csiAnnotations;
+    QList<InsertMeta>     inserts;         // LPub3D-BB: only for steps in a callout, a page has its own list
     QVector<int>          lineTypeIndexes;
     static QString        userViewerStepKey; // step the user opened in the Visual Editor (CSI click)
     QStringList           arrowCsiParts;   // csiParts before configureModelStep, aligned with lineTypeIndexes
