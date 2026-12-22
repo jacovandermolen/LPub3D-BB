@@ -1,0 +1,50 @@
+0 FILE main.ldr
+0 Build mod in a submodel with one visible step
+0 Name: main.ldr
+0 Author: LPub3D-BB test
+1 71 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+0 !LPUB CALLOUT BEGIN
+1 16 -20 -24 0 1 0 0 0 1 0 0 0 1 sub1.ldr
+1 16 20 -24 0 1 0 0 0 1 0 0 0 1 sub1.ldr
+0 !LPUB CALLOUT END
+0 STEP
+1 4 -60 0 60 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP
+1 16 60 0 60 1 0 0 0 1 0 0 0 1 sub2.ldr
+0 STEP
+1 14 0 0 60 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP
+0 NOFILE
+
+0 FILE sub1.ldr
+0 Sub1, NOSTEP after the build mod action
+0 Name: sub1.ldr
+0 Author: LPub3D-BB test
+1 1 0 0 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 !LPUB BUILD_MOD BEGIN "sub1.ldr Mod 1"
+1 2 -10 -60 -10 1 0 0 0 1 0 0 0 1 3024.dat
+0 !LPUB BUILD_MOD END_MOD
+1 2 -10 -8 -10 1 0 0 0 1 0 0 0 1 3024.dat
+0 !LPUB BUILD_MOD END
+0 STEP
+0 !LPUB BUILD_MOD REMOVE "sub1.ldr Mod 1"
+0 !LPUB NOSTEP
+0 STEP
+0 NOFILE
+
+0 FILE sub2.ldr
+0 Sub2, NOSTEP before the build mod action, as written by "Do Not Show This Step"
+0 Name: sub2.ldr
+0 Author: LPub3D-BB test
+1 15 0 0 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 !LPUB BUILD_MOD BEGIN "sub2.ldr Mod 1"
+1 2 -10 -60 -10 1 0 0 0 1 0 0 0 1 3024.dat
+0 !LPUB BUILD_MOD END_MOD
+1 2 -10 -8 -10 1 0 0 0 1 0 0 0 1 3024.dat
+0 !LPUB BUILD_MOD END
+0 STEP
+0 !LPUB NOSTEP
+0 !LPUB BUILD_MOD REMOVE "sub2.ldr Mod 1"
+0 STEP
+0 NOFILE
