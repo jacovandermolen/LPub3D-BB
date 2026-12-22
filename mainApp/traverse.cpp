@@ -990,7 +990,7 @@ int Gui::drawPage(
                     callout->meta.rotStep = tmpMeta.rotStep;
                     callout->meta.LPub.assem.modelScale = tmpMeta.LPub.assem.modelScale;
                     // The next command applies the rotation due to line, but not due to callout->meta.rotStep
-                    thisType = callout->wholeSubmodel(callout->meta,type,line,0);
+                    thisType = callout->wholeSubmodel(callout->meta,type,line);
 
                 } // Process rotated or assembled callout
 
@@ -6356,6 +6356,76 @@ int Gui::setBuildModForNextStep(
 } // Gui::setBuildModForNextStep()
 
 /*
+ * The build mod actions (BUILD_MOD APPLY/REMOVE) a file sets for its own build mods.
+ *
+ * A parent step shows a submodel as it is after its own last step. When the submodel
+ * applies or removes its own build mods in a later step of the same file, the last of
+ * those actions is the state to show. The registered actions (getBuildModAction) depend
+ * on which pages were processed: after a jump forward (Last Page, a typed page number)
+ * the skipped submodel steps are not registered, the build mod still reads as applied
+ * and the modified (floating) parts would end up in every later step.
+ */
+QHash<QString, int> Gui::getLocalBuildModActions(const QStringList &contents)
+{
+  QHash<QString, int> localActions;
+  if (!Preferences::buildModEnabled)
+      return localActions;
+
+  static const QRegularExpression buildModActionRx(
+      QStringLiteral("^\\s*0\\s+!?LPUB\\s+BUILD_MOD\\s+(BEGIN|APPLY|REMOVE)\\s+\"?([^\"]+)\"?\\s*$"),
+      QRegularExpression::CaseInsensitiveOption);
+  QHash<QString, int> lastAction;
+  QSet<QString> actionKeys;
+  for (const QString &line : contents) {
+      const QRegularExpressionMatch match = buildModActionRx.match(line);
+      if (!match.hasMatch())
+          continue;
+      const QString type = match.captured(1).toUpper();
+      const QString key  = match.captured(2).trimmed().toLower();
+      if (type == QLatin1String("REMOVE")) {
+          lastAction.insert(key, BuildModRemoveRc);
+          actionKeys.insert(key);
+      } else {
+          lastAction.insert(key, BuildModApplyRc);
+          if (type == QLatin1String("APPLY"))
+              actionKeys.insert(key);
+      }
+  }
+  for (const QString &key : actionKeys)
+      localActions.insert(key, lastAction.value(key));
+  return localActions;
+}
+
+/*
+ * The action (apply or remove) of a build mod when its file is shown as a whole in a
+ * parent step. localActions is the result of getLocalBuildModActions for the file. An
+ * action registered in another model at or before the 'next' step still wins.
+ */
+int Gui::getBuildModFileAction(const QString &fileName, const QHash<QString, int> &localActions, const QString &key)
+{
+  const int localAction = localActions.value(key.toLower(), BuildModNoActionRc);
+
+  // getBuildModAction sets a default action for an unknown key: ask only for known keys
+  if (!buildModContains(key))
+      return localAction == BuildModNoActionRc ? int(BuildModRemoveRc) : localAction;
+
+  const int nextStepIndex = getBuildModNextStepIndex();
+  if (localAction == BuildModNoActionRc)
+      return getBuildModAction(key, nextStepIndex);
+
+  int actionStepIndex = BM_INVALID_INDEX;
+  const int registeredAction = lpub->ldrawFile.getBuildModAction(key, nextStepIndex, BM_LAST_ACTION, actionStepIndex);
+  QString actionModelName;
+  int actionModelIndex = BM_INVALID_INDEX, actionLineNumber = 0;
+  if (registeredAction > BuildModNoActionRc && actionStepIndex > BM_INVALID_INDEX &&
+      actionStepIndex <= nextStepIndex &&
+      lpub->ldrawFile.getBuildModStepIndexWhere(actionStepIndex, actionModelName, actionModelIndex, actionLineNumber) &&
+      actionModelIndex != getSubmodelIndex(fileName))
+      return registeredAction;
+  return localAction;
+}
+
+/*
  * This function applies buffer exchange and LPub3D's remove
  * meta commands before writing them out for the renderers to use.
  * Fade, Highlight and COLOUR meta commands are preserved.
@@ -6403,59 +6473,7 @@ QStringList Gui::writeToTmp(const QString &fileName, const QStringList &contents
       QString                 buildModKey;
       QMap<int, int>          buildModActions;
 
-      // The temp file of a submodel is what a parent step shows: the submodel as it is
-      // after its own last step. When the submodel applies or removes its own build mods
-      // (BUILD_MOD APPLY/REMOVE in a later step of the same file), take the last of those
-      // actions as the state to write. The registered actions (getBuildModAction) depend
-      // on which pages were processed: after a jump forward (Last Page, a typed page
-      // number) the skipped submodel steps are not registered, the build mod still reads
-      // as applied and the modified (floating) parts would end up in every later step.
-      // An action registered in another model at or before the 'next' step still wins.
-      QHash<QString, int> localBuildModActions;
-      if (Preferences::buildModEnabled) {
-          static const QRegularExpression buildModActionRx(
-              QStringLiteral("^\\s*0\\s+!?LPUB\\s+BUILD_MOD\\s+(BEGIN|APPLY|REMOVE)\\s+\"?([^\"]+)\"?\\s*$"),
-              QRegularExpression::CaseInsensitiveOption);
-          QHash<QString, int> lastAction;
-          QSet<QString> actionKeys;
-          for (const QString &line : contents) {
-              const QRegularExpressionMatch match = buildModActionRx.match(line);
-              if (!match.hasMatch())
-                  continue;
-              const QString type = match.captured(1).toUpper();
-              const QString key  = match.captured(2).trimmed().toLower();
-              if (type == QLatin1String("REMOVE")) {
-                  lastAction.insert(key, BuildModRemoveRc);
-                  actionKeys.insert(key);
-              } else {
-                  lastAction.insert(key, BuildModApplyRc);
-                  if (type == QLatin1String("APPLY"))
-                      actionKeys.insert(key);
-              }
-          }
-          for (const QString &key : actionKeys)
-              localBuildModActions.insert(key, lastAction.value(key));
-      }
-
-      auto buildModFileAction = [&] (const QString &key) -> int {
-          const int localAction = localBuildModActions.value(key.toLower(), BuildModNoActionRc);
-          if (localAction == BuildModNoActionRc)
-              return BuildModNoActionRc;
-          // getBuildModAction sets a default action for an unknown key: ask only for known keys
-          if (!buildModContains(key))
-              return localAction;
-          const int nextStepIndex = getBuildModNextStepIndex();
-          int actionStepIndex = BM_INVALID_INDEX;
-          const int registeredAction = lpub->ldrawFile.getBuildModAction(key, nextStepIndex, BM_LAST_ACTION, actionStepIndex);
-          QString actionModelName;
-          int actionModelIndex = BM_INVALID_INDEX, actionLineNumber = 0;
-          if (registeredAction > BuildModNoActionRc && actionStepIndex > BM_INVALID_INDEX &&
-              actionStepIndex <= nextStepIndex &&
-              lpub->ldrawFile.getBuildModStepIndexWhere(actionStepIndex, actionModelName, actionModelIndex, actionLineNumber) &&
-              actionModelIndex != getSubmodelIndex(fileName))
-              return registeredAction;
-          return localAction;
-      };
+      const QHash<QString, int> localBuildModActions = getLocalBuildModActions(contents);
 
       QVector<int> lineTypeIndexes, buildModLineTypeIndexes;
       QStringList  csiParts, buildModCsiParts;
@@ -6526,14 +6544,7 @@ QStringList Gui::writeToTmp(const QString &fileName, const QStringList &contents
                       if ((buildModApplicable = i < buildModBottom)) {
                           buildModKey   = meta.LPub.buildMod.key();
                           buildModLevel = getLevel(buildModKey, BM_BEGIN);
-                          // insert 'BuildModRemoveRc' if key not yet created (buildModIgnore = true)
-                          const int fileAction = buildModFileAction(buildModKey);
-                          if (fileAction != BuildModNoActionRc)
-                              buildModActions.insert(buildModLevel, fileAction);
-                          else if (! buildModContains(buildModKey))
-                              buildModActions.insert(buildModLevel, BuildModRemoveRc);
-                          else
-                              buildModActions.insert(buildModLevel, getBuildModAction(buildModKey, getBuildModNextStepIndex()));
+                          buildModActions.insert(buildModLevel, getBuildModFileAction(fileName, localBuildModActions, buildModKey));
                           if (buildModActions.value(buildModLevel) == BuildModApplyRc)
                               buildModIgnore = false;
                           else if (buildModActions.value(buildModLevel) == BuildModRemoveRc)

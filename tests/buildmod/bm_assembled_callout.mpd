@@ -1,0 +1,59 @@
+0 FILE main.ldr
+0 Name: main.ldr
+0 // An assembled and a rotated callout ("Add Assembled Image to Parent Page") of a
+0 // submodel with build mods, an arrow and a called out submodel that has a build mod too.
+0 // Expected: no errors; both images show the finished submodel without arrows:
+0 // mod-a and mod-c in place, mod-b (never removed) still floating as in the main assembly.
+1 7 0 24 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+0 !LPUB CALLOUT BEGIN ASSEMBLED
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 sub.ldr
+0 !LPUB CALLOUT END
+0 STEP
+0 ROTSTEP 0 90 0 REL
+0 !LPUB CALLOUT BEGIN ROTATED
+1 4 0 0 100 1 0 0 0 1 0 0 0 1 sub.ldr
+0 !LPUB CALLOUT END
+0 STEP
+1 7 100 24 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+0 NOFILE
+0 FILE sub.ldr
+0 Name: sub.ldr
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 !LPUB BUILD_MOD BEGIN "mod-a"
+1 14 -20 -84 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 !LPUB ARROW BEGIN COLOR 2 FROM -20 -60 0 TO -20 -28 0 DIAMETER 4 STYLE FLAT
+0 !LPUB PLI BEGIN IGN
+2 2 -20 -60 0 -20 -28 0
+0 !LPUB PLI END
+0 !LPUB ARROW END
+0 !LPUB BUILD_MOD END_MOD
+1 14 -20 -24 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 !LPUB BUILD_MOD END
+0 STEP
+0 !LPUB BUILD_MOD REMOVE "mod-a"
+0 !LPUB CALLOUT BEGIN
+1 16 20 -24 0 1 0 0 0 1 0 0 0 1 nested.ldr
+0 !LPUB CALLOUT END
+0 STEP
+0 !LPUB BUILD_MOD BEGIN "mod-b"
+1 1 -20 -108 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 !LPUB BUILD_MOD END_MOD
+1 1 -20 -48 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 !LPUB BUILD_MOD END
+0 STEP
+0 NOFILE
+0 FILE nested.ldr
+0 Name: nested.ldr
+1 2 0 0 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 !LPUB BUILD_MOD BEGIN "mod-c"
+1 15 0 -84 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 !LPUB BUILD_MOD END_MOD
+1 15 0 -24 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 !LPUB BUILD_MOD END
+0 STEP
+0 !LPUB BUILD_MOD REMOVE "mod-c"
+1 0 0 -48 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP
+0 NOFILE
