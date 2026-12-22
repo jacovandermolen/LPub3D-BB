@@ -566,7 +566,7 @@ int     Preferences::sceneGuidesPosition        = 0; // GUIDES_TOP_LEFT;
 int     Preferences::sceneGuidesLine            = SCENE_GUIDES_LINE_DEFAULT;
 int     Preferences::povrayRenderQuality        = POVRAY_RENDER_QUALITY_DEFAULT;
 int     Preferences::fadeStepsOpacity           = FADE_OPACITY_DEFAULT;              //Default = 50 percent (half opacity)
-float   Preferences::highlightStepLineWidth     = HIGHLIGHT_LINE_WIDTH_DEFAULT;      //Default = 1
+float   Preferences::highlightStepLineWidth     = HIGHLIGHT_LINE_WIDTH_DEFAULT;      //Default = 3
 
 int     Preferences::checkUpdateFrequency       = UPDATE_CHECK_FREQUENCY_DEFAULT;    //0=Never,1=Daily,2=Weekly,3=Monthly
 
@@ -2439,11 +2439,12 @@ void Preferences::highlightstepPreferences(bool persist)
         }
     }
 
-    if (! Settings.contains(QString("%1/%2").arg(SETTINGS,"HighlightStepLineWidth")) || persist) {
+    // Not the old HighlightStepLineWidth: that was the width of all edge lines and is saved as 1 everywhere
+    if (! Settings.contains(QString("%1/%2").arg(SETTINGS,"HighlightStepOutlineWidth")) || persist) {
         QVariant uValue(highlightStepLineWidth);
-        Settings.setValue(QString("%1/%2").arg(SETTINGS,"HighlightStepLineWidth"),uValue);
+        Settings.setValue(QString("%1/%2").arg(SETTINGS,"HighlightStepOutlineWidth"),uValue);
     } else {
-        highlightStepLineWidth = Settings.value(QString("%1/%2").arg(SETTINGS,"HighlightStepLineWidth")).toFloat();
+        highlightStepLineWidth = Settings.value(QString("%1/%2").arg(SETTINGS,"HighlightStepOutlineWidth")).toFloat();
     }
 
     if ( ! Settings.contains(QString("%1/%2").arg(SETTINGS,"HighlightFirstStep")) || persist) {
@@ -4589,7 +4590,7 @@ bool Preferences::getPreferences()
         {
             highlightStepLineWidth = dialog->highlightStepLineWidth();
             initHighlightStepLineWidth = highlightStepLineWidth;
-            Settings.setValue(QString("%1/%2").arg(SETTINGS,"HighlightStepLineWidth"),highlightStepLineWidth);
+            Settings.setValue(QString("%1/%2").arg(SETTINGS,"HighlightStepOutlineWidth"),highlightStepLineWidth);
 
             emit lpub->messageSig(LOG_INFO,QMessageBox::tr("Highlight Step line width changed from %1 to %2")
                                   .arg(highlightStepLineWidthCompare).arg(highlightStepLineWidth));
