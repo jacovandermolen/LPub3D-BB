@@ -3784,11 +3784,12 @@ Rc InsertMeta::parse(QStringList &argv, int index, Where &here)
       }
 
       if (errorFound) {
-        rc = FailureRc;
-        QString const message = QObject::tr("Step with INSERT %1 meta command cannot contain %2. Invalid type at line %3")
+        // Ignore the command and carry on: an abort here stops every page draw and count,
+        // so one misplaced command made it impossible to go to another page.
+        rc = OkRc;
+        QString const message = QObject::tr("Step with INSERT %1 meta command cannot contain %2. Invalid type at line %3. The command is ignored")
                                             .arg(argv[index], line).arg(start.lineNumber+1);
-        emit gui->parseErrorSig(message, here, Preferences::InsertErrors, false/*option*/, false/*override*/, 3/*critical*/);
-        Gui::setAbortProcess(true);
+        emit gui->parseErrorSig(message, here, Preferences::InsertErrors, false/*option*/, true/*override*/, 2/*warning*/);
       }
     }
     _here[0] = here;
