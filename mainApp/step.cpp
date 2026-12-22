@@ -184,6 +184,8 @@ Step::Step(
 
   showStepNumber            = _meta.LPub.assem.showStepNumber.value();
 
+  setBurst(_meta.LPub.assem.burst);
+
   rotateIcon.placement      = rotateIconMeta.placement;
   rotateIcon.margin         = rotateIconMeta.margin;
   rotateIcon.setSize(         rotateIconMeta.size,
@@ -194,6 +196,14 @@ Step::Step(
   placeCsiAnnotation        = false;
   updateViewer              = true;    // this is set to false on csiItem mouseReleaseEvent and countPages
   gStep = this;
+}
+
+void Step::setBurst(const BurstMeta &meta)
+{
+  burst = meta;
+  // The burst of a step does not count for the steps in its callouts
+  if (calledOut && burst.here().modelName != top.modelName)
+    burst.setValue(BurstData());
 }
 
 /* step destructor destroys all callouts */

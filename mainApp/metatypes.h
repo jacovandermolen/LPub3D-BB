@@ -442,6 +442,26 @@ public:
   }
 };
 
+/*
+ * The star burst drawn behind an assembly image, e.g. in the last step of a model
+ */
+class BurstData
+{
+public:
+  bool    display;
+  QString color;    // the rays; empty: same as the parts list background
+  float   size;     // ray length, 1.0 is the default
+  bool    outline;  // light edge around the assembly
+  QString outlineColor;
+  BurstData()
+  {
+    display      = false;
+    size         = 1.0f;
+    outline      = true;
+    outlineColor = "#ffffff";
+  }
+};
+
 class SceneObjectData
 {
 public:

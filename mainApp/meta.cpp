@@ -2829,6 +2829,69 @@ void JustifyStepMeta::metaKeywords(QStringList &out, QString preamble)
 }
 /* ------------------ */
 
+Rc BurstMeta::parse(QStringList &argv, int index, Where &here)
+{
+  // Options that are not in the line get their default value
+  BurstData data;
+  bool good = argv.size() > index && (argv[index] == "TRUE" || argv[index] == "FALSE");
+  if (good) {
+    data.display = argv[index] == "TRUE";
+    for (int i = index + 1; good && i < argv.size(); i += 2) {
+      good = i + 1 < argv.size();
+      if (!good)
+        break;
+      const QString &value = argv[i+1];
+      if (argv[i] == "COLOR") {
+        data.color = value;
+      } else if (argv[i] == "SIZE") {
+        data.size = value.toFloat(&good);
+        good = good && data.size >= 0.2f && data.size <= 5.0f;
+      } else if (argv[i] == "OUTLINE") {
+        data.outline = value != "FALSE";
+        if (data.outline && value != "TRUE")
+          data.outlineColor = value;
+      } else {
+        good = false;
+      }
+    }
+  }
+  if (good) {
+    _value[pushed] = data;
+    _here[pushed] = here;
+    return OkRc;
+  }
+  if (reportErrors) {
+    QString const message = QMessageBox::tr("Expected TRUE|FALSE [COLOR \"color\"] [SIZE 0.2-5.0] [OUTLINE \"color\"|FALSE] but got \"%1\" in \"%2\"")
+                                            .arg(argv.mid(index).join(" "), argv.join(" "));
+    emit gui->parseErrorSig(message,here,Preferences::ParseErrors,false,false);
+  }
+  return FailureRc;
+}
+
+QString BurstMeta::format(bool local, bool global)
+{
+  const BurstData &data = _value[pushed];
+  QString foo("FALSE");
+  if (data.display)
+    foo = QString("TRUE %1SIZE %2 OUTLINE %3")
+                  .arg(data.color.isEmpty() ? QString() : QString("COLOR \"%1\" ").arg(data.color),
+                       QString::number(double(data.size),'f',2),
+                       data.outline ? QString("\"%1\"").arg(data.outlineColor) : QString("FALSE"));
+  return LeafMeta::format(local,global,foo);
+}
+
+void BurstMeta::doc(QStringList &out, QString preamble)
+{
+  out << preamble + " ( TRUE | FALSE ) [ COLOR <\"color\"> ] [ SIZE <float> ] [ OUTLINE ( <\"color\"> | FALSE ) ]";
+}
+
+void BurstMeta::metaKeywords(QStringList &out, QString preamble)
+{
+  out << preamble + " TRUE FALSE COLOR SIZE OUTLINE";
+}
+
+/* ------------------ */
+
 PageOrientationMeta::PageOrientationMeta() : LeafMeta()
 {
   type[0] = Landscape;
@@ -6094,6 +6157,7 @@ void AssemMeta::init(BranchMeta *parent, QString name)
   fadeSteps.init(this,"FADE_STEPS");
   highlightStep.init(this,"HIGHLIGHT_STEP");
   showStepNumber.init(this,"SHOW_STEP_NUMBER");
+  burst.init(this,"BURST");
   annotation.init(this,"ANNOTATION");
   imageSize.init(this,"IMAGE_SIZE");
   cameraFoV.init(this,"CAMERA_FOV");

@@ -42,6 +42,7 @@ class Step;
 class CsiAnnotation;
 class CsiAnnotationItem;
 class PartLineAttributes;
+class AssemBurstItem;
 
 class CsiItem : public ResizePixmapItem, public QObject
 {
@@ -67,6 +68,8 @@ public:
   void loadTheViewer(bool override = false, bool zoomExtents = true);
 
   void setFlag(GraphicsItemFlag flag, bool value);
+
+  AssemBurstItem    *burstItem;
 
   static void partLine(
      const QString      &partLine,
@@ -95,6 +98,7 @@ private:
   virtual void mousePressEvent(QGraphicsSceneMouseEvent *event);
   virtual void mouseDoubleClickEvent(QGraphicsSceneMouseEvent *event);
   virtual void paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget);
+  virtual QVariant itemChange(GraphicsItemChange change, const QVariant &value);
   bool isHovered;
   bool mouseIsDown;
 };

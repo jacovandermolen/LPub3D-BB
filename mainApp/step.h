@@ -73,6 +73,8 @@ class Step : public AbstractRangeElement
     Placement             csiPlacement;
     QPixmap               csiPixmap;
     RotateIconMeta        rotateIconMeta;
+    BurstMeta             burst;               // set with setBurst
+    void setBurst(const BurstMeta &meta);
     RotateIconItem        rotateIcon;
     UnitsMeta             stepSize;
     PlacementNum          stepNumber;

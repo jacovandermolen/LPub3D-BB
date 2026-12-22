@@ -404,6 +404,7 @@ HEADERS += \
     commonmenus.h \
     csiannotation.h \
     csiitem.h \
+    assemburst.h \
     buildmodarrow.h \
     declarations.h \
     dependencies.h \
@@ -528,6 +529,7 @@ SOURCES += \
     commonmenus.cpp \
     csiannotation.cpp \
     csiitem.cpp \
+    assemburst.cpp \
     buildmodarrow.cpp \
     partcallout.cpp \
     dependencies.cpp \
