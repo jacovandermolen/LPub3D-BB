@@ -1409,6 +1409,67 @@ void MetaItem::convertToIgnore(Meta *meta)
   endMacro();
 }
 
+/*
+ * Get the one colour that all parts of a submodel have. Parts with the main
+ * colour (16) get inheritedColour, the colour of the line that places the submodel.
+ * Lines that are not listed in the parts list (PLI BEGIN IGN, which is also used for
+ * build mod arrows, and GHOST) do not count.
+ * Returns false, and leaves colour unusable, when the colours are mixed, when there are
+ * no parts or when the file is a real part (has its own geometry).
+ */
+static bool getSingleSubmodelColour(
+    const QString &modelName,
+    const QString &inheritedColour,
+    QString       &colour,
+    QStringList    parents = QStringList())
+{
+  if (parents.contains(modelName, Qt::CaseInsensitive))
+    return false;
+  parents << modelName;
+
+  static const QRegularExpression pliIgnoreRx("^0\\s+!?LPUB\\s+PLI\\s+BEGIN\\s+IGN\\b");
+  static const QRegularExpression pliEndRx("^0\\s+!?LPUB\\s+PLI\\s+END\\b");
+
+  bool pliIgnore = false;
+  const int numLines = lpub->ldrawFile.size(modelName);
+
+  for (int i = 0; i < numLines; i++) {
+    const QString line = lpub->ldrawFile.readLine(modelName,i).trimmed();
+
+    if (line.startsWith('0')) {
+      if (line.contains(pliIgnoreRx))
+        pliIgnore = true;
+      else if (line.contains(pliEndRx))
+        pliIgnore = false;
+      continue;
+    }
+
+    if (pliIgnore)
+      continue;
+
+    if (line.startsWith('3') || line.startsWith('4'))
+      return false;
+
+    QStringList tokens;
+    split(line,tokens);
+    if (tokens.size() != 15 || tokens[0] != "1")
+      continue;
+
+    const QString lineColour = tokens[1] == LDRAW_MAIN_MATERIAL_COLOUR ? inheritedColour : tokens[1];
+
+    if (lpub->ldrawFile.isSubmodel(tokens[14])) {
+      if (! getSingleSubmodelColour(tokens[14],lineColour,colour,parents))
+        return false;
+    } else if (colour.isEmpty()) {
+      colour = lineColour;
+    } else if (colour != lineColour) {
+      return false;
+    }
+  }
+
+  return ! colour.isEmpty();
+}
+
 void MetaItem::convertToPart(Meta *meta)
 {
   Gui::maxPages = -1;
@@ -1426,11 +1487,16 @@ void MetaItem::convertToPart(Meta *meta)
     if (modelName.contains(rx)) {
         modelName = "\"" + modelName + "\"";
     }
+    // the part list entry gets the colour of the parts, not the colour (usually 16)
+    // of the submodel line, so that a substitute part starts with the right colour
+    QString partColour;
+    if (! getSingleSubmodelColour(tokens[14],tokens[1],partColour))
+        partColour = tokens[1];
     beginMacro("submodelIsPart");
     insertMeta(here,      "0 !LPUB PART END");
     insertMeta(here,      "0 !LPUB PLI END");
     insertMeta(calledOut, "0 !LPUB PART BEGIN IGN");
-    insertMeta(calledOut, "0 !LPUB PLI BEGIN SUB " + modelName + " " + tokens[1]);
+    insertMeta(calledOut, "0 !LPUB PLI BEGIN SUB " + modelName + " " + partColour);
     endMacro();
   }
 }
@@ -5513,6 +5579,13 @@ void MetaItem::substitutePLIPart(
 {
   QStringList attributes = _attributes;
   QList<Where> instances = _instances;
+
+  // a submodel that was treated as a part with the main colour: propose the colour of its parts
+  if (_action != sRemove && attributes.size() > 1 && attributes.at(1) == LDRAW_MAIN_MATERIAL_COLOUR) {
+    QString partColour;
+    if (getSingleSubmodelColour(attributes.at(0),attributes.at(1),partColour))
+      attributes.replace(1,partColour);
+  }
 
   bool ok;
   ok = SubstitutePartDialog::getSubstitutePart(attributes,gui,_action,_defaultList);
