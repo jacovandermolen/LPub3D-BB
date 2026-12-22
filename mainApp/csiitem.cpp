@@ -57,7 +57,6 @@ CsiItem::CsiItem(
   int            _submodelLevel,
   QGraphicsItem *parent,
   PlacementType  _parentRelativeType) :
-  burstItem(nullptr),
   isHovered(false),
   mouseIsDown(false)
 {
@@ -96,22 +95,40 @@ CsiItem::CsiItem(
     setData(ObjectId, AssemObj);
     setZValue(ASSEM_ZVALUE_DEFAULT);
 
+    // do not draw over the border of a callout
+    const qreal inset = step->calledOut ? meta->LPub.callout.border.valuePixels().thickness : 0;
+    auto addBurst = [&](const QImage &image, const QPoint &offset) {
+        if (image.isNull())
+            return;
+        burstItems << new AssemBurstItem(image, offset, inset, parent);
+        QGraphicsItem::setFlag(QGraphicsItem::ItemSendsGeometryChanges,true);
+    };
+
     if (step->burst.value().display) {
         BurstData burst = step->burst.value();
         if (burst.color.isEmpty())
             burst.color = AssemBurst::defaultColor(*meta);
-        // do not draw over the border of a callout
-        const qreal inset = step->calledOut ? meta->LPub.callout.border.valuePixels().thickness : 0;
-        burstItem = new AssemBurstItem(pixmap, burst, inset, parent);
-        QGraphicsItem::setFlag(QGraphicsItem::ItemSendsGeometryChanges,true);
+        QPoint offset;
+        const QImage image = AssemBurst::image(pixmap.toImage(), burst, offset);
+        addBurst(image, offset);
+    }
+
+    if (step->showPlaceBurst()) {
+        const QList<QRectF> places = AssemBurst::places(step->pngName);
+        for (const QRectF &place : places) {
+            QPoint offset;
+            const QImage image = AssemBurst::placeImage(pixmap.toImage(), place, step->placeBurst.value(), offset);
+            addBurst(image, offset);
+        }
     }
 }
 
 QVariant CsiItem::itemChange(GraphicsItemChange change, const QVariant &value)
 {
-    // The star burst is a separate item so that it stays behind everything on the page
-    if (burstItem && change == ItemPositionHasChanged)
-        burstItem->follow(this);
+    // A burst is a separate item so that it stays behind everything on the page
+    if (change == ItemPositionHasChanged)
+        for (AssemBurstItem *burstItem : burstItems)
+            burstItem->follow(this);
     return ResizePixmapItem::itemChange(change,value);
 }
 
@@ -561,6 +578,20 @@ void CsiItem::contextMenuEvent(QGraphicsSceneContextMenuEvent *event)
         addBurstAction->setToolTip(QObject::tr("Draw a star burst behind this assembly, for example when the model is finished"));
     }
 
+    QAction *addPlaceBurstAction       = nullptr;
+    QAction *changePlaceBurstAction    = nullptr;
+    QAction *removePlaceBurstAction    = nullptr;
+    if (step->showPlaceBurst()) {
+        changePlaceBurstAction         = menu.addAction(QIcon(":/resources/background.png"), QObject::tr("Change Burst Behind New Parts..."));
+        changePlaceBurstAction->setToolTip(QObject::tr("Change the color and size of the burst where the submodel is placed in this step"));
+        removePlaceBurstAction         = menu.addAction(QIcon(":/resources/delete.png"), QObject::tr("Remove Burst Behind New Parts"));
+        removePlaceBurstAction->setToolTip(QObject::tr("Remove the burst where the submodel is placed in this step"));
+    } else if (!step->placedPieces.isEmpty()) {
+        addPlaceBurstAction            = menu.addAction(QIcon(":/resources/background.png"), QObject::tr("Add Burst Behind New Parts"));
+        addPlaceBurstAction->setToolTip(QObject::tr("Draw a burst where the submodel, or else the new parts, are placed in this step.\n"
+                                                    "Assembly Setup, tab Display, has a setting for all steps that place a submodel."));
+    }
+
     QAction *addPagePointerAction      = lpub->getAct("addPagePointerAction.1");
     commonMenus.addAction(addPagePointerAction,menu);
 
@@ -792,6 +823,12 @@ void CsiItem::contextMenuEvent(QGraphicsSceneContextMenuEvent *event)
         AssemBurst::change(step, *meta, gui);
     } else if (removeBurstAction && selectedAction == removeBurstAction) {
         AssemBurst::remove(step);
+    } else if (addPlaceBurstAction && selectedAction == addPlaceBurstAction) {
+        AssemBurst::addPlace(step);
+    } else if (changePlaceBurstAction && selectedAction == changePlaceBurstAction) {
+        AssemBurst::changePlace(step, gui);
+    } else if (removePlaceBurstAction && selectedAction == removePlaceBurstAction) {
+        AssemBurst::removePlace(step);
     } else if (selectedAction == noStepAction) {
         appendMeta(topOfStep,"0 !LPUB NOSTEP");
     } else if (selectedAction == insertRotateIconAction) {

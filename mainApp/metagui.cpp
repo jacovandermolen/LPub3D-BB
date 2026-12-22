@@ -55,6 +55,7 @@
 #include "meta.h"
 #include "metatypes.h"
 #include "metaitem.h"
+#include "assemburst.h"
 #include "placementdialog.h"
 #include "color.h"
 
@@ -166,6 +167,60 @@ void CheckBoxGui::stateChanged(int state)
 }
 
 void CheckBoxGui::apply(QString &modelName)
+{
+  if (modified) {
+    MetaItem mi;
+    mi.setGlobalMeta(modelName,meta);
+  }
+}
+
+/***********************************************************************
+ *
+ * Burst where a submodel is placed
+ *
+ **********************************************************************/
+
+PlaceBurstGui::PlaceBurstGui(
+  PlaceBurstMeta *_meta,
+  QGroupBox      *parent)
+{
+  meta = _meta;
+
+  QHBoxLayout *layout = new QHBoxLayout(parent);
+
+  if (parent)
+    parent->setLayout(layout);
+  else
+    setLayout(layout);
+
+  const BurstData data = meta->value();
+
+  QCheckBox *check = new QCheckBox(tr("Show"),parent);
+  check->setToolTip(tr("Draw a burst behind the assembly in every step that places a submodel"));
+  check->setChecked(data.display);
+  layout->addWidget(check);
+
+  QPushButton *button = new QPushButton(tr("Color and Size..."),parent);
+  button->setEnabled(data.display);
+  layout->addWidget(button);
+
+  connect(check, &QCheckBox::toggled, this, [this, button](bool checked) {
+    BurstData data = meta->value();
+    data.display = checked;
+    meta->setValue(data);
+    button->setEnabled(checked);
+    modified = true;
+  });
+  connect(button, &QPushButton::clicked, this, [this, button]() {
+    BurstData data = meta->value();
+    if (AssemBurst::getPlaceBurst(data, button->window())) {
+      meta->setValue(data);
+      modified = true;
+    }
+  });
+}
+
+void PlaceBurstGui::apply(QString &modelName)
 {
   if (modified) {
     MetaItem mi;

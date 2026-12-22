@@ -33,6 +33,7 @@
 #include "lpub.h"
 #include "step.h"
 #include "range.h"
+#include "assemburst.h"
 #include "ranges.h"
 #include "render.h"
 #include "calloutbackgrounditem.h"
@@ -206,6 +207,22 @@ void Step::setBurst(const BurstMeta &meta)
     burst.setValue(BurstData());
 }
 
+void Step::setPlaceBurst(const PlaceBurstMeta &meta, const QStringList &csiParts, int previousLineCount)
+{
+  placeBurst = meta;
+  // As above, but a setting for all steps does count
+  if (calledOut && placeBurst.pushed && placeBurst.here().modelName != top.modelName)
+    placeBurst.setValue(BurstData());
+  placedPieces = displayStep ? QVector<PlacedPiece>()
+                             : AssemBurst::placedPieces(csiParts, previousLineCount, top, bottom, placesSubmodel);
+}
+
+bool Step::showPlaceBurst()
+{
+  // The setting for all steps is for submodels only, in a step of your choice any part will do
+  return placeBurst.value().display && !placedPieces.isEmpty() && (placesSubmodel || placeBurst.pushed);
+}
+
 /* step destructor destroys all callouts */
 
 Step::~Step() {
@@ -371,6 +388,9 @@ int Step::createCsi(
 
   QFile csi(pngName);
   csiExist = csi.exists();
+  // An image of an older version does not tell where the burst has to come
+  if (csiExist && showPlaceBurst() && !AssemBurst::hasPlaces(pngName))
+      csiExist = !csi.remove();
   if (csiExist) {
       QString parentModelName = parent->modelName();
       QDateTime lastModified = QFileInfo(pngName).lastModified();
@@ -628,6 +648,8 @@ int Step::createCsi(
       viewerOptions->Target         = Vector3(csiStepMeta.target.x(),csiStepMeta.target.y(),csiStepMeta.target.z());
       viewerOptions->UpVector       = Vector3(csiStepMeta.upvector.x(),csiStepMeta.upvector.y(),csiStepMeta.upvector.z());
       viewerOptions->ViewerStepKey  = viewerStepKey;
+      viewerOptions->PlacedPieces   = placedPieces;
+      viewerOptions->PlacedTogether = !placesSubmodel;
       viewerOptions->ZFar           = csiStepMeta.cameraZFar.value();
       viewerOptions->ZNear          = csiStepMeta.cameraZNear.value();
       viewerOptions->DDF            = meta.LPub.cameraDDF.value();

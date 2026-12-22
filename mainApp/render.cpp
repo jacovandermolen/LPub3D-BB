@@ -38,6 +38,7 @@
 
 #include "lpub.h"
 #include "render.h"
+#include "assemburst.h"
 #include "resolution.h"
 #include "meta.h"
 #include "math.h"
@@ -50,6 +51,7 @@
 
 #include "lc_file.h"
 #include "project.h"
+#include "piece.h"
 #include "pieceinf.h"
 #include "lc_profile.h"
 #include "lc_model.h"
@@ -888,6 +890,49 @@ float Render::ViewerCameraDistance(
     return stdCameraDistance(meta,scale);
 }
 
+/* The rectangles around the pieces that are placed in this step, in pixels of the image that
+   the view has just drawn. A piece that a build modification moved counts where it ends up. */
+
+static QList<QRectF> placedPiecesRects(const NativeOptions *O, const lcModel *Model, const lcView *View)
+{
+    // same conversion as in lcModel::LoadLDraw
+    auto LineMatrix = [](const QVector<float> &V)
+    {
+        return lcMatrix44LDrawToLeoCAD(lcMatrix44(lcVector4(V[3], V[6], V[9],  0.0f), lcVector4(V[4], V[7], V[10], 0.0f),
+                                                  lcVector4(V[5], V[8], V[11], 0.0f), lcVector4(V[0], V[1], V[2],  1.0f)));
+    };
+
+    QList<QRectF> Rects;
+    for (const PlacedPiece &Placed : O->PlacedPieces)
+    {
+        for (const std::unique_ptr<lcPiece> &Piece : Model->GetPieces())
+        {
+            if (Piece->GetLineTypeIndex() != Placed.index)
+                continue;
+
+            // Not the line we expect: the step was merged into one file. A name may have a fade or highlight suffix.
+            if (!Piece->GetID().startsWith(QFileInfo(Placed.name).completeBaseName(), Qt::CaseInsensitive))
+                break;
+
+            lcMatrix44 World = Piece->mModelWorld;
+            if (Placed.drawnAt.size() == 12 && Placed.placedAt.size() == 12)
+                World = lcMul(lcMul(LineMatrix(Placed.placedAt), lcMatrix44Inverse(LineMatrix(Placed.drawnAt))), World);
+
+            std::vector<lcVector3> Points;
+            Piece->mPieceInfo->AddSubModelBoundingBoxPoints(World, Points);
+            QPolygonF Pixels;
+            for (const lcVector3 &Point : Points)
+                Pixels << View->ProjectPointToImage(Point);
+            if (O->PlacedTogether && !Rects.isEmpty())
+                Rects.first() |= Pixels.boundingRect();
+            else
+                Rects << Pixels.boundingRect();
+            break;
+        }
+    }
+    return Rects;
+}
+
 bool Render::RenderNativeView(const NativeOptions *O, bool RenderImage/*false*/)
 {
     lcModel* ActiveModel = lcGetActiveProject()->GetMainModel();
@@ -1120,6 +1165,8 @@ bool Render::RenderNativeView(const NativeOptions *O, bool RenderImage/*false*/)
 
             Image.RenderedImage = ImageView->GetRenderImage();
 
+            QList<QRectF> PlacedRects = placedPiecesRects(O, ActiveModel, ImageView.get());
+
             ImageView->EndRenderToImage();
 
             ActiveModel->SetTemporaryStep(CurrentStep);
@@ -1171,7 +1218,15 @@ bool Render::RenderNativeView(const NativeOptions *O, bool RenderImage/*false*/)
             if (Writer.format().isEmpty())
                 Writer.setFormat("PNG");
 
-            if (!Writer.write(QImage(Image.RenderedImage.copy(Image.Bounds))))
+            QImage ClippedImage = Image.RenderedImage.copy(Image.Bounds);
+            if (O->ImageType == Options::CSI)
+            {
+                for (QRectF &Rect : PlacedRects)
+                    Rect.translate(-Image.Bounds.topLeft());
+                AssemBurst::setPlaces(ClippedImage, PlacedRects);
+            }
+
+            if (!Writer.write(ClippedImage))
             {
                 QString const message = QObject::tr("Could not write to Native %1 %2 file:<br>[%3].<br>Reason: %4.")
                                             .arg(ImageType,

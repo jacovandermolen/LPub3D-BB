@@ -2894,6 +2894,29 @@ void BurstMeta::metaKeywords(QStringList &out, QString preamble)
 
 /* ------------------ */
 
+QString PlaceBurstMeta::format(bool local, bool global)
+{
+  const BurstData &data = value();
+  QString foo("FALSE");
+  if (data.display)
+    foo = QString("TRUE %1SIZE %2")
+                  .arg(data.color.isEmpty() ? QString() : QString("COLOR \"%1\" ").arg(data.color),
+                       QString::number(double(data.size),'f',2));
+  return LeafMeta::format(local,global,foo);
+}
+
+void PlaceBurstMeta::doc(QStringList &out, QString preamble)
+{
+  out << preamble + " ( TRUE | FALSE ) [ COLOR <\"color\"> ] [ SIZE <float> ]";
+}
+
+void PlaceBurstMeta::metaKeywords(QStringList &out, QString preamble)
+{
+  out << preamble + " TRUE FALSE COLOR SIZE";
+}
+
+/* ------------------ */
+
 PageOrientationMeta::PageOrientationMeta() : LeafMeta()
 {
   type[0] = Landscape;
@@ -6228,6 +6251,7 @@ void AssemMeta::init(BranchMeta *parent, QString name)
   highlightStep.init(this,"HIGHLIGHT_STEP");
   showStepNumber.init(this,"SHOW_STEP_NUMBER");
   burst.init(this,"BURST");
+  placeBurst.init(this,"PLACE_BURST");
   annotation.init(this,"ANNOTATION");
   imageSize.init(this,"IMAGE_SIZE");
   cameraFoV.init(this,"CAMERA_FOV");

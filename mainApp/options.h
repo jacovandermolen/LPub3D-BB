@@ -73,6 +73,20 @@ inline bool operator!=(const Vector3 &a, const Vector3 &b)
     return a.x != b.x || a.y != b.y || a.z != b.z;
 }
 
+/*
+ * A part or submodel that is placed in a step, see assemburst.h
+ */
+class PlacedPiece
+{
+public:
+  int     index = -1;           // of its type 1 line in the step, arrows not counted
+  QString name;
+  // When a build modification shows the piece away from its place: the position and
+  // rotation in the line that is drawn and in the line where it ends up, else empty
+  QVector<float> drawnAt;
+  QVector<float> placedAt;
+};
+
 class NativeOptions
 {
 
@@ -111,6 +125,7 @@ public:
        TransBackground   (true),
        CustomViewpoint   (false),
        IsReset           (false),
+       PlacedTogether    (false),
        StudCylinderColorEnabled(true),
        PartEdgeColorEnabled    (true),
        BlackEdgeColorEnabled   (true),
@@ -126,6 +141,7 @@ public:
   { }
 //  virtual ~NativeOptions(){}
   QStringList ExportArgs;
+  QVector<PlacedPiece> PlacedPieces;  // their places in the image are saved with it
   QString ViewerStepKey;
   QString ImageFileName;
   QString RotStepType;
@@ -166,6 +182,7 @@ public:
   bool TransBackground;
   bool CustomViewpoint;
   bool IsReset;
+  bool PlacedTogether;  // one place for all placed pieces
   bool StudCylinderColorEnabled;
   bool PartEdgeColorEnabled;
   bool BlackEdgeColorEnabled;
