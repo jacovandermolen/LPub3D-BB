@@ -115,7 +115,7 @@ class Callout : public Steps {
     virtual void drawTips(QPoint &delta, int type = 0);
     virtual void updatePointers(QPoint &delta);
 
-    QString wholeSubmodel(Meta &meta,QString &modelName,QString &addLine,int depth);
+    QString wholeSubmodel(Meta &meta,QString &modelName,QString &addLine);
 };
 
 class CalloutInstanceItem : public NumberPlacementItem

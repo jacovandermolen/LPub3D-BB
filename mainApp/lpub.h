@@ -879,6 +879,9 @@ public:
       return lpub->ldrawFile.setBuildModAction(buildModKey, stepIndex, modAction);
   }
 
+  QHash<QString, int> getLocalBuildModActions(const QStringList &contents);
+  int getBuildModFileAction(const QString &fileName, const QHash<QString, int> &localActions, const QString &key);
+
   QMap<int, int> getBuildModActions(const QString &buildModKey)
   {
       return lpub->ldrawFile.getBuildModActions(buildModKey);

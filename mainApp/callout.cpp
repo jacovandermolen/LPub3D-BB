@@ -43,6 +43,7 @@
 #include "lpub_object.h"
 #include "paths.h"
 #include "render.h"
+#include "buildmodarrow.h"
 
 //---------------------------------------------------------------------------
 
@@ -541,8 +542,7 @@ void Callout::drawTips(QPoint &delta, int type)
 QString Callout::wholeSubmodel(
   Meta    & meta,
   QString &modelName,
-  QString & addLine,
-  int depth)
+  QString & addLine)
 {
   QStringList argv;
   split(addLine,argv);
@@ -569,11 +569,62 @@ QString Callout::wholeSubmodel(
   QStringList csiParts;
   Where walk(modelName,0);
 
+  // The generated model shows the finished submodel in one step. Its steps are not
+  // registered build mod steps and its lines have other line numbers, so its build mods
+  // can not be processed later on: write only the lines of their final state here.
+  // Build mod arrows belong to a step of the submodel, so they are left out.
+  // Submodels keep their own name: like in any parent step they are drawn from the temp
+  // file with their final build mod state (the renderer does not merge the content of
+  // generated models). Without its callout metas a called out submodel is a plain part.
+  struct BuildModBlock { bool applied; bool modified; };
+  QVector<BuildModBlock> buildMods;
+  bool inArrow = false;
+  bool inCallout = false;
+  const QHash<QString, int> localBuildModActions = gui->getLocalBuildModActions(lpub->ldrawFile.contents(modelName));
+
+  auto ignoreLine = [&buildMods] () {
+    for (const BuildModBlock &mod : buildMods)
+      if (mod.applied != mod.modified)
+        return true;
+    return false;
+  };
+
   for ( ; walk < numLines; walk++) {
     QString line = gui->readLine(walk);
     QStringList tokens;
     split(line,tokens);
     int num_tokens = tokens.size();
+
+    if (inArrow || BuildModArrow::isBeginLine(line)) {
+      inArrow = ! BuildModArrow::isEndLine(line);
+      continue;
+    }
+
+    if (num_tokens > 3 && tokens[0] == "0" && (tokens[1] == "!LPUB" || tokens[1] == "LPUB") && tokens[2] == "BUILD_MOD") {
+      if (tokens[3] == "BEGIN" && num_tokens > 4) {
+        const bool applied = Preferences::buildModEnabled &&
+            gui->getBuildModFileAction(modelName, localBuildModActions, tokens[4]) == BuildModApplyRc;
+        buildMods.append({ applied, true });
+      } else if (tokens[3] == "END_MOD" && ! buildMods.isEmpty()) {
+        buildMods.last().modified = false;
+      } else if (tokens[3] == "END" && ! buildMods.isEmpty()) {
+        buildMods.removeLast();
+      }
+      continue;
+    }
+
+    if (ignoreLine())
+      continue;
+
+    if (num_tokens > 3 && tokens[0] == "0" && (tokens[1] == "!LPUB" || tokens[1] == "LPUB") && tokens[2] == "CALLOUT") {
+      if (tokens[3] == "BEGIN")
+        inCallout = true;
+      if (inCallout) {
+        if (tokens[3] == "END")
+          inCallout = false;
+        continue;
+      }
+    }
 
     if (num_tokens > 0 && tokens[0] == "0") {
       if (num_tokens == 2 && tokens[1] == "STEP") {
@@ -585,18 +636,11 @@ QString Callout::wholeSubmodel(
       if (num_tokens > 2 && (tokens[1] == "!LPUB" || tokens[1] == "LPUB") && tokens[2] == "MULTI_STEP") {
         continue;
       }
-    } else if (num_tokens == 15 && tokens[0] == "1") {
-      if (lpub->ldrawFile.isSubmodel(tokens[14])) {
-        tokens[14] = wholeSubmodel(meta,tokens[14],line,depth + 1);
-        if (isGhost(line))
-            tokens.prepend(GHOST_META);
-        line = tokens.join(" ");
-      }
     }
     csiParts << line;
   }
 
-  if ( ! isMirrored && meta.LPub.callout.begin.value() == CalloutBeginMeta::Rotated && depth == 0) {
+  if ( ! isMirrored && meta.LPub.callout.begin.value() == CalloutBeginMeta::Rotated) {
     RotStepMeta emptyRotStep; FloatPairMeta emptyCameraAngles;
     // RotateParts #3 - 6 parms
     Render::rotateParts(addLine,emptyRotStep,csiParts,emptyCameraAngles,false/*applyCA*/);
