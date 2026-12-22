@@ -288,7 +288,9 @@ public:
   QString   preamble;
 
   static bool reportErrors;
-  static QRegularExpression rx;
+  // thread_local: metas are parsed at the same time in the page drawing
+  // and the page counting/build mod threads, which call rx.setPattern()
+  static thread_local QRegularExpression rx;
 
   AbstractMeta()
   {

@@ -54,7 +54,7 @@ QHash<QString, int> tokenMap;
 QHash<Rc, QRegularExpression> groupRegExMap;
 
 bool AbstractMeta::reportErrors = false;
-QRegularExpression AbstractMeta::rx;
+thread_local QRegularExpression AbstractMeta::rx;
 
 void AbstractMeta::init(BranchMeta *parent, QString name)
 {

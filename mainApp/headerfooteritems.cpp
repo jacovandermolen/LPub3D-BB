@@ -28,6 +28,8 @@
 #include <QPainterPath>
 #include <QBrush>
 #include <QPen>
+#include <QDate>
+#include <QLocale>
 
 #include "lpub.h"
 #include "lpub_object.h"
@@ -44,6 +46,9 @@
 #include "pagebackgrounditem.h"
 #include "declarations.h"
 #include "lc_application.h"
+#include "ldrawfiles.h"
+#include "lpub_preferences.h"
+#include "version.h"
 
 namespace
 {
@@ -217,8 +222,24 @@ QString HeaderFooter::expandText(const QString &text, int pageNumber)
 
   QString result = text;
   result.replace(QLatin1String("\\n"), QLatin1String("\n"));
-  if (result.contains(QLatin1String("{model}")))
-    result.replace(QLatin1String("{model}"), QFileInfo(lpub->ldrawFile.topLevelFile()).completeBaseName());
+  if (result.contains(QLatin1String("{model}"))) {
+    // The model title: the first line of the main model, as typed (with capitals)
+    QString model = lpub->ldrawFile.description(lpub->ldrawFile.topLevelFile()).trimmed();
+    if (model.isEmpty())
+      model = QFileInfo(Gui::getCurFile()).completeBaseName();
+    result.replace(QLatin1String("{model}"), model);
+  }
+  if (result.contains(QLatin1String("{file}")))
+    result.replace(QLatin1String("{file}"), QFileInfo(Gui::getCurFile()).completeBaseName());
+  if (result.contains(QLatin1String("{author}"))) {
+    QString author = LDrawFile::_author.trimmed();
+    if (author.isEmpty() || author == QLatin1String(VER_PRODUCTNAME_STR))
+      author = Preferences::defaultAuthor;
+    result.replace(QLatin1String("{author}"), author);
+  }
+  if (result.contains(QLatin1String("{date}")))
+    result.replace(QLatin1String("{date}"), QLocale().toString(QDate::currentDate(), QLocale::ShortFormat));
+  result.replace(QLatin1String("{year}"), QString::number(QDate::currentDate().year()));
   result.replace(QLatin1String("{page}"), QString::number(pageNumber));
   result.replace(QLatin1String("{pages}"), QString::number(qMax(pages, pageNumber)));
   return result;

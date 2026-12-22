@@ -85,7 +85,7 @@ const QString MetaItem::stepGroupDividerMetaCmd  = "0 !LPUB MULTI_STEP DIVIDER";
 const QString MetaItem::stepGroupEndMetaCmd      = "0 !LPUB MULTI_STEP END";
 const QString MetaItem::stepMetaCmd              = "0 STEP";
 
-QRegularExpression MetaItem::rx;
+thread_local QRegularExpression MetaItem::rx;
 
 void MetaItem::setGlobalMeta(
   QString  &topLevelFile,

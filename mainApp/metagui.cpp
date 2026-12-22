@@ -8677,9 +8677,19 @@ PageHeaderFooterTextGui::PageHeaderFooterTextGui(
 
   contentEdit = new QLineEdit(meta->content.value(), parent);
   contentEdit->setPlaceholderText(tr("Text, e.g. {model} - page {page} of {pages}"));
-  contentEdit->setToolTip(tr("Text on every instruction page. You can use {model}, {page} and {pages}."));
+  contentEdit->setToolTip(tr("Text on every instruction page.\n"
+                             "{model}: model title (first line of the main model)\n"
+                             "{file}: file name\n"
+                             "{author}: author (0 Author: line)\n"
+                             "{page}: page number, {pages}: number of the last instruction page\n"
+                             "{date}: today's date, {year}: this year"));
   connect(contentEdit, SIGNAL(textChanged(QString const &)), this, SLOT(contentChanged(QString const &)));
   grid->addWidget(contentEdit, 0, 1, 1, 4);
+
+  QLabel *wordsLabel = new QLabel(tr("You can use: {model} {file} {author} {page} {pages} {date} {year}"), parent);
+  wordsLabel->setToolTip(contentEdit->toolTip());
+  wordsLabel->setEnabled(false);
+  grid->addWidget(wordsLabel, 2, 1, 1, 4);
 
   grid->addWidget(new QLabel(tr("Alignment"), parent), 1, 0);
   alignmentCombo = new QComboBox(parent);

@@ -125,7 +125,7 @@ class LDrawColor {
      */
     static bool exist(const QString& code);
 
-    static QRegularExpression rx;
+    static thread_local QRegularExpression rx; // used by parsing threads, see AbstractMeta::rx
 };
 
 #endif
