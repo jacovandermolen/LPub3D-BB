@@ -4426,10 +4426,14 @@ QList<QVector<int> > LDrawFile::getBuildModStepActions(
     while (i != _buildModSteps.constEnd() && i.key() == modStepIndex) {
         QVector<int> modAction = { BM_INVALID_INDEX, BM_INIT, BM_INIT };
         static QRegularExpression buildModKeyRx;
-        buildModKeyRx.setPattern(i.value()._buildModKey);
+        buildModKeyRx.setPattern(QString("^%1$").arg(QRegularExpression::escape(i.value()._buildModKey)));
         buildModKeyRx.setPatternOptions(QRegularExpression::CaseInsensitiveOption);
         int modBeginStepIndex = getBuildModStepIndex(i.value()._buildModKey);
         modAction[BM_ACTION_KEY_INDEX] = _buildModList.indexOf(buildModKeyRx);
+        if (modAction[BM_ACTION_KEY_INDEX] < 0) {       // left over from a build mod that is no longer in the model, e.g. after undo
+            ++i;
+            continue;
+        }
         if (modBeginStepIndex == modStepIndex) {        // step index has BuildModBeginRc
             modAction[BM_ACTION_LINE_NUM] = getBuildModBeginLineNumber(i.value()._buildModKey);
             modAction[BM_ACTION_CODE] = static_cast<int>(BuildModBeginRc);

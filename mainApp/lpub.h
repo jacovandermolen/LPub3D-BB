@@ -1558,6 +1558,8 @@ public slots:
   void selectNextBuildModArrow();
   void placeBuildModArrowByClicking();
   void deleteBuildModification();
+  void addHiddenBuildModRemoveStep(const QString &modelName, const QString &buildModKey);
+  void deleteHiddenBuildModRemoveStep(const QString &modelName, const QString &buildModKey);
   bool saveBuildModification();
   void deleteBuildModificationAction();
 

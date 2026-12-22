@@ -3740,6 +3740,140 @@ void Gui::ReloadVisualEditor() {
      return Result.join(QLatin1Char('\n'));
  }
 
+ /*
+  * A build modification in a submodel with one step has no later step for its
+  * BUILD_MOD REMOVE. The helpers below keep that command in a second step that
+  * is not shown:
+  *
+  * 0 STEP
+  * 0 !LPUB BUILD_MOD REMOVE "key"
+  * 0 !LPUB NOSTEP
+  * 0 STEP
+  */
+ namespace {
+
+ // One step of a model file, lines First up to (not including) End
+ struct ModelStep
+ {
+     int  First  = 0;
+     int  End    = 0;         // the STEP/ROTSTEP line, or the end of the content
+     int  NoStep = -1;        // the NOSTEP line
+     bool Closed = false;     // ends with a STEP/ROTSTEP
+     bool Parts  = false;
+     bool Insert = false;     // INSERT PAGE, BOM...
+     bool Other  = false;     // anything else than NOSTEP, REMOVE/APPLY and empty lines
+     QHash<int, QString> Actions; // REMOVE/APPLY lines and their (lower case) keys
+
+     bool isHiddenRemoveStep() const { return NoStep >= 0 && !Parts && !Other && !Insert; }
+ };
+
+ QList<ModelStep> getModelSteps(const QStringList &Lines)
+ {
+     static const QRegularExpression StepRx("^0\\s+(STEP|ROTSTEP)\\b");
+     static const QRegularExpression NoFileRx("^0\\s+(!?LPUB\\s+)?NOFILE\\b");
+     static const QRegularExpression NoStepRx("^0\\s+!?LPUB\\s+NOSTEP\\b");
+     static const QRegularExpression InsertRx("^0\\s+!?LPUB\\s+INSERT\\b");
+     static const QRegularExpression ActionRx("^0\\s+!?LPUB\\s+BUILD_MOD\\s+(?:APPLY|REMOVE)\\s+\"?([^\"]+)\"?\\s*$");
+
+     QList<ModelStep> Result;
+     ModelStep Current;
+     int i = 0;
+     for (; i < Lines.size(); i++) {
+         const QString Line = Lines.at(i).trimmed();
+         if (Line.contains(NoFileRx))
+             break;
+         if (Line.contains(StepRx)) {
+             Current.End    = i;
+             Current.Closed = true;
+             Result.append(Current);
+             Current = ModelStep();
+             Current.First = i + 1;
+             continue;
+         }
+         const QRegularExpressionMatch Action = ActionRx.match(Line);
+         if (Action.hasMatch())
+             Current.Actions.insert(i, Action.captured(1).trimmed().toLower());
+         else if (Line.contains(NoStepRx))
+             Current.NoStep = i;
+         else if (Line.contains(InsertRx))
+             Current.Insert = true;
+         else if (Line.size() > 1 && Line.at(0) >= QLatin1Char('1') && Line.at(0) <= QLatin1Char('5'))
+             Current.Parts = true;
+         else if (!Line.isEmpty() && Line != QLatin1String("0"))
+             Current.Other = true;
+     }
+     Current.End = i;
+     Result.append(Current);
+     return Result;
+ }
+
+ } // namespace
+
+ void Gui::addHiddenBuildModRemoveStep(const QString &modelName, const QString &buildModKey)
+ {
+     if (modelName.isEmpty() || modelName.compare(topLevelFile(), Qt::CaseInsensitive) == 0)
+         return;
+
+     // nothing to add when the build modification is already removed or applied somewhere
+     const QString Key = buildModKey.trimmed().toLower();
+     const QStringList Files = lpub->ldrawFile.subFileOrder();
+     for (const QString &File : Files) {
+         const QList<ModelStep> FileSteps = getModelSteps(lpub->ldrawFile.contents(File));
+         for (const ModelStep &FileStep : FileSteps)
+             if (FileStep.Actions.values().contains(Key))
+                 return;
+     }
+
+     const QList<ModelStep> Steps = getModelSteps(lpub->ldrawFile.contents(modelName));
+     int ShownSteps = 0;
+     const ModelStep *HiddenStep = nullptr;
+     for (const ModelStep &ModStep : Steps) {
+         if (ModStep.Parts && ModStep.NoStep < 0)
+             ShownSteps++;
+         else if (ModStep.isHiddenRemoveStep() && !ModStep.Actions.isEmpty())
+             HiddenStep = &ModStep;
+     }
+     if (ShownSteps != 1)
+         return;
+
+     const QString RemoveLine = QString("0 !LPUB BUILD_MOD REMOVE \"%1\"").arg(buildModKey);
+     if (HiddenStep) {
+         // another build modification of this step: use the same hidden step
+         insertLine(Where(modelName, HiddenStep->NoStep), RemoveLine, nullptr);
+         return;
+     }
+
+     // add the hidden step at the end, last line first
+     const ModelStep &Last = Steps.last();
+     Where Here(modelName, Last.End);
+     insertLine(Here, QStringLiteral("0 STEP"), nullptr);
+     insertLine(Here, QStringLiteral("0 !LPUB NOSTEP"), nullptr);
+     insertLine(Here, RemoveLine, nullptr);
+     if (Last.Parts || Last.Insert)
+         insertLine(Here, QStringLiteral("0 STEP"), nullptr);
+ }
+
+ void Gui::deleteHiddenBuildModRemoveStep(const QString &modelName, const QString &buildModKey)
+ {
+     const QString Key = buildModKey.trimmed().toLower();
+     const QList<ModelStep> Steps = getModelSteps(lpub->ldrawFile.contents(modelName));
+     for (const ModelStep &ModStep : Steps) {
+         if (!ModStep.isHiddenRemoveStep() || !ModStep.Actions.values().contains(Key))
+             continue;
+         QList<int> Delete = ModStep.Actions.keys(Key);
+         if (Delete.size() == ModStep.Actions.size()) {
+             // no other build modification uses this step
+             Delete.append(ModStep.NoStep);
+             if (ModStep.Closed)
+                 Delete.append(ModStep.End);
+         }
+         std::sort(Delete.begin(), Delete.end(), std::greater<int>());
+         for (int LineNumber : Delete)
+             deleteLine(Where(modelName, LineNumber));
+         return;
+     }
+ }
+
  QMutex createBuildModMutex;
 
  void Gui::createBuildModification()
@@ -4940,6 +5074,9 @@ void Gui::ReloadVisualEditor() {
              if (!Update && BuildModPieces)
                  offerBuildModArrows(currentStep, ModelName, ModelIndex, BuildModKey, this);
 
+             // a submodel with one step gets a hidden step that puts the parts in place
+             addHiddenBuildModRemoveStep(ModelName, BuildModKey);
+
              endMacro();
 
              // Reset the build modification range
@@ -5655,6 +5792,9 @@ void Gui::deleteBuildModification()
         }
 
         beginMacro(QLatin1String("BuildModDelete|") + buildModStepKey + clearOption);
+
+        // delete the hidden step that was added for this build modification
+        deleteHiddenBuildModRemoveStep(modelName, buildModKey);
 
         // delete existing APPLY/REMOVE (action) commands, starting from the bottom of the step
         Rc rc;

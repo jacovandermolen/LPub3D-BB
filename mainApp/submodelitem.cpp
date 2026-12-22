@@ -118,6 +118,8 @@ float SubModelPart::maxMargin()
 SubModel::SubModel()
 {
   relativeType = SubModelType;
+  parentRelativeType = SingleStepType; // read by setSubModel before sizeSubModel sets it
+  viewerOptions = nullptr;
   steps = nullptr;
   step = nullptr;
   meta = nullptr;
