@@ -649,11 +649,24 @@ void BuildModArrowDialog::panelChanged()
         mPlacement->setCurrentIndex(1);
         mLoading = false;
     }
+    const bool becameAlong = along && arrow.placement == BuildModArrow::Free;
     arrow.placement = along ? BuildModArrow::Along : BuildModArrow::Free;
     arrow.part      = mPart->currentIndex() - 1;
     arrow.length    = mLength->value();
     arrow.gap       = mGap->value();
     arrow.shift     = mShift->value();
+    if (becameAlong) {
+        // the length and distance of a free arrow do not fit the movement: start from the defaults
+        const BuildModArrow fitting = BuildModArrow::defaultArrow(mMovement, arrow.part);
+        arrow.length = fitting.length;
+        arrow.gap    = fitting.gap;
+        arrow.shift  = 0.0;
+        mLoading = true;
+        mLength->setValue(arrow.length);
+        mGap->setValue(arrow.gap);
+        mShift->setValue(arrow.shift);
+        mLoading = false;
+    }
     arrow.roll      = mRoll->value();
     arrow.diameter  = mWidth->value();
     arrow.style     = mStyle->currentIndex() == 1 ? BuildModArrow::Round : BuildModArrow::Flat;
@@ -930,45 +943,136 @@ QVector3D rotate(const QVector3D R[3], const QVector3D &v)
     return QVector3D(QVector3D::dotProduct(R[0], v), QVector3D::dotProduct(R[1], v), QVector3D::dotProduct(R[2], v));
 }
 
-// Bottom of a part under the stud nearest to its centre (an anti-stud), in its own LDraw coordinates.
-bool partBottom(const QString &name, QVector3D &bottom)
+// Bounding box of a part in its own LDraw coordinates (y down), studs included: min.y is
+// the top of the studs, max.y the bottom. A submodel gets the box of its current content.
+struct PartBox { QVector3D min, max; bool valid = false; bool model = false; };
+
+PartBox partBox(const QString &name)
 {
-    static QHash<QString, QVector3D> cache;
+    static QHash<QString, PartBox> cache;   // parts only: a submodel can change
     const QString key = name.toLower();
     auto it = cache.constFind(key);
-    if (it != cache.constEnd()) {
-        bottom = it.value();
-        return !bottom.isNull();
-    }
-    QVector3D result;
+    if (it != cache.constEnd())
+        return it.value();
+    PartBox result;
     lcPiecesLibrary *library = lcGetPiecesLibrary();
     PieceInfo *info = library ? library->FindPiece(name.toLatin1().constData(), nullptr, false, false) : nullptr;
-    if (info && !info->IsModel() && !info->IsPlaceholder()) {
-        library->LoadPieceInfo(info, true, true);
-        const lcBoundingBox &box = info->GetBoundingBox();
-        // LeoCAD (x, y, z) = LDraw (x, z, -y): the LDraw bottom is the lowest LeoCAD z
+    if (!info || info->IsPlaceholder())
+        return result;
+    auto take = [&result] (const lcBoundingBox &box) {
+        // LeoCAD (x, y, z) = LDraw (x, z, -y)
         if (box.Max.z > box.Min.z) {
-            // the stud nearest to the centre: on the centre for an odd number of studs,
-            // 10 LDU beside it for an even number
-            auto studNearCentre = [] (float min, float max) {
-                const float centre = (min + max) / 2.0f;
-                const int studs = qRound((max - min) / 20.0f);
-                return studs > 0 && studs % 2 == 0 ? centre + 10.0f : centre;
-            };
-            result = QVector3D(studNearCentre(box.Min.x, box.Max.x), -box.Min.z, studNearCentre(box.Min.y, box.Max.y));
+            result.min = QVector3D(box.Min.x, -box.Max.z, box.Min.y);
+            result.max = QVector3D(box.Max.x, -box.Min.z, box.Max.y);
+            result.valid = true;
         }
-        library->ReleasePieceInfo(info);
+    };
+    if (info->IsModel()) {
+        take(info->GetBoundingBox());
+        result.model = true;
+        return result;
     }
+    library->LoadPieceInfo(info, true, true);
+    take(info->GetBoundingBox());
+    library->ReleasePieceInfo(info);
     cache.insert(key, result);
-    bottom = result;
-    return !bottom.isNull();
+    return result;
+}
+
+// Stud positions across a part (x or z, own coordinates), nearest the middle first. A part:
+// 20 LDU apart, on the origin for an odd number of studs, 10 LDU beside it for an even
+// number. A submodel: every 10 LDU, the contact test picks the one that connects.
+QList<float> studPositions(float min, float max, bool model)
+{
+    QList<float> positions;
+    if (model) {
+        for (float p = 10.0f * std::ceil((min + 4.0f) / 10.0f); p < max - 4.0f; p += 10.0f)
+            positions << p;
+    } else {
+        // + 8: a part is 20 LDU per stud, side studs or clips stick out a few LDU at most
+        const int studs = qMax(1, int((max - min + 8.0f) / 20.0f));
+        const float offset = studs % 2 == 0 ? 10.0f : 0.0f;
+        for (int k = -studs; k <= studs; ++k) {
+            const float p = offset + 20.0f * k;
+            if (p > min + 4.0f && p < max - 4.0f)
+                positions << p;
+        }
+    }
+    if (positions.isEmpty())
+        positions << (min + max) / 2.0f;
+    const float middle = model ? (min + max) / 2.0f : 0.0f;
+    std::sort(positions.begin(), positions.end(), [middle] (float a, float b) { return qAbs(a - middle) < qAbs(b - middle); });
+    return positions;
+}
+
+// World (model) bounding boxes of the parts that are already in place around a build mod
+struct WorldBox { QVector3D min, max; };
+
+QList<WorldBox> neighbourBoxes(const QString &modelName, int modelIndex, int lastLine,
+                               const QList<QPair<int, int> > &skip)
+{
+    QList<WorldBox> boxes;
+    const QRegularExpression ws("\\s+");
+    bool inArrow = false;
+    for (int i = 0; i < lastLine; ++i) {
+        bool skipped = false;
+        for (const QPair<int, int> &range : skip)
+            skipped |= i >= range.first && i <= range.second;
+        if (skipped)
+            continue;
+        const QString line = readModelLine(modelName, modelIndex, i);
+        if (BuildModArrow::isBeginLine(line)) { inArrow = true;  continue; }
+        if (BuildModArrow::isEndLine(line))   { inArrow = false; continue; }
+        if (inArrow)
+            continue;
+        const QStringList t = line.split(ws, Qt::SkipEmptyParts);
+        if (t.size() < 15 || t.at(0) != "1")
+            continue;
+        const PartBox local = partBox(t.mid(14).join(' '));
+        if (!local.valid)
+            continue;
+        const QVector3D pos(t.at(2).toFloat(), t.at(3).toFloat(), t.at(4).toFloat());
+        QVector3D R[3];
+        for (int r = 0; r < 3; ++r)
+            R[r] = QVector3D(t.at(5 + 3 * r).toFloat(), t.at(6 + 3 * r).toFloat(), t.at(7 + 3 * r).toFloat());
+        WorldBox box;
+        for (int c = 0; c < 8; ++c) {
+            const QVector3D corner(c & 1 ? local.max.x() : local.min.x(),
+                                   c & 2 ? local.max.y() : local.min.y(),
+                                   c & 4 ? local.max.z() : local.min.z());
+            const QVector3D w = pos + QVector3D(QVector3D::dotProduct(R[0], corner),
+                                                QVector3D::dotProduct(R[1], corner),
+                                                QVector3D::dotProduct(R[2], corner));
+            if (c == 0) {
+                box.min = box.max = w;
+            } else {
+                box.min = QVector3D(qMin(box.min.x(), w.x()), qMin(box.min.y(), w.y()), qMin(box.min.z(), w.z()));
+                box.max = QVector3D(qMax(box.max.x(), w.x()), qMax(box.max.y(), w.y()), qMax(box.max.z(), w.z()));
+            }
+        }
+        boxes << box;
+    }
+    return boxes;
+}
+
+bool insideAny(const QList<WorldBox> &boxes, const QVector3D &p)
+{
+    for (const WorldBox &b : boxes)
+        if (p.x() > b.min.x() + 0.5f && p.x() < b.max.x() - 0.5f &&
+            p.y() > b.min.y() + 0.5f && p.y() < b.max.y() - 0.5f &&
+            p.z() > b.min.z() + 0.5f && p.z() < b.max.z() - 0.5f)
+            return true;
+    return false;
 }
 
 /*
  * Moved and final position of the parts of build mod key, from its BEGIN .. END block
  * in the model: each moved part is paired with the original line of the same part.
- * A part lifted along its own up axis (put on studs) uses its bottom centre, so the
- * arrow runs from its anti-studs to the studs below it.
+ * A part that moves along its own up axis uses a stud position, preferably one that
+ * connects to a part already in place: put on from above, the arrow runs from its
+ * anti-stud to the stud below it; pushed on from below, from its stud to the anti-stud
+ * above it. A part that moves sideways uses the middle of the part. All in model
+ * coordinates, so a ROTSTEP of the step does not matter.
  */
 bool buildModMovement(const QString &modelName, int modelIndex, const QString &key, BuildModMovement &movement)
 {
@@ -1008,8 +1112,27 @@ bool buildModMovement(const QString &modelName, int modelIndex, const QString &k
     QList<bool> used;
     for (int i = 0; i < original.size(); ++i)
         used << false;
+    // parts already in place: everything before the build mod but the floating
+    // (modified) lines of build mods
+    QList<QPair<int, int> > floating;
+    {
+        int begin = -1;
+        for (int i = 0; i < beginLine; ++i) {
+            const QRegularExpressionMatch m = buildModRx().match(readModelLine(modelName, modelIndex, i));
+            if (!m.hasMatch())
+                continue;
+            const QString action = m.captured(1).toUpper();
+            if (action == "BEGIN")
+                begin = i;
+            else if (action == "END_MOD" && begin >= 0) {
+                floating << qMakePair(begin, i);
+                begin = -1;
+            }
+        }
+    }
+    QList<WorldBox> neighbours;
+    bool neighboursRead = false;
     QList<BuildModMovement::Part> parts;
-    bool allUp = true;
     QVector3D movedBottomSum, placedBottomSum;
     for (const PartLine &part : moved) {
         int match = -1;
@@ -1027,21 +1150,46 @@ bool buildModMovement(const QString &modelName, int modelIndex, const QString &k
         const QVector3D d = place.pos - part.pos;
         if (d.length() <= 1.0f)
             continue;   // this part does not move
-        QVector3D bottom;
-        const QVector3D up = rotate(place.R, QVector3D(0, 1, 0)).normalized();
+        const PartBox box = partBox(part.name);
+        const QVector3D upWorld = rotate(place.R, QVector3D(0, -1, 0)).normalized();   // the part's up
+        const float along = QVector3D::dotProduct(d.normalized(), upWorld);
         // not for a push (arrow behind the parts) or a short move (arrow behind the parts too)
-        if (!movement.push && d.length() >= 40.0f &&
-            qAbs(QVector3D::dotProduct(d.normalized(), up)) > 0.9f && partBottom(part.name, bottom)) {
-            entry.moved  = part.pos  + rotate(part.R, bottom);
-            entry.placed = place.pos + rotate(place.R, bottom);
+        if (!movement.push && d.length() >= 40.0f && qAbs(along) > 0.9f && box.valid) {
+            if (!neighboursRead) {
+                neighbours = neighbourBoxes(modelName, modelIndex, beginLine, floating);
+                neighboursRead = true;
+            }
+            const bool fromBelow = along > 0.0f;   // moves up into its place
+            // from above: bottom (anti-studs); from below: top of the studs (the box holds the studs)
+            const float y = fromBelow ? box.min.y() : box.max.y();
+            // probe inside the studs (from below) or just under the bottom (from above): that
+            // point lies inside the part it connects to
+            const float probeY = fromBelow ? box.min.y() + 2.0f : box.max.y() + 2.0f;
+            const QList<float> xs = studPositions(box.min.x(), box.max.x(), box.model);
+            const QList<float> zs = studPositions(box.min.z(), box.max.z(), box.model);
+            QVector3D chosen(xs.first(), y, zs.first());
+            bool found = false;
+            for (int a = 0; a < xs.size() && !found; ++a)
+                for (int b = 0; b < zs.size() && !found; ++b)
+                    if (insideAny(neighbours, place.pos + rotate(place.R, QVector3D(xs.at(a), probeY, zs.at(b))))) {
+                        chosen = QVector3D(xs.at(a), y, zs.at(b));
+                        found = true;
+                    }
+            entry.moved  = part.pos  + rotate(part.R, chosen);
+            entry.placed = place.pos + rotate(place.R, chosen);
         } else {
-            allUp = false;
+            if (!movement.push && d.length() >= 40.0f && box.valid) {
+                // sideways: through the middle of the part
+                const QVector3D middle = (box.min + box.max) / 2.0f;
+                entry.moved  = part.pos  + rotate(part.R, middle);
+                entry.placed = place.pos + rotate(place.R, middle);
+            }
         }
         movedBottomSum  += entry.moved;
         placedBottomSum += entry.placed;
         parts << entry;
     }
-    if (!parts.isEmpty() && allUp) {
+    if (!parts.isEmpty()) {
         movement.moved  = movedBottomSum / float(parts.size());
         movement.placed = placedBottomSum / float(parts.size());
     }
