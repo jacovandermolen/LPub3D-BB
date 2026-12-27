@@ -610,7 +610,7 @@ void SubstitutePartDialog::browseType(bool clicked)
   if (sender() == ui->typeBtn) {
       mTypeInfo = LDrawPartDialog::getLDrawPart(QString("%1;%2")
                                                         .arg(ui->nameEdit->text(),
-                                                             mAttributes.at(sColorCode)));
+                                                             mAttributes.at(sColorCode)), this);
       if (mTypeInfo) {
           ui->substituteEdit->setText(mTypeInfo->mFileName);
           typeChanged(SubstituteType);
@@ -619,7 +619,7 @@ void SubstitutePartDialog::browseType(bool clicked)
   if (sender() == ui->ldrawTypeBtn) {
       mTypeInfo = LDrawPartDialog::getLDrawPart(QString("%1;%2")
                                                         .arg(ui->substituteEdit->text(),
-                                                             mAttributes.at(sColorCode)));
+                                                             mAttributes.at(sColorCode)), this);
       if (mTypeInfo) {
           ui->ldrawEdit->setText(mTypeInfo->mFileName);
           typeChanged(LdrawType);

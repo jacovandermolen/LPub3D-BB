@@ -12,6 +12,9 @@
 #include "lc_category.h"
 #include "lc_traintrack.h"
 #include "lc_filter.h"
+/*** LPub3D Mod - project of the view ***/
+#include "lc_view.h"
+/*** LPub3D Mod end ***/
 
 Q_DECLARE_METATYPE(QList<int>)
 
@@ -214,7 +217,10 @@ void lcPartSelectionListModel::SetCurrentModelCategory()
 	ReleaseThumbnails();
 	mParts.clear();
 
-	lcModel* ActiveModel = gMainWindow->GetActiveModel();
+/*** LPub3D Mod - the model of the view is gone while its project is replaced ***/
+	const lcView* ActiveView = gMainWindow->GetActiveView();
+	lcModel* ActiveModel = ActiveView && !ActiveView->IsProjectDeleted() ? ActiveView->GetActiveModel() : nullptr;
+/*** LPub3D Mod end ***/
 	lcPartsList PartsList;
 
 	if (ActiveModel)

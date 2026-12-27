@@ -295,7 +295,18 @@ public:
 /*** LPub3D Mod - set category and get current part public ***/
 	void SetCategory(int CategoryIndex)
 	{
-		mCategoriesWidget->setCurrentItem(mCategoriesWidget->topLevelItem(CategoryIndex + 2) /* adjust for 'All Parts' and 'In Use' initial categories*/);
+		// the list starts with 'All Parts', 'In Use', 'Submodels' and the palettes
+		for (int ItemIndex = 0; ItemIndex < mCategoriesWidget->topLevelItemCount(); ItemIndex++)
+		{
+			QTreeWidgetItem* Item = mCategoriesWidget->topLevelItem(ItemIndex);
+
+			if (Item->data(0, static_cast<int>(lcPartCategoryRole::Type)).toInt() == static_cast<int>(lcPartCategoryType::Category) &&
+			    Item->data(0, static_cast<int>(lcPartCategoryRole::Index)).toInt() == CategoryIndex)
+			{
+				mCategoriesWidget->setCurrentItem(Item);
+				break;
+			}
+		}
 	}
 /*** LPub3D Mod end ***/
 

@@ -53,13 +53,16 @@ public:
 public slots:
   void accept();
   void cancel();
+  void done(int result) override;
 
-private slots:
+protected:
+  void showEvent(QShowEvent *event) override;
 
 private:
   Ui::LDrawPartDialog   *ui;
   lcPartSelectionWidget *mPartSelectionWidget;
-  PieceInfo             *mLDrawPart;
+  PieceInfo             *mLDrawPart = nullptr;
+  PieceInfo             *mInitialPart = nullptr;
 };
 
 #endif // LDRAWPARTDIALOG_H
