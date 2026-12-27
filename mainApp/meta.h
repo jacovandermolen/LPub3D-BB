@@ -3871,6 +3871,7 @@ public:
   BoolMeta              alignRanges;
   RotateIconMeta        rotateIcon;
   UnitsMeta             stepSize;
+  UnitsMeta             stepSpacing;
   ShowSubModelMeta      subModel;
 
   MultiStepMeta();

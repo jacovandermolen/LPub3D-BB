@@ -143,6 +143,7 @@ Step::Step(
       adjustOnItemOffset           = _meta.LPub.multiStep.adjustOnItemOffset.value();
       justifyYAxisOutsidePlacement = _meta.LPub.multiStep.justifyYAxisOutsidePlacement.value();
       stepSize                     = _meta.LPub.multiStep.stepSize;
+      stepSpacing                  = _meta.LPub.multiStep.stepSpacing;
     } else {
       csiPlacement.margin          = _meta.LPub.assem.margin;
       csiPlacement.placement       = _meta.LPub.assem.placement;
