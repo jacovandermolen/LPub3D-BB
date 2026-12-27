@@ -1,0 +1,73 @@
+0 FILE main.ldr
+0 Build mod in the last step of a submodel, without BUILD_MOD REMOVE
+0 Name: main.ldr
+0 Author: LPub3D-BB test
+1 71 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+0 !LPUB CALLOUT BEGIN
+1 16 0 -24 0 1 0 0 0 1 0 0 0 1 sub1.ldr
+0 !LPUB CALLOUT END
+0 STEP
+0 !LPUB MULTI_STEP BEGIN
+1 4 -60 0 60 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP
+1 14 0 0 60 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP
+0 !LPUB MULTI_STEP END
+0 !LPUB CALLOUT BEGIN
+1 16 60 0 60 1 0 0 0 1 0 0 0 1 sub2.ldr
+0 !LPUB CALLOUT END
+0 ROTSTEP 0 270 0 REL
+1 1 -60 0 -60 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP
+1 16 60 0 -60 1 0 0 0 1 0 0 0 1 sub3.ldr
+0 STEP
+1 25 0 0 -60 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP
+0 NOFILE
+
+0 FILE sub1.ldr
+0 Sub1, callout: white plate floats in step 1, green plate in the last step
+0 Name: sub1.ldr
+0 Author: LPub3D-BB test
+1 1 0 0 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 !LPUB BUILD_MOD BEGIN "sub1.ldr Mod 1"
+1 15 10 -60 10 1 0 0 0 1 0 0 0 1 3024.dat
+0 !LPUB BUILD_MOD END_MOD
+1 15 10 -8 10 1 0 0 0 1 0 0 0 1 3024.dat
+0 !LPUB BUILD_MOD END
+0 ROTSTEP 0 90 0 REL
+0 !LPUB BUILD_MOD REMOVE "sub1.ldr Mod 1"
+1 14 10 -8 -10 1 0 0 0 1 0 0 0 1 3024.dat
+0 ROTSTEP END
+0 !LPUB BUILD_MOD BEGIN "sub1.ldr Mod 2"
+1 2 -10 -60 -10 1 0 0 0 1 0 0 0 1 3024.dat
+0 !LPUB BUILD_MOD END_MOD
+1 2 -10 -8 -10 1 0 0 0 1 0 0 0 1 3024.dat
+0 !LPUB BUILD_MOD END
+0 STEP
+0 NOFILE
+
+0 FILE sub2.ldr
+0 Sub2, callout without build mods
+0 Name: sub2.ldr
+0 Author: LPub3D-BB test
+1 15 0 0 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP
+1 4 -10 -8 -10 1 0 0 0 1 0 0 0 1 3024.dat
+0 STEP
+0 NOFILE
+
+0 FILE sub3.ldr
+0 Sub3, own pages: green plate in the last step
+0 Name: sub3.ldr
+0 Author: LPub3D-BB test
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP
+0 !LPUB BUILD_MOD BEGIN "sub3.ldr Mod 1"
+1 2 -10 -60 -10 1 0 0 0 1 0 0 0 1 3024.dat
+0 !LPUB BUILD_MOD END_MOD
+1 2 -10 -8 -10 1 0 0 0 1 0 0 0 1 3024.dat
+0 !LPUB BUILD_MOD END
+0 STEP
+0 NOFILE

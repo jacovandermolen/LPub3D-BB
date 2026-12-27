@@ -6403,6 +6403,8 @@ QHash<QString, int> Gui::getLocalBuildModActions(const QStringList &contents)
   QHash<QString, int> lastAction;
   QSet<QString> actionKeys;
   for (const QString &line : contents) {
+      if (!line.contains(QLatin1String("BUILD_MOD"), Qt::CaseInsensitive))
+          continue;
       const QRegularExpressionMatch match = buildModActionRx.match(line);
       if (!match.hasMatch())
           continue;
@@ -6426,10 +6428,23 @@ QHash<QString, int> Gui::getLocalBuildModActions(const QStringList &contents)
  * The action (apply or remove) of a build mod when its file is shown as a whole in a
  * parent step. localActions is the result of getLocalBuildModActions for the file. An
  * action registered in another model at or before the 'next' step still wins.
+ *
+ * A build mod in the last step of a submodel has no later step for its REMOVE. When no
+ * file applies or removes it, the parts are in place as soon as the submodel is used in
+ * a parent step: only the submodel's own steps show the modification.
  */
 int Gui::getBuildModFileAction(const QString &fileName, const QHash<QString, int> &localActions, const QString &key)
 {
   const int localAction = localActions.value(key.toLower(), BuildModNoActionRc);
+
+  if (localAction == BuildModNoActionRc && fileName.compare(topLevelFile(), Qt::CaseInsensitive) != 0) {
+      bool actionFound = false;
+      for (const QString &subFile : lpub->ldrawFile.subFileOrder())
+          if ((actionFound = getLocalBuildModActions(lpub->ldrawFile.contents(subFile)).contains(key.toLower())))
+              break;
+      if (!actionFound)
+          return BuildModRemoveRc;
+  }
 
   // getBuildModAction sets a default action for an unknown key: ask only for known keys
   if (!buildModContains(key))
