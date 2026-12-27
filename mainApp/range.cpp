@@ -275,14 +275,18 @@ void Range::sizeitVert()
  * we know the tallest of all the columns, so evenly
  * space the steps within the column
  */
-void Range::placeit(int max, int x, int y)
+void Range::placeit(int max, int x, int y, int start)
 {
   /* determine the spacing needed */
 
   int top = 0;
   stepSpacing = 0;
 
-  if (list.size() < 3) {
+  if (start >= 0) {
+    /* the first step begins at start, share what is left between the steps */
+    top = start;
+    stepSpacing = (max - size[y] - start)/(list.size() < 3 ? qMax(list.size(),1) : list.size() - 1);
+  } else if (list.size() < 3) {
     stepSpacing = (max - size[y])/(list.size() + 1);
     top = stepSpacing;
   } else {
