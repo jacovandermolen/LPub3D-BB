@@ -33,6 +33,7 @@
 #include "pointer.h"
 #include "step.h"
 #include "reserve.h"
+#include "resolution.h"
 #include "meta.h"
 #include "commonmenus.h"
 #include "lpub_object.h"
@@ -304,6 +305,11 @@ void Range::placeit(int max, int x, int y)
     if (list[i]->relativeType == StepType) {
       Step *step = dynamic_cast<Step *>(list[i]);
 
+      /* the space that the user added before this step */
+
+      if (i)
+        top += extraSpacing(i,y);
+
 //      logNotice() << "\nRangeDivider Range Top for Step [" << step->stepNumber.number << "]:"
 //                  << "\nStep::top         [" << top << "]"
 //                     ;
@@ -347,6 +353,25 @@ void Range::placeit(int max, int x, int y)
   }
   size[y] = max;
   setBoundingSize();
+}
+
+int Range::extraSpacing(int element, int axis)
+{
+  Step *step = element < list.size() ? dynamic_cast<Step *>(list[element]) : nullptr;
+  return step ? qRound(step->stepSpacing.valueInches(axis)*resolution()) : 0;
+}
+
+int Range::contentEnd(int axis, bool withExtraSpacing)
+{
+  int end = 0, extra = 0;
+  for (int i = 0; i < list.size(); i++) {
+    if (Step *step = dynamic_cast<Step *>(list[i])) {
+      if (i)
+        extra += extraSpacing(i,axis);
+      end = qMax(end,step->loc[axis] + step->size[axis] - (withExtraSpacing ? 0 : extra));
+    }
+  }
+  return end;
 }
 
 void Range::sizeitHoriz()

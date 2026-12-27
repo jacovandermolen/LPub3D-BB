@@ -6738,6 +6738,10 @@ MultiStepMeta::MultiStepMeta() : BranchMeta()
   stepSize.setValuesInches(0.0f,0.0f);
   stepSize.setRange(0.0f,1000.0f);
   stepSize.setFormats(6,4,"9.9999");
+  // Extra space before a step: XX to the left of it, YY above it
+  stepSpacing.setValuesInches(0.0f,0.0f);
+  stepSpacing.setRange(-1000.0f,1000.0f);
+  stepSpacing.setFormats(6,4,"9.9999");
 }
 
 void MultiStepMeta::init(BranchMeta *parent, QString name)
@@ -6766,6 +6770,7 @@ void MultiStepMeta::init(BranchMeta *parent, QString name)
   adjustOnItemOffset.init(this,"ADJUST_ON_ITEM_OFFSET");
   justifyYAxisOutsidePlacement.init(this,"JUSTIFY_Y_AXIS_OUTSIDE_PLACEMENT_MULTIPLE_RANGES");
   stepSize.init(this,"STEP_SIZE");
+  stepSpacing.init(this,"STEP_SPACING");
 
   begin.init(this,"BEGIN",  StepGroupBeginRc);
   divider.init(this,"DIVIDER",StepGroupDividerRc);

@@ -83,6 +83,7 @@ class Step : public AbstractRangeElement
     bool showPlaceBurst();
     RotateIconItem        rotateIcon;
     UnitsMeta             stepSize;
+    UnitsMeta             stepSpacing;        // extra space before this step in a step group
     PlacementNum          stepNumber;
     NumberPlacementMeta   numberPlacemetMeta;
     RotStepMeta           rotStepMeta;

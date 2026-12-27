@@ -29,6 +29,7 @@
 
 #include "ranges.h"
 #include "ranges_item.h"
+#include "stepspacingitem.h"
 #include "range_element.h"
 #include "range.h"
 #include "step.h"
@@ -258,6 +259,7 @@ void Steps::sizeit(AllocEnc allocEnc, int x, int y)
   loc[YY] = 0;
   size[XX] = 0;
   size[YY] = 0;
+  bool fixedSize = false; // the length of the divider sets the size
   
   /* foreach range */
 
@@ -291,6 +293,7 @@ void Steps::sizeit(AllocEnc allocEnc, int x, int y)
             size[y] = int(divider.length);
           else
             size[y] = range->size[y];
+          fixedSize = usePageSize || useCustomSize;
         }
 
         /* add range divider size adjustment */
@@ -299,6 +302,9 @@ void Steps::sizeit(AllocEnc allocEnc, int x, int y)
           size[y] += range->sizeRangeDividers(y);
 
         /* place each range Horizontally (if vertical alloc) / Vertically (if horizontal alloc) */
+
+        if (i)
+          size[x] += range->extraSpacing(0,x);
 
         range->loc[y] = 0;
         range->loc[x] = size[x];
@@ -328,6 +334,29 @@ void Steps::sizeit(AllocEnc allocEnc, int x, int y)
         /* space steps within column based on tallest column */
 
         range->placeit(size[y],x,y);
+      }
+    }
+  }
+
+  /*
+   * The space that the user added between steps is not part of the spacing
+   * above, so other steps do not move. Grow (or shrink) our size with it.
+   */
+
+  int contentEnd = 0, plainContentEnd = 0;
+  for (int i = 0; i < list.size(); i++) {
+    if (Range *range = dynamic_cast<Range *>(list[i])) {
+      contentEnd      = qMax(contentEnd,range->contentEnd(y,true));
+      plainContentEnd = qMax(plainContentEnd,range->contentEnd(y,false));
+    }
+  }
+
+  if (contentEnd != plainContentEnd && ! fixedSize) {
+    size[y] += contentEnd - plainContentEnd;
+    for (int i = 0; i < list.size(); i++) {
+      if (Range *range = dynamic_cast<Range *>(list[i])) {
+        range->size[y] = size[y];
+        range->setBoundingSize();
       }
     }
   }
@@ -613,6 +642,13 @@ void Steps::addGraphicsItems(
 //                         << "\nDivider::oY           [" << oY << "] = offsetY" << offsetY << " + ranges->loc[YY]" << Steps::loc[YY] << " + range->loc[YY]" << range->loc[YY]
 //                            ;
 //#endif
+              // keep the divider in the middle of the space between the ranges
+              if (Range *next = dynamic_cast<Range *>(list[i+1])) {
+                if (allocEnc == Vertical)
+                  oX += next->extraSpacing(0,XX)/2;
+                else
+                  oY += next->extraSpacing(0,YY)/2;
+              }
               DividerItem *divider = new DividerItem(step,&meta,oX,oY);
               divider->setParentItem(parent);
 //#ifdef QT_DEBUG_MODE
@@ -645,6 +681,11 @@ void Steps::addGraphicsItems(
                 oX = offsetX + loc[XX] + step->loc[XX];
                 oY = offsetY + loc[YY] + range->loc[YY];
               }
+              // keep the divider in the middle of the space between the steps
+              if (i && allocEnc == Vertical)
+                oY -= range->extraSpacing(i,YY)/2;
+              else if (i)
+                oX -= range->extraSpacing(i,XX)/2;
 //#ifdef QT_DEBUG_MODE //int which  = allocType() == Vertical ? YY : XX;  // " <<  << " // " <<
 //              logDebug() << "\nStep Divider - Ranges and Range Dimensions for Step [" << step->stepNumber.number << "]:"
 //                         << "\nPage Size XX W       [" << lpub->pageSize(meta.LPub.page,XX) << "]"
@@ -689,6 +730,9 @@ void Steps::addGraphicsItems(
       }                          // range
     }                            // rangeType
   }
+
+  if (relativeType == StepGroupType && ! Gui::exportingObjects())
+    StepSpacingItem::addToGroup(this, offsetX + loc[XX], offsetY + loc[YY], parent);
 }
 
 /*

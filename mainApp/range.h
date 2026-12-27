@@ -66,6 +66,12 @@ class Range : public AbstractStepsElement {
     virtual void sizeitHoriz();
     virtual void placeit(int max, int x, int y);
 
+    // Extra space (MULTI_STEP STEP_SPACING) before the element, in pixels
+    int extraSpacing(int element, int axis);
+
+    // End of the last step, with or without the extra space between the steps
+    int contentEnd(int axis, bool withExtraSpacing);
+
     virtual void sizeitFreeform(
                    int  xx,
                    int  yy,

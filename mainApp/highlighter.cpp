@@ -575,6 +575,7 @@ Highlighter::Highlighter(QTextDocument *parent)
         QStringLiteral("\\bSTEP_PLI\\b"),
         QStringLiteral("\\bSTEP_RECTANGLE\\b"),
         QStringLiteral("\\bSTEP_SIZE\\b"),
+        QStringLiteral("\\bSTEP_SPACING\\b"),
         QStringLiteral("\\bSTRETCH\\b"),
         QStringLiteral("\\bSTUD_CYLINDER_COLOR\\b"),
         QStringLiteral("\\bSTUD_CYLINDER_COLOR_ENABLED\\b"),

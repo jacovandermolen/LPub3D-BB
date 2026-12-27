@@ -3869,6 +3869,7 @@ public:
   BoolMeta              justifyYAxisOutsidePlacement;
   RotateIconMeta        rotateIcon;
   UnitsMeta             stepSize;
+  UnitsMeta             stepSpacing;
   ShowSubModelMeta      subModel;
 
   MultiStepMeta();

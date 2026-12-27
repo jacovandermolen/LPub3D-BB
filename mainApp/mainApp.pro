@@ -408,6 +408,7 @@ HEADERS += \
     buildmodarrow.h \
     clickicon.h \
     stepiconitem.h \
+    stepspacingitem.h \
     stickericon.h \
     declarations.h \
     dependencies.h \
@@ -536,6 +537,7 @@ SOURCES += \
     buildmodarrow.cpp \
     clickicon.cpp \
     stepiconitem.cpp \
+    stepspacingitem.cpp \
     stickericon.cpp \
     partcallout.cpp \
     dependencies.cpp \
