@@ -52,13 +52,13 @@
 #include "ranges_element.h"
 #include "range_element.h"
 #include "dependencies.h"
+#include "pliorientation.h"
 
 #include "pieceinf.h"
 #include "lc_viewwidget.h"
 #include "lc_library.h"
 #include "lc_previewwidget.h"
 
-QCache<QString,QString> Pli::orientation;
 
 QString PartTypeNames[NUM_PART_TYPES] = { QObject::tr("Fade Steps"), QObject::tr("Outline Step"), QObject::tr("Normal") };
 
@@ -548,7 +548,7 @@ void Pli::setParts(
 
           // assemble image name key
           QString nameKey = QString("%1_%2_%3_%4_%5_%6_%7_%8_%9")
-              .arg(QString("%1-%2").arg(baseName).arg(Preferences::preferredRenderer), // 0
+              .arg(QString("%1%2-%3").arg(baseName, PliOrientation::imageTag(type)).arg(Preferences::preferredRenderer), // 0
                    color)                                              // 1
               .arg(useImageSize ? double(pliMeta.imageSize.value(0)) :
                                   lpub->pageSize(meta.LPub.page, 0))   // 2
@@ -804,77 +804,12 @@ QString Pli::orient(QString &color, QString type)
 {
   type = type.toLower();
 
-  float a = 1, b = 0, c = 0;
-  float d = 0, e = 1, f = 0;
-  float g = 0, h = 0, i = 1;
+  // fade and highlight copies of a part are turned like the part itself
+  QString partType = type;
+  partType.replace(QString("%1.").arg(FADE_SFX), ".").replace(QString("%1.").arg(HIGHLIGHT_SFX), ".");
 
-  QString *cached = orientation[type];
-
-  if (! cached) {
-      QString filePath(Preferences::pliControlFile);
-
-      if (!filePath.isEmpty()) {
-          QFile file(filePath);
-          if (file.open(QFile::ReadOnly | QFile::Text)) {
-              QTextStream in(&file);
-
-              while ( ! in.atEnd()) {
-                  QString line = in.readLine(0);
-                  QStringList tokens;
-
-                  split(line,tokens);
-
-                  if (tokens.size() != 15) {
-                      continue;
-                  }
-
-                  QString token14 = tokens[14].toLower();
-
-                  if (tokens.size() == 15 && tokens[0] == "1" && token14 == type) {
-                      cached = new QString(line);
-                      orientation.insert(type,cached);
-                      a = tokens[5].toFloat();
-                      b = tokens[6].toFloat();
-                      c = tokens[7].toFloat();
-                      d = tokens[8].toFloat();
-                      e = tokens[9].toFloat();
-                      f = tokens[10].toFloat();
-                      g = tokens[11].toFloat();
-                      h = tokens[12].toFloat();
-                      i = tokens[13].toFloat();
-                      break;
-                  }
-              }
-              file.close();
-          } else {
-              emit gui->messageSig(LOG_ERROR, QObject::tr("Failed to open PLI control file: %1:<br>%2")
-                                   .arg(filePath, file.errorString()));
-          }
-      }
-  } else {
-      QStringList tokens;
-
-      split(*cached, tokens);
-
-      if (tokens.size() == 15 && tokens[0] == "1") {
-          a = tokens[5].toFloat();
-          b = tokens[6].toFloat();
-          c = tokens[7].toFloat();
-          d = tokens[8].toFloat();
-          e = tokens[9].toFloat();
-          f = tokens[10].toFloat();
-          g = tokens[11].toFloat();
-          h = tokens[12].toFloat();
-          i = tokens[13].toFloat();
-        }
-  }
-
-  return QString ("1 %1 0 0 0 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11")
-      .arg(color)
-      .arg(a) .arg(b) .arg(c)
-      .arg(d) .arg(e) .arg(f)
-      .arg(g) .arg(h) .arg(i)
-      .arg(type);
+  return QString("1 %1 0 0 0 %2 %3")
+          .arg(color, PliOrientation::toString(PliOrientation::matrix(partType)), type);
 }
 
 int Pli::createSubModelIcons()
@@ -4031,6 +3966,14 @@ void PGraphicsPixmapItem::contextMenuEvent(
       commonMenus.addAction(substitutePartAction,menu,name);
   }
 
+  // a submodel name can be used by another model, so only real parts can be turned
+  QAction *rotatePartAction           = nullptr;
+  if (!lpub->ldrawFile.isSubmodel(part->type)) {
+      rotatePartAction                = menu.addAction(QIcon(":/resources/rotateicon.png"),
+                                                       QObject::tr("Rotate Part in Parts List..."));
+      rotatePartAction->setStatusTip(QObject::tr("Turn this part in the parts lists, the model does not change"));
+  }
+
   QAction *hideAction                 = lpub->getAct("hideAction.1");
   commonMenus.addAction(hideAction,menu,name);
 
@@ -4089,6 +4032,11 @@ void PGraphicsPixmapItem::contextMenuEvent(
                     &pli->pliMeta.part.margin);
   } else if (selectedAction == previewPartAction) {
       previewPart(true /*previewPartAction*/);
+  } else if (selectedAction == rotatePartAction) {
+      if (PliOrientation::rotatePart(pli, part))
+          gui->reloadCurrentPage();
+      else if (lpub->currentStep && lpub->currentStep->viewerOptions)
+          lpub->currentStep->loadTheViewer(); // the previews replaced the Visual Editor content
   } else if (selectedAction == hideAction) {
       hidePLIParts(this->part->instances);
   } else if (selectedAction == resetPartGroupAction) {

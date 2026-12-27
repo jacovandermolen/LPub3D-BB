@@ -394,7 +394,7 @@ const QStringList Render::getImageAttributes(const QString &pngName)
     // treat parts with renderer index prefix
     static QRegularExpression renderIdRx;
     QRegularExpressionMatch match;
-    renderIdRx.setPattern("-([0-3])$");
+    renderIdRx.setPattern("(?:~[0-9a-f]{8})?-([0-3])$"); // orientation tag and renderer index
     int rendererIndex = cleanStringList.at(nType).lastIndexOf(renderIdRx, -1, &match);
     if (rendererIndex > -1) {
         int rendererId = match.captured(1).toInt();

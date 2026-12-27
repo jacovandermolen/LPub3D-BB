@@ -576,3 +576,14 @@
 0
 0 NOFILE
 0
+0 FILE Car Steering Wheels.ldr
+0 Parts List Orientation for Car Steering Wheels
+0 Name: Car Steering Wheels.ldr
+0 Author: LPub3D-BB
+0 Unofficial Model
+0 ROTATION CENTER 0 0 0 1 "Custom"
+0 ROTATION CONFIG 0 0
+1 0 0 0 0 -1 0 0 0 1 0 0 0 -1 3829c01.dat
+0
+0 NOFILE
+0

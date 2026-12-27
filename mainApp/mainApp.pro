@@ -537,6 +537,7 @@ SOURCES += \
     clickicon.cpp \
     stepiconitem.cpp \
     stickericon.cpp \
+    pliorientation.cpp \
     partcallout.cpp \
     dependencies.cpp \
     dialogexportpages.cpp \
