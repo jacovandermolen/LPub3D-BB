@@ -5865,6 +5865,20 @@ bool LDrawFile::deleteViewerStep(const QString &stepKey)
     return false;
 }
 
+/* Delete the parts list viewer steps (partName;colour;step) of a part */
+
+void LDrawFile::deleteViewerPartSteps(const QString &partName)
+{
+    const QString prefix = partName + ";";
+    QMap<QString, ViewerStep>::iterator i = _viewerSteps.begin();
+    while (i != _viewerSteps.end()) {
+        if (i.key().startsWith(prefix, Qt::CaseInsensitive))
+            i = _viewerSteps.erase(i);
+        else
+            ++i;
+    }
+}
+
 /* return viewer step is multiStep */
 
 bool LDrawFile::isViewerStepMultiStep(const QString &stepKey)

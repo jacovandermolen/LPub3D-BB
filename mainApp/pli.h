@@ -167,8 +167,6 @@ class Callout;
 
 class Pli : public Placement {
   private:
-    static QCache<QString, QString> orientation;
-
     QHash<QString, PliPart*> tempParts;          // temp list used to devide the BOM
     QHash<QString, PliPart*> parts;
     QList<QString>           sortedKeys;

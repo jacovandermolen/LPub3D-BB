@@ -64,7 +64,7 @@ class Range : public AbstractStepsElement {
     virtual int sizeRangeDividers(int axis);
     virtual void sizeitVert();
     virtual void sizeitHoriz();
-    virtual void placeit(int max, int x, int y);
+    virtual void placeit(int max, int x, int y, int start = -1); // start < 0: center a range of 1 or 2 steps
 
     // Extra space (MULTI_STEP STEP_SPACING) before the element, in pixels
     int extraSpacing(int element, int axis);

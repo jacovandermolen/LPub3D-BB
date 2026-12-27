@@ -231,6 +231,21 @@ void Steps::sizeIt(void)
 }
 
 /*
+ * The first step of a range, or nullptr when the range has no steps
+ */
+
+static const Step *firstStep(AbstractStepsElement *element)
+{
+  if (const Range *range = dynamic_cast<const Range *>(element)) {
+    for (int i = 0; i < range->list.size(); i++) {
+      if (range->list[i]->relativeType == StepType)
+        return dynamic_cast<const Step *>(range->list[i]);
+    }
+  }
+  return nullptr;
+}
+
+/*
  * This provides Vertical packing
  */
 
@@ -324,7 +339,22 @@ void Steps::sizeit(AllocEnc allocEnc, int x, int y)
   /*
    * Each range is placed, but now we need to
    * evenly space the steps within a range
+   *
+   * The first step number of every column (if vertical alloc) / row
+   * (if horizontal alloc) is aligned with that of the first one
    */
+
+  const bool alignRanges = list.size() > 1 &&
+                           (relativeType == CalloutType ? meta.LPub.callout.alignRanges.value()
+                                                        : groupStepMeta.LPub.multiStep.alignRanges.value()); // has the LOCAL settings of the group
+  int alignTo = 0; // where the first step numbers go
+
+  if (alignRanges) {
+    for (int i = 0; i < list.size(); i++) {
+      if (const Step *step = firstStep(list[i]))
+        alignTo = qMax(alignTo,step->stepNumber.loc[y]);
+    }
+  }
 
   for (int i = 0; i < list.size(); i++) {
     if (list[i]->relativeType == RangeType) {
@@ -333,7 +363,17 @@ void Steps::sizeit(AllocEnc allocEnc, int x, int y)
 
         /* space steps within column based on tallest column */
 
-        range->placeit(size[y],x,y);
+        const Step *step = alignRanges ? firstStep(range) : nullptr;
+        const int space  = size[y] - range->size[y];
+
+        if (step && space >= 0) {
+          range->placeit(size[y],x,y,qBound(0,alignTo - step->stepNumber.loc[y],space));
+          /* the first range may not have the space to move, so follow it */
+          if (i == 0)
+            alignTo = step->loc[y] + step->stepNumber.loc[y];
+        } else {
+          range->placeit(size[y],x,y);
+        }
       }
     }
   }

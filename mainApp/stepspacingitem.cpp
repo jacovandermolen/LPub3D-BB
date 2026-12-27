@@ -166,7 +166,8 @@ void StepSpacingItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *,
     if (!hovered && !dragging)
         return;
 
-    QPen pen(QColor(Preferences::sceneGuideColor));
+    const QColor lineColor(Preferences::sceneGuideColor);
+    QPen pen(lineColor);
     pen.setCosmetic(true);
     pen.setWidth(dragging ? 2 : 1);
     pen.setStyle(Qt::DashLine);

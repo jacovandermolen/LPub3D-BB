@@ -6644,6 +6644,8 @@ CalloutMeta::CalloutMeta() : BranchMeta()
   alloc.setValue(Vertical);
   pli.placement.setValue(TopLeftOutside,CsiType);
   pli.perStep.setValue(false); // LPub3D-BB: no parts list per callout by default
+  // LPub3D-BB: align the first step number of each column with that of the first column
+  alignRanges.setValue(true);
   setDefaultPointerBorder(pointerAttrib);
   // Submodel
   subModel.placement.setValue(RightTopOutside,StepNumberType);
@@ -6668,6 +6670,7 @@ void CalloutMeta::init(BranchMeta *parent, QString name)
   freeform   .init(this,      "FREEFORM");
   alloc      .init(this,      "ALLOC");
   justifyStep.init(this,      "STEPS");
+  alignRanges.init(this,      "ALIGN_COLUMNS");
   pointer    .init(this,      "POINTER");
   divPointer .init(this,      "DIVIDER_POINTER");
   pointerAttrib.init(this,    "POINTER_ATTRIBUTE");
@@ -6734,6 +6737,8 @@ MultiStepMeta::MultiStepMeta() : BranchMeta()
   adjustOnItemOffset.setValue(false);
   // Step number justify vertical axis outside placement for multiple ranges - page dividers
   justifyYAxisOutsidePlacement.setValue(false);
+  // LPub3D-BB: align the first step number of each column with that of the first column
+  alignRanges.setValue(true);
   // Set explicit step size
   stepSize.setValuesInches(0.0f,0.0f);
   stepSize.setRange(0.0f,1000.0f);
@@ -6769,6 +6774,7 @@ void MultiStepMeta::init(BranchMeta *parent, QString name)
 
   adjustOnItemOffset.init(this,"ADJUST_ON_ITEM_OFFSET");
   justifyYAxisOutsidePlacement.init(this,"JUSTIFY_Y_AXIS_OUTSIDE_PLACEMENT_MULTIPLE_RANGES");
+  alignRanges.init(this,"ALIGN_COLUMNS");
   stepSize.init(this,"STEP_SIZE");
   stepSpacing.init(this,"STEP_SPACING");
 
