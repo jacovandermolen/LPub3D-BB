@@ -1426,11 +1426,72 @@ void EditWindow::showContextMenu(const QPoint &pt)
     delete menu;
 }
 
+// Replace the part type (findPart is set) or the colour code (findPart is empty)
+// on the selected lines. Only the item itself is replaced and only on lines that
+// hold the part or colour being edited, so the result does not depend on where
+// the cursor is on the line, and the other selected lines are left as they are.
+void EditWindow::replacePartLineItem(const QString &findPart, const QString &newItem, int findColor)
+{
+    // 1 <colorCode> 0 0 0 0 0 1 1 0 0 0 1 0 <part type>
+    static const QRegularExpression partLineRx("^\\s*1\\s+(\\S+)(?:\\s+\\S+){12}\\s+(\\S.*?)\\s*$");
+    // 0 !LPUB PLI BEGIN SUB <part type> <colorCode>
+    static const QRegularExpression subLineRx("^\\s*0\\s+!?LPUB\\s+PLI\\s+BEGIN\\s+SUB\\s+(\\S+)(?:\\s+(\\S+))?");
+
+    QTextCursor cursor = _textEdit->textCursor();
+    QTextDocument *document = _textEdit->document();
+    const int selectionEnd = cursor.selectionEnd();
+    QTextBlock block = document->findBlock(cursor.selectionStart());
+
+    // blocks that are part of the selection, a selection that ends at the start of a line does not hold that line
+    QList<int> blockNumbers;
+    for (; block.isValid(); block = block.next()) {
+        if (!blockNumbers.isEmpty() && block.position() >= selectionEnd)
+            break;
+        blockNumbers.append(block.blockNumber());
+    }
+
+    cursor.beginEditBlock();
+
+    for (int blockNumber : blockNumbers) {
+        block = document->findBlockByNumber(blockNumber);
+        const QString line = block.text();
+
+        int partGroup = 2, colorGroup = 1;
+        QRegularExpressionMatch match = partLineRx.match(line);
+        if (!match.hasMatch()) {
+            match = subLineRx.match(line);
+            partGroup = 1;
+            colorGroup = 2;
+        }
+        if (!match.hasMatch())
+            continue;
+
+        const int group = findPart.isEmpty() ? colorGroup : partGroup;
+        const QString item = match.captured(group);
+        bool found = !item.isEmpty();
+        if (found && findPart.isEmpty())
+            found = item.toInt(&found) == findColor && found;
+        else if (found)
+            found = item.compare(findPart, Qt::CaseInsensitive) == 0;
+        if (!found || item == newItem)
+            continue;
+
+        cursor.setPosition(block.position() + int(match.capturedStart(group)));
+        cursor.setPosition(block.position() + int(match.capturedEnd(group)), QTextCursor::KeepAnchor);
+        cursor.insertText(newItem);
+    }
+
+    cursor.endEditBlock();
+
+    _textEdit->setTextCursor(cursor);
+    _textEdit->ensureCursorVisible();
+}
+
 void EditWindow::editLineItem()
 {
     QString findText;
     QString replaceText;
-    QStringList elements, items;
+    QStringList elements;
 
     int lineNumber = 0;
     int currentLine = 0;
@@ -1443,25 +1504,20 @@ void EditWindow::editLineItem()
         int newColorIndex = -1;
         if (elements.size() == 2) {
             colorCode = elements.first().toInt();
-            items = elements.last().split(" ", SkipEmptyParts);
             QColor qcolor = lcQColorFromVector4(gColorList[lcGetColorIndex(colorCode)].Value);
             QColor newColor = LDrawColorDialog::getLDrawColor(colorCode, newColorIndex, this);
             if (newColor.isValid() && qcolor != newColor) {
-                if (items.size() > 6)  // selection is a substitute meta command
-                    items[6] = QString::number(lcGetColorCode(newColorIndex));
-                else if (items.size() > 14)
-                    items[1] = QString::number(lcGetColorCode(newColorIndex));
+                replacePartLineItem(QString(), QString::number(lcGetColorCode(newColorIndex)), colorCode);
             }
-            replaceText = items.join(" ");
         }
+        return;
     } else if (sender() == editPartAct) {
         elements = editPartAct->data().toString().split("|");
         findText = elements.first();
-        PieceInfo *partInfo = LDrawPartDialog::getLDrawPart(QString("%1;%2").arg(findText, elements.last()));
+        PieceInfo *partInfo = LDrawPartDialog::getLDrawPart(QString("%1;%2").arg(findText, elements.last()), this);
         if (partInfo)
-            replaceText = partInfo->mFileName;
-        else
-            replaceText = findText;
+            replacePartLineItem(findText, partInfo->mFileName);
+        return;
     }
     else if (sender() == substitutePartAct) {
         elements = substitutePartAct->data().toString().split("|");
@@ -1515,17 +1571,8 @@ void EditWindow::editLineItem()
         bool result  = !selection.isEmpty();
 
         if (result) {
-            if (sender() == editPartAct) {
-                // set cursor selection to the part type
-                QTextDocument::FindFlags flags;
-                if ((result = _textEdit->find(findText, flags))) {
-                    cursor.setPosition(_textEdit->textCursor().anchor(),QTextCursor::MoveAnchor);
-                    cursor.setPosition(_textEdit->textCursor().position(), QTextCursor::KeepAnchor);
-                }
-            } else {
-                if (action == sSubstitute)
-                    replaceText.replace(SUB_PLACEHOLDER, selection);
-            }
+            if (action == sSubstitute)
+                replaceText.replace(SUB_PLACEHOLDER, selection);
         } else {
             break;
         }

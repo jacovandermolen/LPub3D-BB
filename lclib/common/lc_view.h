@@ -239,6 +239,12 @@ public:
 	void SetMouseModifiers(Qt::KeyboardModifiers MouseModifiers);
 
 	lcModel* GetActiveModel() const;
+/*** LPub3D Mod - Render Image ***/
+	bool IsProjectDeleted() const
+	{
+		return mProjectDeleted;
+	}
+/*** LPub3D Mod end ***/
 	void SetTopSubmodelActive();
 	void SetSelectedSubmodelActive();
 

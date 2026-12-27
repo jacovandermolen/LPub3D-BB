@@ -2900,7 +2900,7 @@ void lcMainWindow::UpdateDefaultCameraProperties()
 
 	lcView* ActiveView = GetActiveView();
 
-	if (ActiveView)
+	if (ActiveView && !ActiveView->IsProjectDeleted())
 	{
 		lcCamera* Camera = ActiveView->GetCamera();
 
@@ -2913,7 +2913,7 @@ void lcMainWindow::UpdateDefaultCameraProperties()
 				if (!Camera->IsSimple())
 				{
 					bool CameraFound = false;
-					for (auto CameraIt = ActiveModel->GetCameras().begin(); CameraIt != ActiveModel->GetCameras().end(); )
+					for (auto CameraIt = ActiveModel->GetCameras().begin(); CameraIt != ActiveModel->GetCameras().end(); ++CameraIt)
 					{
 						if (Camera == CameraIt->get())
 						{
