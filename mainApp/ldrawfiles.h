@@ -647,6 +647,7 @@ class LDrawFile {
     bool        viewerStepContentChanged(const QString &stepKey, const QStringList &unrotatedContents);
     bool        viewerStepModified(const QString &stepKey, bool reset = false);
     bool        deleteViewerStep(const QString &stepKey);
+    void        deleteViewerPartSteps(const QString &partName);
     bool        setViewerStepHasBuildModAction(const QString &stepKey, bool value);
     void        setViewerStepModified(const QString &stepKey);
     void        clearViewerSteps();
