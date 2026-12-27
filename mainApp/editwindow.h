@@ -229,6 +229,7 @@ protected:
     int setCurrentStep(const int lineNumber, bool inScope = true);
 
     bool setValidPartLine();
+    void replacePartLineItem(const QString &findPart, const QString &newItem, int findColor = -1);
     bool substitutePLIPart(QString &replaceText, const int action, const QStringList &elements);
 
     QAbstractItemModel *metaCommandModel(QObject *parent = nullptr);

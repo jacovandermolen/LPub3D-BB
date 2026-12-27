@@ -23,6 +23,10 @@
  *
  ***************************************************************************/
 
+#include <QScreen>
+#include <QScopedPointer>
+#include <QSettings>
+
 #include "ldrawpartdialog.h"
 #include "ui_ldrawpartdialog.h"
 #include "lc_global.h"
@@ -32,6 +36,8 @@
 #include "lc_library.h"
 #include "lc_application.h"
 #include "lc_partselectionwidget.h"
+
+static const char *const SelectorSettings = "LDrawPartSelector";
 
 LDrawPartDialog::LDrawPartDialog(
     const QString partKey,
@@ -53,7 +59,7 @@ LDrawPartDialog::LDrawPartDialog(
      mPartSelectionWidget->SetColorIndex(lcGetColorIndex(color));
      PartSelectorLayout->addWidget(mPartSelectionWidget);
 
-     PieceInfo* Info = lcGetPiecesLibrary()->FindPiece(partType.toLatin1().constData(), nullptr, false, false);
+     PieceInfo* Info = mInitialPart = lcGetPiecesLibrary()->FindPiece(partType.toLatin1().constData(), nullptr, false, false);
      if (Info) {
          lcPiecesLibrary* Library = lcGetPiecesLibrary();
          size_t numCategories = gCategories.size();
@@ -67,6 +73,18 @@ LDrawPartDialog::LDrawPartDialog(
      }
 
      setMinimumSize(40, 40);
+
+     // Size, position and the split between categories and parts are kept between uses
+     QSettings Settings;
+     Settings.beginGroup(SelectorSettings);
+     if (!restoreGeometry(Settings.value("Geometry").toByteArray())) {
+         const QSize available = QGuiApplication::primaryScreen()->availableGeometry().size();
+         resize(qMin(800, available.width() * 9 / 10), qMin(850, available.height() * 9 / 10));
+     }
+     if (!Settings.contains("PartSelectionSplitter"))
+         Settings.setValue("PartSelectionSplitter", QVariant::fromValue(QList<int>({ height() / 4, height() * 3 / 4 })));
+     mPartSelectionWidget->LoadState(Settings);
+     Settings.endGroup();
 }
 
 LDrawPartDialog::~LDrawPartDialog()
@@ -79,13 +97,31 @@ PieceInfo* LDrawPartDialog::getLDrawPart(
         const QString partKey,
         QWidget *parent) {
 
-    LDrawPartDialog *dialog = new LDrawPartDialog(partKey,parent);
-    bool ok;
-    ok = dialog->exec() == QDialog::Accepted;
-    if (ok) {
+    QScopedPointer<LDrawPartDialog> dialog(new LDrawPartDialog(partKey,parent));
+    if (dialog->exec() == QDialog::Accepted)
       return dialog->mLDrawPart;
-    }
     return nullptr;
+}
+
+void LDrawPartDialog::showEvent(QShowEvent *event)
+{
+    QDialog::showEvent(event);
+    // Start at the part being replaced, so OK without a choice does not pick another part
+    if (mInitialPart) {
+        mPartSelectionWidget->SetCurrentPart(mInitialPart);
+        mPartSelectionWidget->FocusPartFilterWidget();
+    }
+}
+
+void LDrawPartDialog::done(int result)
+{
+    // OK, Cancel, Esc and the close button all end here
+    QSettings Settings;
+    Settings.beginGroup(SelectorSettings);
+    Settings.setValue("Geometry", saveGeometry());
+    mPartSelectionWidget->SaveState(Settings);
+    Settings.endGroup();
+    QDialog::done(result);
 }
 
 void LDrawPartDialog::accept()

@@ -23,7 +23,12 @@ std::pair<lcPartThumbnailId, QPixmap> lcThumbnailManager::RequestThumbnail(Piece
 {
 	for (auto &[ThumbnailId, Thumbnail] : mThumbnails)
 		if (Thumbnail.Info == Info && Thumbnail.ColorIndex == ColorIndex && Thumbnail.Size == Size)
+/*** LPub3D Mod - thumbnails are shared by the Parts window and the part selector ***/
+		{
+			Thumbnail.ReferenceCount++;
 			return { ThumbnailId, Thumbnail.Pixmap };
+		}
+/*** LPub3D Mod end ***/
 
 	lcPartThumbnailId ThumbnailId = static_cast<lcPartThumbnailId>(mNextThumbnailId++);
 	lcPartThumbnail& Thumbnail = mThumbnails[ThumbnailId];

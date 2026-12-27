@@ -2262,7 +2262,7 @@ void lcView::ZoomExtents()
 /*** LPub3D Mod - Update Default Camera ***/
 		if (mViewType == lcViewType::Preview)
 			Redraw();
-		else if (gMainWindow)
+		else if (gMainWindow && mViewType == lcViewType::View) // not for part thumbnails
 			gMainWindow->UpdateDefaultCameraProperties();
 /*** LPub3D Mod end ***/
 	}
