@@ -489,6 +489,12 @@ void lcApplication::SetProject(Project* Project)
 			gMainWindow->GetPreviewWidget()->ClearPreview();
 	}
 
+/*** LPub3D Mod - Render Image ***/
+	// The model tabs stay open when an image is rendered, but their project is deleted here
+	if (mProject && Project->IsRenderImage())
+		lcView::SetProjectDeleted(mProject);
+/*** LPub3D Mod end ***/
+
 	delete mProject;
 	mProject = Project;
 

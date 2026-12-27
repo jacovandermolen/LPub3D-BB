@@ -221,6 +221,9 @@ public:
 
 	static std::vector<lcView*> GetModelViews(const lcModel* Model);
 	static void UpdateProjectViews(const Project* Project);
+/*** LPub3D Mod - Render Image ***/
+	static void SetProjectDeleted(const Project* Project);
+/*** LPub3D Mod end ***/
 	static void UpdateAllViews();
 
 	static void CreateResources(lcContext* Context);
@@ -386,6 +389,9 @@ protected:
 	std::unique_ptr<lcViewSphere> mViewSphere;
 
 	lcModel* mModel = nullptr;
+/*** LPub3D Mod - Render Image ***/
+	bool mProjectDeleted = false;
+/*** LPub3D Mod end ***/
 	lcPiece* mActiveSubmodelInstance = nullptr;
 	lcMatrix44 mActiveSubmodelTransform;
 

@@ -3,7 +3,7 @@
 0 // An assembled and a rotated callout ("Add Assembled Image to Parent Page") of a
 0 // submodel with build mods, an arrow and a called out submodel that has a build mod too.
 0 // Expected: no errors; both images show the finished submodel without arrows:
-0 // mod-a and mod-c in place, mod-b (never removed) still floating as in the main assembly.
+0 // mod-a, mod-b (never removed) and mod-c in place as in the main assembly.
 1 7 0 24 0 1 0 0 0 1 0 0 0 1 3001.dat
 0 STEP
 0 !LPUB CALLOUT BEGIN ASSEMBLED

@@ -113,6 +113,27 @@ void lcView::UpdateProjectViews(const Project* Project)
 	}
 }
 
+/*** LPub3D Mod - Render Image ***/
+void lcView::SetProjectDeleted(const Project* Project)
+{
+	for (lcView* View : mViews)
+	{
+		if (View->mProjectDeleted || !View->mModel || View->mModel->GetProject() != Project)
+			continue;
+
+		// The view stays on the screen until the next project replaces it: keep the
+		// last image, but do not draw or edit the deleted model any more
+		View->mProjectDeleted = true;
+
+		if (View->mWidget)
+		{
+			View->mWidget->setUpdatesEnabled(false);
+			View->mWidget->setAttribute(Qt::WA_TransparentForMouseEvents);
+		}
+	}
+}
+/*** LPub3D Mod end ***/
+
 void lcView::UpdateAllViews()
 {
 	for (lcView* View : mViews)
@@ -917,7 +938,9 @@ QImage lcView::GetRenderFramebufferImage() const
 
 void lcView::OnDraw()
 {
-	if (!mModel)
+/*** LPub3D Mod - Render Image ***/
+	if (!mModel || mProjectDeleted)
+/*** LPub3D Mod end ***/
 		return;
 
 //#define LC_PROFILE_DRAW
