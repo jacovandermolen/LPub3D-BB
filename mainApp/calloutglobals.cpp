@@ -154,6 +154,11 @@ GlobalCalloutDialog::GlobalCalloutDialog(
   child = new JustifyStepGui(tr("Set Step Justification"),&calloutMeta->justifyStep,box);
   data->children.append(child);
 
+  box = new QGroupBox(tr("Step Columns"));
+  vlayout->addWidget(box);
+  child = new CheckBoxGui(tr("Align First Step Of Each Column With The First Column - Divider Present"),&calloutMeta->alignRanges,box);
+  data->children.append(child);
+
   box = new QGroupBox(tr("Submodel Preview"));
   box->setWhatsThis(lpubWT(WT_SETUP_CALLOUT_CALLOUT_SUBMODEL_PREVIEW,box->title()));
   vlayout->addWidget(box);

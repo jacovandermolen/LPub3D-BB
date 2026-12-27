@@ -242,6 +242,7 @@ Highlighter::Highlighter(QTextDocument *parent)
     const QString LPubBodyMetaPatterns[] =
     {
         QStringLiteral("\\bADJUST_ON_ITEM_OFFSET\\b"),
+        QStringLiteral("\\bALIGN_COLUMNS\\b"),
         QStringLiteral("\\bALLOC\\b"),
         QStringLiteral("\\bANGLE\\b"),
         QStringLiteral("\\bANNOTATE\\b"),

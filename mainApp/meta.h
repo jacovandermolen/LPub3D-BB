@@ -3818,6 +3818,7 @@ public:
   RcMeta              end;
   FreeFormMeta        freeform;
   JustifyStepMeta     justifyStep;
+  BoolMeta            alignRanges;
   MarginsMeta         margin;
   PlacementMeta       placement;      //  outside
   SepMeta             sep;
@@ -3867,6 +3868,7 @@ public:
 
   BoolMeta              adjustOnItemOffset;
   BoolMeta              justifyYAxisOutsidePlacement;
+  BoolMeta              alignRanges;
   RotateIconMeta        rotateIcon;
   UnitsMeta             stepSize;
   ShowSubModelMeta      subModel;

@@ -161,6 +161,11 @@ GlobalMultiStepDialog::GlobalMultiStepDialog(
   child = new CheckBoxGui(tr("Enable For Multiple Ranges - Page Divider Present"),&multiStepMeta->justifyYAxisOutsidePlacement,box);
   data->children.append(child);
 
+  box = new QGroupBox(tr("Step Columns"));
+  vlayout->addWidget(box);
+  child = new CheckBoxGui(tr("Align First Step Of Each Column With The First Column - Page Divider Present"),&multiStepMeta->alignRanges,box);
+  data->children.append(child);
+
   //spacer
   vSpacer = new QSpacerItem(1,1,QSizePolicy::Fixed,QSizePolicy::Expanding);
   vlayout->addSpacerItem(vSpacer);
