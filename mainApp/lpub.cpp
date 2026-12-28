@@ -44,6 +44,7 @@
 #include "editwindow.h"
 #include "parmswindow.h"
 #include "paths.h"
+#include "pliorientation.h"
 #include "globals.h"
 #include "resolution.h"
 #include "lpub_object.h"
@@ -2715,6 +2716,18 @@ void Gui::editLDrawColourParts()
             parmsWindow->show();
         }
     }
+}
+
+void Gui::editPliOrientations()
+{
+    if (Gui::getCurFile().isEmpty()) {
+        emit gui->messageSig(LOG_STATUS, tr("Open a model to turn its parts in the parts lists."));
+        return;
+    }
+    if (PliOrientation::editParts())
+        reloadCurrentPage();
+    else
+        PliOrientation::restoreVisualEditor();
 }
 
 void Gui::editPliControlFile()
@@ -5682,6 +5695,12 @@ void Gui::createActions()
     lpub->actions.insert(editPliControlFileAct->objectName(), Action(QStringLiteral("Configuration.Edit Parameter Files.PLI Parts Control File"), editPliControlFileAct));
     connect(editPliControlFileAct, SIGNAL(triggered()), gui, SLOT(editPliControlFile()));
 
+    QAction *editPliOrientationsAct = new QAction(QIcon(":/resources/rotateicon.png"),tr("PLI Orientation Editor..."), gui);
+    editPliOrientationsAct->setObjectName("editPliOrientationsAct.1");
+    editPliOrientationsAct->setStatusTip(tr("See all parts of the model and turn them in the parts lists"));
+    lpub->actions.insert(editPliOrientationsAct->objectName(), Action(QStringLiteral("Configuration.PLI Orientation Editor"), editPliOrientationsAct));
+    connect(editPliOrientationsAct, SIGNAL(triggered()), gui, SLOT(editPliOrientations()));
+
     QAction *editModelFileAct = new QAction(QIcon(":/resources/editldraw.png"),tr("Current Model File"), gui);
     editModelFileAct->setObjectName("editModelFileAct.1");
     editModelFileAct->setStatusTip(tr("Edit current model file with %1")
@@ -6836,6 +6855,7 @@ void Gui::createMenus()
     editorMenu->addSeparator();
 
     configMenu->addAction(gui->getAct("editModelFileAct.1"));
+    configMenu->addAction(gui->getAct("editPliOrientationsAct.1"));
     configMenu->addAction(gui->getAct("generateCustomColourPartsAct.1"));
     configMenu->addSeparator();
     configMenu->addAction(gui->getAct("openWithSetupAct.1"));

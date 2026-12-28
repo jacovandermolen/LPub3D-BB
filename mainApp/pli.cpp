@@ -4035,8 +4035,8 @@ void PGraphicsPixmapItem::contextMenuEvent(
   } else if (selectedAction == rotatePartAction) {
       if (PliOrientation::rotatePart(pli, part))
           gui->reloadCurrentPage();
-      else if (lpub->currentStep && lpub->currentStep->viewerOptions)
-          lpub->currentStep->loadTheViewer(); // the previews replaced the Visual Editor content
+      else
+          PliOrientation::restoreVisualEditor();
   } else if (selectedAction == hideAction) {
       hidePLIParts(this->part->instances);
   } else if (selectedAction == resetPartGroupAction) {

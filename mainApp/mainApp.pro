@@ -540,6 +540,7 @@ SOURCES += \
     stepspacingitem.cpp \
     stickericon.cpp \
     pliorientation.cpp \
+    pliorientationeditor.cpp \
     partcallout.cpp \
     dependencies.cpp \
     dialogexportpages.cpp \

@@ -26,8 +26,11 @@
 #define PLIORIENTATION_H
 
 #include <QString>
+#include <QStringList>
 #include <array>
+#include <functional>
 
+class QGridLayout;
 class Pli;
 class PliPart;
 
@@ -43,6 +46,23 @@ QString userFile();
 // The orientation of a part, identity when no file has an entry for it
 Matrix matrix(const QString &type);
 
+// The orientation from the supplied pli.mpd, without the rotations made by the user
+Matrix suppliedMatrix(const QString &type);
+
+// The parts (lower case) that the user has turned
+QStringList userTypes();
+
+// The parts (lower case) in the supplied pli.mpd
+QStringList suppliedTypes();
+
+// Store the orientation of a part. The supplied orientation removes the user's entry.
+bool save(const QString &type, const Matrix &matrix);
+
+Matrix multiply(const Matrix &a, const Matrix &b);
+
+// Buttons to turn a part around the three axes, reports the rotation of each click
+void addTurnButtons(QGridLayout *grid, const std::function<void(const Matrix &)> &turned);
+
 // The nine matrix values as written in a type 1 line
 QString toString(const Matrix &matrix);
 
@@ -52,6 +72,13 @@ QString imageTag(const QString &type);
 
 // Let the user turn a part, returns true when the orientation was changed
 bool rotatePart(Pli *pli, PliPart *part);
+
+// Show the current step in the Visual Editor again after previews were drawn
+void restoreVisualEditor();
+
+// Show all parts of the model and of pli.mpd and let the user turn them, returns true when an
+// orientation was changed (pliorientationeditor.cpp)
+bool editParts();
 }
 
 #endif // PLIORIENTATION_H
