@@ -120,6 +120,13 @@ jobs:
           if ((Get-Content "$data\extras\titleAnnotations.lst") -ne 'my own list') { throw "The edited list was not kept" }
           if (-not (Test-Path "$data\extras\pli.mpd")) { throw "The supplied files were not copied" }
           if (Test-Path "$test\new\config") { throw "Settings were written in the program folder" }
+          # Without extras next to the program the same data must be used
+          Remove-Item -Recurse "$test\new\extras"
+          $run = Start-Process "$test\new\$exe" -ArgumentList '-ap' -PassThru
+          if (-not $run.WaitForExit(60000)) { $run.Kill(); throw "The program did not end" }
+          Get-ChildItem $data | ForEach-Object FullName
+          if (Test-Path "$data\LPub3D") { throw "A second data folder was made" }
+          if ((Get-Content "$data\config\LPub3D-BB\lpub3d.ini") -notcontains 'TestSetting=kept') { throw "The settings were lost" }
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7

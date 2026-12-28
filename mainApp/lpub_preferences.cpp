@@ -736,31 +736,32 @@ void Preferences::setLPub3DAltLibPreferences(const QString &library)
 void Preferences::setDistribution() {
 #ifdef Q_OS_WIN
     QString const applicationPath = QCoreApplication::applicationDirPath();
-    // Windows portable distribution
-    if ((portableDistribution = QDir(QString("%1/extras").arg(applicationPath)).exists())) {
-        // All user data is in one fixed folder, so it is kept when a new version is unpacked
-        // (%APPDATA%\LPub3D-BB, the parent of the application's own data location)
-        QString const appData = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-        lpubDataPath = QDir::toNativeSeparators(QFileInfo(appData).absolutePath());
-        lpub3dConfigPath = QDir::toNativeSeparators(QString("%1/config").arg(lpubDataPath));
+    // There is only a zip distribution. Do not look for the extras folder to recognize it:
+    // without that folder the program would use another data folder and other settings.
+    portableDistribution = true;
 
-        // Called twice: the first time, for the surface format, there is no QApplication yet
-        bool const canShowDialog = qobject_cast<QApplication *>(QCoreApplication::instance());
-        if (canShowDialog) {
-            bool const askUser = QCoreApplication::arguments().size() == 1; // not in console mode
-            UserDataFolder::prepare(applicationPath, lpubDataPath,
-                                    askUser ? UserDataDialog::chooseVersion : UserDataFolder::Chooser());
-        }
+    // All user data is in one fixed folder, so it is kept when a new version is unpacked
+    // (%APPDATA%\LPub3D-BB, the parent of the application's own data location)
+    QString const appData = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    lpubDataPath = QDir::toNativeSeparators(QFileInfo(appData).absolutePath());
+    lpub3dConfigPath = QDir::toNativeSeparators(QString("%1/config").arg(lpubDataPath));
 
-        // Init settings
-        QSettings::setDefaultFormat(QSettings::IniFormat);
-        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, lpub3dConfigPath);
+    // Called twice: the first time, for the surface format, there is no QApplication yet
+    bool const canShowDialog = qobject_cast<QApplication *>(QCoreApplication::instance());
+    if (canShowDialog) {
+        bool const askUser = QCoreApplication::arguments().size() == 1; // not in console mode
+        UserDataFolder::prepare(applicationPath, lpubDataPath,
+                                askUser ? UserDataDialog::chooseVersion : UserDataFolder::Chooser());
+    }
 
-        // Settings of an earlier version refer to the folder that was used then
-        if (canShowDialog) {
-            QSettings Settings;
-            Settings.setValue(QString("%1/%2").arg(SETTINGS, LPUB3D_DATA_PATH_KEY), lpubDataPath);
-        }
+    // Init settings
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, lpub3dConfigPath);
+
+    // Settings of an earlier version refer to the folder that was used then
+    if (canShowDialog) {
+        QSettings Settings;
+        Settings.setValue(QString("%1/%2").arg(SETTINGS, LPUB3D_DATA_PATH_KEY), lpubDataPath);
     }
 #endif
 }
