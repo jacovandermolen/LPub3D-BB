@@ -541,6 +541,7 @@ SOURCES += \
     stickericon.cpp \
     pliorientation.cpp \
     pliorientationeditor.cpp \
+    userdatafolder.cpp \
     partcallout.cpp \
     dependencies.cpp \
     dialogexportpages.cpp \
