@@ -1579,6 +1579,8 @@ public slots:
   void clearAndRedrawModelFile();
   void reloadCurrentModelFile();
   void reloadModelFileAfterColorFileGen();
+  void redrawEditedPartLine(const QString &fileName);
+  void clearEditedModelImages();
   void reloadCurrentPage(bool prompt = false);
   void cyclePageDisplay(const int inputPageNum, bool silent = true, bool global = false, bool isEditor = false, bool cyclePages = false);
   void resetModelCache(QString file = QString(), bool commandLine = false);

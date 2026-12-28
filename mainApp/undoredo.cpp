@@ -193,6 +193,8 @@ void Gui::undo()
   } else {
     const bool buildModUndo = Preferences::buildModEnabled && isBuildModActionMacro(undoStack->undoText());
     setBuildModClearStepKey(undoStack->undoText());
+    if (undoStack->undoText() == "commandEdit")
+      clearEditedModelImages();
     macroNesting++;
     undoStack->undo();
     macroNesting--;
@@ -205,7 +207,9 @@ void Gui::undo()
 
 void Gui::redo()
 {
-  if (undoStack->redoText() == "commandEdit" && !editWindow->updateEnabled()) {
+  // the editor has nothing to redo when the edit was undone here, after the page was updated
+  if (undoStack->redoText() == "commandEdit" && !editWindow->updateEnabled() &&
+      editWindow->textEdit()->document()->isRedoAvailable()) {
       emit editWindow->triggerRedoSig();
       return;
   }
@@ -221,6 +225,8 @@ void Gui::redo()
   } else {
     const bool buildModRedo = Preferences::buildModEnabled && isBuildModActionMacro(undoStack->redoText());
     setBuildModClearStepKey(undoStack->redoText());
+    if (undoStack->redoText() == "commandEdit")
+      clearEditedModelImages();
     macroNesting++;
     undoStack->redo();
     macroNesting--;

@@ -1426,6 +1426,32 @@ void EditWindow::showContextMenu(const QPoint &pt)
     delete menu;
 }
 
+// Enable the part line tools (Edit Part, Edit Color...) for the line at the cursor,
+// but keep the step that is open in the Visual Editor
+void EditWindow::updatePartLineTools()
+{
+    Step *currentStep = lpub->currentStep;
+    setValidPartLine();
+    if (currentStep && lpub->currentStep != currentStep)
+        lpub->setCurrentStep(currentStep);
+}
+
+// Show an edited part line on the page and in the Visual Editor right away
+void EditWindow::redrawEditedPartLine()
+{
+    // nothing changed, or the detached editor, which has its own save and update
+    if (modelFileEdit() || !updateAct->isEnabled())
+        return;
+
+    updateAct->setEnabled(false);
+    _textEdit->setFocus(Qt::OtherFocusReason); // the dialog had the focus
+    saveEditorViewState();
+    _viewState.focus = true; // stay on the edited line
+    emit partLineEditedSig(QString(fileName)); // a copy: the redraw can load another submodel
+    restoreEditorViewState();
+    updatePartLineTools();
+}
+
 // Replace the part type (findPart is set) or the colour code (findPart is empty)
 // on the selected lines. Only the item itself is replaced and only on lines that
 // hold the part or colour being edited, so the result does not depend on where
@@ -1508,6 +1534,7 @@ void EditWindow::editLineItem()
             QColor newColor = LDrawColorDialog::getLDrawColor(colorCode, newColorIndex, this);
             if (newColor.isValid() && qcolor != newColor) {
                 replacePartLineItem(QString(), QString::number(lcGetColorCode(newColorIndex)), colorCode);
+                redrawEditedPartLine();
             }
         }
         return;
@@ -1515,11 +1542,15 @@ void EditWindow::editLineItem()
         elements = editPartAct->data().toString().split("|");
         findText = elements.first();
         PieceInfo *partInfo = LDrawPartDialog::getLDrawPart(QString("%1;%2").arg(findText, elements.last()), this);
-        if (partInfo)
+        if (partInfo) {
             replacePartLineItem(findText, partInfo->mFileName);
+            redrawEditedPartLine();
+        }
         return;
     }
     else if (sender() == substitutePartAct) {
+        // the line may have been selected in the Visual Editor, which keeps its own step
+        setCurrentStep(_textEdit->textCursor().blockNumber());
         elements = substitutePartAct->data().toString().split("|");
         if (elements.size() == 3) {
             action = elements.at(2).toInt();
@@ -2223,6 +2254,15 @@ void EditWindow::highlightSelectedLines(const QVector<int> &lines, bool clear)
     for (int line : lines) {
         LineHighlight lh(line, clear ? HIGHLIGHT_CLEAR : HIGHLIGHT_SELECTION);
         selection.append(lh);
+    }
+
+    // go to the part selected in the Visual Editor, so it can be edited here right away
+    if (!clear && !lines.isEmpty() && !isReadOnly) {
+        const QTextBlock block = _textEdit->document()->findBlockByNumber(lines.last());
+        if (block.isValid()) {
+            _textEdit->setTextCursor(QTextCursor(block));
+            updatePartLineTools();
+        }
     }
 
     highlightSelectedLines(selection, false/*isEditor*/);
