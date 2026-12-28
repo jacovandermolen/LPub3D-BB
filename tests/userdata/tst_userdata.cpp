@@ -190,6 +190,19 @@ private slots:
         QCOMPARE(setting("Colour").toString(), QString("green"));
     }
 
+    void extrasRemovedFromProgram()
+    {
+        const QString program = root + "/a/lpub";
+        unpack(program);
+        use(program, "red");
+        UserDataFolder::prepare(program, data);
+        QVERIFY(QDir(program + "/extras").removeRecursively());
+        QVERIFY(QDir(program + "/config").removeRecursively());
+        QCOMPARE(UserDataFolder::prepare(program, data), QString());
+        QCOMPARE(setting("Colour").toString(), QString("red"));
+        QCOMPARE(read(data + "/extras/pli.mpd"), QByteArray("pli 1\n"));
+    }
+
     void updateSuppliedFiles()
     {
         const QString program = root + "/a/lpub";
