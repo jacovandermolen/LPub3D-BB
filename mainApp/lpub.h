@@ -1482,6 +1482,9 @@ public slots:
   static void setPageContinuousIsRunning(bool b = true, PageDirection d = PAGE_NO_DIRECTION);
 
   static void restartApplication(bool changeLibrary = false, bool prompt = false);
+  static bool closeForRestart();
+  static void startAfterQuit(const QStringList &args);
+  static bool restarting() { return m_restarting; }
   static void loadTheme();
   static void preferences();
 
@@ -1748,6 +1751,7 @@ private:
   static bool            m_countWaitForFinished; // indicate wait for countPage to finish on exporting 'return to saved page'
   static bool            m_abort;                // set to true when response to critcal error is abort
   static bool            m_lastDisplayedPage;    // flag to check last display page number
+  static bool            m_restarting;           // the windows are closing for a restart
 
   static int             boms;                   // the number of pli BOMs in the document
   static int             bomOccurrence;          // the actual occurrence of each pli BOM
@@ -1772,6 +1776,7 @@ private:
 #endif
 
   QUndoStack     *undoStack;                 // the undo/redo stack
+  bool            fileSaved = false;         // the last save wrote the file
   int             macroNesting;
   bool            visualEditUndo;            // set the undo action enabled/disabled, text and status tip
   bool            visualEditRedo;            // set the redo action enabled/disabled, text and status tip

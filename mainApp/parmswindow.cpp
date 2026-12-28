@@ -714,7 +714,7 @@ void ParmsWindow::closeEvent(QCloseEvent *event)
 
       // is there anything loaded - to take advantage of our change?
       bool fileLoaded = !Gui::getCurFile().isEmpty();
-      if ((fileLoaded || _fadeStepFile) && _restartRequired) {
+      if ((fileLoaded || _fadeStepFile) && _restartRequired && !Gui::restarting()) {
 
           QMessageBox box;
           box.setIcon (QMessageBox::Question);
@@ -725,7 +725,8 @@ void ParmsWindow::closeEvent(QCloseEvent *event)
           box.setInformativeText (tr (fileLoaded ? "Click \"OK\" to close and restart %1" : "Click \"OK\" to close %1")
                                   .arg(QString::fromLatin1(VER_PRODUCTNAME_STR)));
 
-          if (box.exec() == QMessageBox::Ok) {
+          // the model may have unsaved changes: these are handled before the restart
+          if (box.exec() == QMessageBox::Ok && Gui::closeForRestart()) {
               QStringList args = QApplication::arguments();
               if (fileLoaded) {
                   if (!args.contains(Gui::getCurFile(),Qt::CaseInsensitive))
@@ -736,12 +737,7 @@ void ParmsWindow::closeEvent(QCloseEvent *event)
                   args << QString();
                 }
               args.removeFirst();
-              QProcess::startDetached(QApplication::applicationFilePath(), args);
-
-              logDebug() << tr("Restarted %1 using:").arg(VER_PRODUCTNAME_STR) << QApplication::applicationFilePath() << ", args:" << args;
-
-              event->accept();
-              QCoreApplication::quit();
+              Gui::startAfterQuit(args);
             }
         }
     }
