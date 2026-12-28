@@ -6767,7 +6767,7 @@ void Gui::writeToTmp()
                                 QStringLiteral("%1").arg(subFileCount, 3, 10, QLatin1Char('0')),
                                 QStringLiteral("%1").arg(numberOfLines, 5, 10, QLatin1Char('0')));
           } else {
-              progressMessage = tr("Writing %1%2 (%3 lines)").arg(fileType).arg(fileName, numberOfLines);
+              progressMessage = tr("Writing %1%2 (%3 lines)").arg(fileType, fileName).arg(numberOfLines);
           }
 
           if (!Gui::ContinuousPage()) {

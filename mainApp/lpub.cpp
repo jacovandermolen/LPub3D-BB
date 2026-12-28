@@ -3981,7 +3981,10 @@ void Gui::progressPermStatusRemove() {
 void Gui::progressLabelPermSetText(const QString &progressText)
 {
   if (Gui::okToInvokeProgressBar()) {
-      gui->progressLabelPerm->setText(progressText);
+      // A label is at least as wide as its text and the window as wide as its status bar,
+      // so a long text would push the window past the edge of the screen.
+      const int maxWidth = gui->width() / 2;
+      gui->progressLabelPerm->setText(gui->progressLabelPerm->fontMetrics().elidedText(progressText, Qt::ElideMiddle, maxWidth));
     }
 }
 
