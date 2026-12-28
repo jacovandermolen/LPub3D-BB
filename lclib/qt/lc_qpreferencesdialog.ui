@@ -590,9 +590,9 @@
          </widget>
         </item>
         <item row="1" column="3">
-         <widget class="QToolButton" name="LineWidthMaxGranularityButton">
+         <widget class="QToolButton" name="LineWidthEditButton">
           <property name="toolTip">
-           <string>Edge line smoothing granularity setting</string>
+           <string>Type the edge line width or restore the default</string>
           </property>
           <property name="text">
            <string>...</string>
@@ -2631,7 +2631,7 @@
   <tabstop>antiAliasingSamples</tabstop>
   <tabstop>edgeLines</tabstop>
   <tabstop>LineWidthSlider</tabstop>
-  <tabstop>LineWidthMaxGranularityButton</tabstop>
+  <tabstop>LineWidthEditButton</tabstop>
   <tabstop>MeshLOD</tabstop>
   <tabstop>MeshLODSlider</tabstop>
   <tabstop>ShadingMode</tabstop>

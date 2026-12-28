@@ -20,6 +20,7 @@
 #include "lc_library.h"
 #include "lc_glextensions.h"
 #include "lc_edgecolordialog.h"
+#include "lc_linewidthcontrol.h"
 #include "camera.h"
 
 void PreferencesDialog::lcQPreferencesInit()
@@ -55,21 +56,7 @@ void PreferencesDialog::lcQPreferencesInit()
         ui.ConditionalLinesCheckBox->setEnabled(false);
     }
 
-    float Max = mOptions->Preferences.mLineWidthMaxGranularity;
-#ifndef LC_OPENGLES
-    if (QSurfaceFormat::defaultFormat().samples() > 1) {
-        glGetFloatv(GL_SMOOTH_LINE_WIDTH_RANGE, mLineWidthRange);
-        glGetFloatv(GL_SMOOTH_LINE_WIDTH_GRANULARITY, &mLineWidthGranularity);
-    }
-    else
-#endif
-    {
-        glGetFloatv(GL_ALIASED_LINE_WIDTH_RANGE, mLineWidthRange);
-        mLineWidthGranularity = Max;
-    }
-
-    ui.LineWidthSlider->setRange(0, (mLineWidthRange[1] - mLineWidthRange[0]) / qMax(Max, mLineWidthGranularity));
-    ui.LineWidthSlider->setValue((mOptions->Preferences.mLineWidth - mLineWidthRange[0]) / mLineWidthGranularity);
+    mLineWidthControl->SetValue(mOptions->Preferences.mLineWidth);
 
     ui.FadeSteps->setChecked(mOptions->Preferences.mFadeSteps);
     ui.HighlightNewParts->setChecked(mOptions->Preferences.mHighlightNewParts);
@@ -139,7 +126,7 @@ void PreferencesDialog::lcQPreferencesAccept()
         mOptions->AASamples = 2;
     mOptions->Preferences.mAllowLOD = ui.MeshLOD->isChecked();
     mOptions->Preferences.mDrawEdgeLines = ui.edgeLines->isChecked();
-    mOptions->Preferences.mLineWidth = mLineWidthRange[0] + static_cast<float>(ui.LineWidthSlider->value()) * mLineWidthGranularity;
+    mOptions->Preferences.mLineWidth = mLineWidthControl->GetValue();
     mOptions->Preferences.mMeshLODDistance = ui.MeshLODSlider->value() * mMeshLODMultiplier;
     mOptions->Preferences.mShadingMode = (lcShadingMode)ui.ShadingMode->currentIndex();
     mOptions->StudStyle = static_cast<lcStudStyle>(ui.studStyleCombo->currentIndex());
@@ -169,22 +156,14 @@ void PreferencesDialog::on_edgeLines_toggled()
 {
     const bool Enable = ui.edgeLines->isChecked() || ui.ConditionalLinesCheckBox->isChecked();
 
-    ui.LineWidthSlider->setEnabled(Enable);
-    ui.LineWidthLabel->setEnabled(Enable);
+    mLineWidthControl->SetEnabled(Enable);
 }
 
 void PreferencesDialog::on_ConditionalLinesCheckBox_toggled()
 {
     const bool Enable = ui.edgeLines->isChecked() || ui.ConditionalLinesCheckBox->isChecked();
 
-    ui.LineWidthSlider->setEnabled(Enable);
-    ui.LineWidthLabel->setEnabled(Enable);
-}
-
-void PreferencesDialog::on_LineWidthSlider_valueChanged()
-{
-    float Value = mLineWidthRange[0] + static_cast<float>(ui.LineWidthSlider->value()) * mLineWidthGranularity;
-    ui.LineWidthLabel->setText(QString::number(Value, 'f', 5));
+    mLineWidthControl->SetEnabled(Enable);
 }
 
 void PreferencesDialog::on_MeshLODSlider_valueChanged()

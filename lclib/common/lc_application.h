@@ -174,10 +174,6 @@ public:
 /*** LPub3D Mod - Selected Parts ***/
 	bool mBuildModificationEnabled;
 /*** LPub3D Mod end ***/
-
-/*** LPub3D Mod - line width max granularity ***/
-	float mLineWidthMaxGranularity;
-/*** LPub3D Mod - ***/
 };
 
 struct lcCommandLineOptions
