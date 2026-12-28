@@ -5522,6 +5522,10 @@ bool Preferences::extractLDrawLib() {
     // set the archive library path
     QDir libraryDir(QString("%1/%2").arg(lpubDataPath, "libraries"));
     fileInfo.setFile(QDir::toNativeSeparators(QString("%1/%2").arg(libraryDir.absolutePath(), validLDrawPartsArchive)));
+    if (QFileInfo(lpub3dLibFile).isFile()) { // can be an archive that the user selected in another folder
+        fileInfo.setFile(lpub3dLibFile);
+        libraryDir = fileInfo.absoluteDir();
+    }
 
     // archive library exist so let's proceed...
     if (fileInfo.exists()) {

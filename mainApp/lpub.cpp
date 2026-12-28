@@ -4434,8 +4434,10 @@ void Gui::refreshLDrawUnoffParts() {
     // Unload LDraw Unofficial archive library
     gui->UnloadUnofficialPiecesLibrary();
 
-    // Copy new archive library to user data
-    QString archivePath = QDir::toNativeSeparators(tr("%1/libraries").arg(Preferences::lpubDataPath));
+    // Copy new archive library to the folder of the official archive: that is where it is read
+    QString archivePath = Preferences::lpub3dLibFile.isEmpty()
+                              ? QDir::toNativeSeparators(QString("%1/libraries").arg(Preferences::lpubDataPath))
+                              : QDir::toNativeSeparators(QFileInfo(Preferences::lpub3dLibFile).absolutePath());
     QString archive     = QDir::toNativeSeparators(tr("%1/%2").arg(archivePath, VER_LPUB3D_UNOFFICIAL_ARCHIVE));
     QFile oldFile(archive);
     QFile newFile(newarchive);
@@ -4558,6 +4560,9 @@ void Gui::refreshLDrawOfficialParts() {
         if (! newFile.rename(archive)) {
             message = tr("Could not rename file %1").arg(newFile.fileName());
             emit gui->messageSig(LOG_ERROR,message);
+        } else {
+            // use the new archive, also when an archive in another folder was selected
+            QSettings().setValue(QString("%1/%2").arg(SETTINGS, "PartsLibrary"), archive);
         }
     } else {
         message = tr("Could not remove old file %1").arg(oldFile.fileName());

@@ -1473,7 +1473,9 @@ void lcPiecesLibrary::GetPieceFile(const char* PieceName, std::function<void(lcF
 			{
 				char IncludeFileName[LC_MAXPATH];
 				sprintf(IncludeFileName, Folder, PieceName);
-				return mZipFiles[static_cast<int>(ZipFileType)]->ExtractFile(IncludeFileName, IncludeFile);
+/*** LPub3D Mod - there can be no unofficial archive ***/
+				return mZipFiles[static_cast<int>(ZipFileType)] && mZipFiles[static_cast<int>(ZipFileType)]->ExtractFile(IncludeFileName, IncludeFile);
+/*** LPub3D Mod end ***/
 			};
 
 /*** LPub3D Mod - parts load order ***/
@@ -1652,7 +1654,7 @@ bool lcPiecesLibrary::LoadTexture(lcTexture* Texture)
 
 			sprintf(FileName, (mPreferOfficialParts ? "parts/textures/%s.png" : "ldraw/parts/textures/%s.png"), Texture->mName);
 
-			if (!mZipFiles[static_cast<int>(ZipFileType)]->ExtractFile(FileName, TextureFile))
+			if (!mZipFiles[static_cast<int>(ZipFileType)] || !mZipFiles[static_cast<int>(ZipFileType)]->ExtractFile(FileName, TextureFile))
 				return false;
 		}
 /*** LPub3D Mod ***/
