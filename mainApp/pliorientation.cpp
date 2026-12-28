@@ -109,34 +109,11 @@ void readIfChanged(ControlFile &control, const QString &path)
     }
 }
 
-// The orientation without the changes made by the user
-Matrix suppliedMatrix(const QString &type)
-{
-    QMutexLocker lock(&mutex);
-    readIfChanged(suppliedParts, Preferences::pliControlFile);
-    return suppliedParts.parts.value(type.toLower(), PliOrientation::identity());
-}
-
 void setPreview(const QString &type, const Matrix &matrix)
 {
     QMutexLocker lock(&mutex);
     previewType = type.toLower();
     previewMatrix = matrix;
-}
-
-Matrix multiply(const Matrix &a, const Matrix &b)
-{
-    Matrix result;
-    for (size_t row = 0; row < 3; row++)
-        for (size_t col = 0; col < 3; col++) {
-            double value = 0.0;
-            for (size_t i = 0; i < 3; i++)
-                value += a[row * 3 + i] * b[i * 3 + col];
-            // keep 90 degree turns exact
-            const double whole = qRound(value);
-            result[row * 3 + col] = qAbs(value - whole) < 1e-6 ? whole : value;
-        }
-    return result;
 }
 
 Matrix rotation(int axis, double degrees)
@@ -204,6 +181,87 @@ bool saveUserMatrix(const QString &type, const Matrix *matrix, QString &error)
     return true;
 }
 } // namespace
+
+PliOrientation::Matrix PliOrientation::multiply(const Matrix &a, const Matrix &b)
+{
+    Matrix result;
+    for (size_t row = 0; row < 3; row++)
+        for (size_t col = 0; col < 3; col++) {
+            double value = 0.0;
+            for (size_t i = 0; i < 3; i++)
+                value += a[row * 3 + i] * b[i * 3 + col];
+            // keep 90 degree turns exact
+            const double whole = qRound(value);
+            result[row * 3 + col] = qAbs(value - whole) < 1e-6 ? whole : value;
+        }
+    return result;
+}
+
+// The orientation without the changes made by the user
+PliOrientation::Matrix PliOrientation::suppliedMatrix(const QString &type)
+{
+    QMutexLocker lock(&mutex);
+    readIfChanged(suppliedParts, Preferences::pliControlFile);
+    return suppliedParts.parts.value(type.toLower(), identity());
+}
+
+QStringList PliOrientation::userTypes()
+{
+    QMutexLocker lock(&mutex);
+    readIfChanged(userParts, userFile());
+    return userParts.parts.keys();
+}
+
+QStringList PliOrientation::suppliedTypes()
+{
+    QMutexLocker lock(&mutex);
+    readIfChanged(suppliedParts, Preferences::pliControlFile);
+    return suppliedParts.parts.keys();
+}
+
+bool PliOrientation::save(const QString &type, const Matrix &matrix)
+{
+    QString error;
+    const bool supplied = toString(matrix) == toString(suppliedMatrix(type));
+    if (saveUserMatrix(type, supplied ? nullptr : &matrix, error))
+        return true;
+    emit gui->messageSig(LOG_ERROR, QObject::tr("Could not save the part rotation in %1:<br>%2")
+                                                .arg(QDir::toNativeSeparators(userFile()), error));
+    return false;
+}
+
+void PliOrientation::addTurnButtons(QGridLayout *grid, const std::function<void(const Matrix &)> &turned)
+{
+    QWidget *parent = grid->parentWidget();
+    QComboBox *angle = new QComboBox(parent);
+    for (int degrees : { 90, 45, 30, 15, 5, 1 })
+        angle->addItem(QObject::tr("%1 degrees").arg(degrees), degrees);
+
+    struct Turn { QString label; int axis; };
+    const QList<Turn> turns = {
+        { QObject::tr("Turn around"), 1 },
+        { QObject::tr("Tip sideways"), 2 },
+        { QObject::tr("Tip over"), 0 }
+    };
+    int row = 0;
+    for (const Turn &turn : turns) {
+        grid->addWidget(new QLabel(turn.label, parent), row, 0);
+        int column = 1;
+        for (int direction : { -1, 1 }) {
+            QPushButton *button = new QPushButton(direction < 0 ? QString(QChar(0x21BA)) : QString(QChar(0x21BB)), parent);
+            button->setAutoDefault(false);
+            button->setAccessibleName(turn.label);
+            const int axis = turn.axis;
+            QObject::connect(button, &QPushButton::clicked, parent, [turned, angle, axis, direction]() {
+                turned(rotation(axis, direction * angle->currentData().toInt()));
+            });
+            grid->addWidget(button, row, column++);
+        }
+        row++;
+    }
+    grid->addWidget(new QLabel(QObject::tr("Step"), parent), row, 0);
+    grid->addWidget(angle, row, 1, 1, 2);
+}
 
 PliOrientation::Matrix PliOrientation::identity()
 {
@@ -306,35 +364,10 @@ bool PliOrientation::rotatePart(Pli *pli, PliPart *part)
         QApplication::restoreOverrideCursor();
     };
 
-    QComboBox *angle = new QComboBox(&dialog);
-    for (int degrees : { 90, 45, 30, 15, 5, 1 })
-        angle->addItem(QObject::tr("%1 degrees").arg(degrees), degrees);
-
-    struct Turn { QString label; int axis; };
-    const QList<Turn> turns = {
-        { QObject::tr("Turn around"), 1 },
-        { QObject::tr("Tip sideways"), 2 },
-        { QObject::tr("Tip over"), 0 }
-    };
-    int row = 0;
-    for (const Turn &turn : turns) {
-        grid->addWidget(new QLabel(turn.label, &dialog), row, 0);
-        int column = 1;
-        for (int direction : { -1, 1 }) {
-            QPushButton *button = new QPushButton(direction < 0 ? QString(QChar(0x21BA)) : QString(QChar(0x21BB)), &dialog);
-            button->setAutoDefault(false);
-            button->setAccessibleName(turn.label);
-            const int axis = turn.axis;
-            QObject::connect(button, &QPushButton::clicked, &dialog, [&, axis, direction]() {
-                current = multiply(rotation(axis, direction * angle->currentData().toInt()), current);
-                showPreview();
-            });
-            grid->addWidget(button, row, column++);
-        }
-        row++;
-    }
-    grid->addWidget(new QLabel(QObject::tr("Step"), &dialog), row, 0);
-    grid->addWidget(angle, row, 1, 1, 2);
+    addTurnButtons(grid, [&](const Matrix &turn) {
+        current = multiply(turn, current);
+        showPreview();
+    });
 
     QLabel *note = new QLabel(QObject::tr("This applies to every %1 in the parts lists and bill of materials "
                                           "of all your models. The model itself does not change.").arg(type), &dialog);
@@ -366,16 +399,14 @@ bool PliOrientation::rotatePart(Pli *pli, PliPart *part)
     // the Visual Editor must not keep a previewed or earlier orientation
     lpub->ldrawFile.deleteViewerPartSteps(baseName);
 
-    bool changed = accepted && toString(current) != toString(start);
-    if (changed) {
-        QString error;
-        const bool supplied = toString(current) == toString(suppliedMatrix(type));
-        if (!saveUserMatrix(type, supplied ? nullptr : &current, error)) {
-            emit gui->messageSig(LOG_ERROR, QObject::tr("Could not save the part rotation in %1:<br>%2")
-                                                        .arg(QDir::toNativeSeparators(userFile()), error));
-            changed = false;
-        }
-    }
+    return accepted && toString(current) != toString(start) && save(type, current);
+}
 
-    return changed;
+void PliOrientation::restoreVisualEditor()
+{
+    Step *step = lpub->currentStep;
+    if (step && step->viewerOptions && step->viewerOptions->ViewerStepKey == step->viewerStepKey)
+        step->loadTheViewer();
+    else // such as a cover page, which has no step to load
+        gui->reloadCurrentPage();
 }

@@ -1899,6 +1899,7 @@ private slots:
     void editFreeFormAnnitations();
     void editLDrawColourParts();
     void editPliControlFile();
+    void editPliOrientations();
     void editPliBomSubstituteParts();
     void editLdrawIniFile();
     void editLPub3DIniFile();
