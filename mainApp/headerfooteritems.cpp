@@ -245,6 +245,24 @@ QString HeaderFooter::expandText(const QString &text, int pageNumber)
   return result;
 }
 
+QString HeaderFooter::progressSymbolImage(Meta &meta)
+{
+  ProgressBarMeta &pb = meta.LPub.page.progressBar;
+  if (pb.symbol.value().compare(QLatin1String("IMAGE"), Qt::CaseInsensitive) == 0) {
+    QString file = pb.image.value().trimmed();
+    if (!file.isEmpty()) {
+      // A relative path is relative to the model folder
+      QFileInfo info(file);
+      if (info.isRelative())
+        info = QFileInfo(QFileInfo(Gui::getCurFile()).absolutePath() + QDir::separator() + file);
+      if (info.isFile())
+        return info.absoluteFilePath();
+      emit gui->messageSig(LOG_ERROR, QObject::tr("Progress bar image %1 not found; the part is shown instead.").arg(file));
+    }
+  }
+  return progressPartImage(meta);
+}
+
 QString HeaderFooter::progressPartImage(Meta &meta)
 {
   ProgressBarMeta &pb = meta.LPub.page.progressBar;
@@ -405,9 +423,9 @@ void HeaderFooter::addPageItems(
     }
 
     if (barRight - barLeft > partSize * 2) {
-      // Part image
+      // Symbol: a rendered part, or an image file chosen by the user
       QPixmap partPixmap;
-      const QString image = HeaderFooter::progressPartImage(page->meta);
+      const QString image = HeaderFooter::progressSymbolImage(page->meta);
       if (!image.isEmpty()) {
         QImage partImage(image);
         if (!partImage.isNull())

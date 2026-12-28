@@ -742,6 +742,8 @@ private:
   bool partModified;
   bool partColorModified;
   bool partSizeModified;
+  bool symbolModified;
+  bool imageModified;
 
   QCheckBox      *displayCheck;
   QLabel         *barColorExample;
@@ -750,6 +752,12 @@ private:
   QLineEdit      *partEdit;
   QDoubleSpinBox *thicknessSpin;
   QDoubleSpinBox *partSizeSpin;
+  QComboBox      *symbolCombo;
+  QPushButton    *partColorButton;
+  QLineEdit      *imageEdit;
+  QPushButton    *imageButton;
+
+  void enableSymbolRows();
 
   void setColorExample(QLabel *label, const QColor &color, const QString &toolTip);
 
@@ -761,6 +769,9 @@ public slots:
   void partChanged(QString const &);
   void thicknessChanged(double);
   void partSizeChanged(double);
+  void symbolChanged(int);
+  void imageChanged(QString const &);
+  void browseImage(bool);
 };
 
 /***********************************************************************

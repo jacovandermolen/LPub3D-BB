@@ -4606,6 +4606,8 @@ ProgressBarMeta::ProgressBarMeta() : BranchMeta()
   partSize.setRange(0.05f,3.0f);
   partSize.setFormats(5,3,"9.999");
   partSize.setValue(0.30f);
+  symbol.setValue("PART", true/*nodelim*/);
+  image.setValue(QString());
 }
 
 void ProgressBarMeta::init(BranchMeta *parent, QString name)
@@ -4618,6 +4620,8 @@ void ProgressBarMeta::init(BranchMeta *parent, QString name)
   part.init(this, "PART");
   partColor.init(this, "PART_COLOR");
   partSize.init(this, "PART_SIZE");
+  symbol.init(this, "SYMBOL", OkRc, "");
+  image.init(this, "IMAGE");
 }
 
 /* ------------------ */

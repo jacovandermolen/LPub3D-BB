@@ -99,6 +99,9 @@ namespace HeaderFooter
 
   // Render (or take from the cache) the progress bar part image
   QString progressPartImage(Meta &meta);
+
+  // The progress bar symbol: the image file (SYMBOL IMAGE) or the rendered part
+  QString progressSymbolImage(Meta &meta);
 }
 
 #endif // HEADERFOOTERITEMS_H
