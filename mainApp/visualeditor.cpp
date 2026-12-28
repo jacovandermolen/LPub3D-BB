@@ -6186,6 +6186,9 @@ void Gui::SelectedPartLines(const QVector<TypeLine> &indexes, const PartSource s
 
         if (fromViewer) {
             if (editWindow->isVisible() && (source == VIEWER_SEL || source == VIEWER_MOD || source == VIEWER_CLR)) {
+                // the editor may show another submodel, chosen in the submodel list
+                if (source != VIEWER_CLR && lines.size() && modelIndex != getSubmodelIndex(editWindow->getCurrentFile()))
+                    displayFile(&lpub->ldrawFile, Where(modelName, lines.last()), false/*editModelFile*/, true/*displayStartPage*/, true/*cycleSilent*/);
                 emit highlightSelectedLinesSig(lines, source == VIEWER_CLR);
             }
             // delete action with no selected lines

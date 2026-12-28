@@ -123,6 +123,7 @@ signals:
     void getSubFileListSig();
     void redrawSig();
     void updateSig();
+    void partLineEditedSig(const QString &fileName);
     void enableWatcherSig();
     void disableWatcherSig();
     void updateDisabledSig(bool);
@@ -229,6 +230,8 @@ protected:
     int setCurrentStep(const int lineNumber, bool inScope = true);
 
     bool setValidPartLine();
+    void updatePartLineTools();
+    void redrawEditedPartLine();
     void replacePartLineItem(const QString &findPart, const QString &newItem, int findColor = -1);
     bool substitutePLIPart(QString &replaceText, const int action, const QStringList &elements);
 

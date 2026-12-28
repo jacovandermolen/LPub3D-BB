@@ -1952,6 +1952,31 @@ void Gui::insertConfiguredSubFile(const QString &name,
     lpub->ldrawFile.insertConfiguredSubFile(name,content,subFilePath);
 }
 
+// An edit in the Command Editor does not change the date of the model, so the
+// images made before the edit are not seen as out of date: remove the assembly and
+// submodel images. Other models can hold the edited submodel, so remove them all.
+void Gui::clearEditedModelImages()
+{
+    gui->clearCSICache();
+    gui->clearSMICache();
+}
+
+void Gui::redrawEditedPartLine(const QString &fileName)
+{
+    if (Gui::getCurFile().isEmpty())
+        return;
+
+    if (lpub->currentStep)
+        lpub->currentStep->updateViewer = true;
+
+    gui->clearEditedModelImages();
+    gui->cyclePageDisplay(Gui::displayPageNum, true/*silent*/);
+
+    // the redraw shows the model of the page: go back to the submodel that is being edited
+    if (editWindow->getCurrentFile() != fileName && lpub->ldrawFile.contains(fileName))
+        gui->displayFile(&lpub->ldrawFile, Where(fileName, 0), false/*editModelFile*/, true/*displayStartPage*/, true/*cycleSilent*/);
+}
+
 void Gui::reloadCurrentPage(bool prompt) {
     if (Gui::getCurFile().isEmpty()) {
         emit gui->messageSig(LOG_STATUS,tr("No model file page to redisplay."));
@@ -1972,6 +1997,9 @@ void Gui::reloadCurrentPage(bool prompt) {
 
     QElapsedTimer timer;
     timer.start();
+
+    if (isEditor)
+        gui->clearEditedModelImages();
 
     // Gui::displayPage();
     gui->cyclePageDisplay(Gui::displayPageNum, false/*silent*/, false/*fileReload*/,isEditor);
@@ -3513,6 +3541,9 @@ Gui::Gui()
 
         connect(editWindow,     SIGNAL(updateSig()),
                 this,           SLOT(  reloadCurrentPage()));
+
+        connect(editWindow,     SIGNAL(partLineEditedSig(const QString&)),
+                this,           SLOT(  redrawEditedPartLine(const QString&)));
 
         connect(editWindow,     SIGNAL(contentsChangeSig(const QString&,bool,bool,int,int,const QString&)),
                 this,           SLOT(     contentsChange(const QString&,bool,bool,int,int,const QString&)));
