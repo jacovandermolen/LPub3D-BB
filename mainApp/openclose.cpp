@@ -908,8 +908,13 @@ bool Gui::maybeSave(bool prompt, int sender /*SaveOnNone=0*/)
 
       int ExecReturn = box.exec();
       if (ExecReturn == QMessageBox::Save) {
-        gui->saveBuildModification();
+        if (!gui->saveBuildModification())
+          return false;
+        // the save can fail, or Save As can be cancelled: do not go on, the changes would be lost
+        gui->fileSaved = false;
         gui->save();
+        if (!gui->fileSaved)
+          return false;
       } else
       if (ExecReturn == QMessageBox::Cancel) {
         return false;
@@ -929,7 +934,10 @@ bool Gui::saveFile(const QString &fileName)
   const QStringList contents = lpub->ldrawFile.contents(topLevelFile);
   rc = lpub->ldrawFile.saveFile(fileName);
   gui->setCurrentFile(fileName);
-  undoStack->setClean();
+  if (rc) {
+    fileSaved = true;
+    undoStack->setClean();
+  }
   // Saving can turn the generated final model page into a permanent one: show the new lines,
   // because edits in the command editor are sent as text positions.
   if (Preferences::modeGUI && !Gui::exporting() && contents != lpub->ldrawFile.contents(topLevelFile))

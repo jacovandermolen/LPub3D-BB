@@ -1912,6 +1912,41 @@ void Gui::mpdComboChanged(int index)
   }
 }
 
+bool Gui::m_restarting = false;
+
+// Close the windows before a restart. Unsaved changes are offered for saving here, and
+// this only returns when the user has answered. False: the user cancelled, so do not restart.
+bool Gui::closeForRestart()
+{
+    if (m_restarting)
+        return false; // a restart is already on its way
+
+    m_restarting = true;
+
+    if (gui->saveBuildModification() &&
+        (!gui->editModeWindow->isVisible() || gui->editModeWindow->close()) &&
+        gui->close())
+        return true;
+
+    m_restarting = false;
+
+    emit gui->messageSig(LOG_INFO_STATUS, tr("Restart cancelled. Changes that need a restart take effect the next time %1 starts.")
+                                             .arg(VER_PRODUCTNAME_STR));
+    return false;
+}
+
+// Quit, and start the new instance only when this one is done: the model and the
+// settings are then on disk before the new instance reads them.
+void Gui::startAfterQuit(const QStringList &args)
+{
+    connect(qApp, &QCoreApplication::aboutToQuit, qApp, [args]() {
+        QProcess::startDetached(QApplication::applicationFilePath(), args);
+    });
+    emit gui->messageSig(LOG_INFO, tr("Restarting %1 with Command: %2 %3")
+                            .arg(VER_PRODUCTNAME_STR, QApplication::applicationFilePath(), args.join(" ")));
+    QCoreApplication::quit();
+}
+
 void  Gui::restartApplication(bool changeLibrary, bool prompt) {
     if (!Preferences::modeGUI)
         return;
@@ -1920,6 +1955,9 @@ void  Gui::restartApplication(bool changeLibrary, bool prompt) {
                                         tr("%1 must restart. Do you want to continue ?")
                                         .arg(VER_PRODUCTNAME_STR),
                                         QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
+        return;
+
+    if (!closeForRestart())
         return;
 
     QStringList args;
@@ -1934,10 +1972,7 @@ void  Gui::restartApplication(bool changeLibrary, bool prompt) {
         Settings.setValue(QString("%1/%2").arg(RESTART, RESTART_APPLICATION_KEY),QVariant(true));
     }
 
-    QProcess::startDetached(QApplication::applicationFilePath(), args);
-    emit gui->messageSig(LOG_INFO, tr("Restarted %1 with Command: %2 %3")
-                            .arg(VER_PRODUCTNAME_STR, QApplication::applicationFilePath(), args.join(" ")));
-    QCoreApplication::quit();
+    startAfterQuit(args);
 }
 
 void Gui::ldrawSearchDirectories()
