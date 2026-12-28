@@ -27,6 +27,7 @@
 #include <QPainterPath>
 #include <QRegularExpression>
 
+#include "circleitem.h"
 #include "clickicon.h"
 #include "commonmenus.h"
 #include "csiitem.h"
@@ -47,7 +48,8 @@ const qreal kIconZValue = GRABBER_ZVALUE_DEFAULT - 1.0;
 
 bool isStepIcon(const InsertData &data)
 {
-    return data.type == InsertData::InsertClickIcon || data.type == InsertData::InsertStickerIcon;
+    return data.type == InsertData::InsertClickIcon  || data.type == InsertData::InsertStickerIcon ||
+           data.type == InsertData::InsertSymbolIcon || data.type == InsertData::InsertCircle;
 }
 
 // Without the half pixel that boundingRect() adds to selectable items
@@ -94,17 +96,28 @@ void addIcon(Page *page, Step *step, const InsertMeta &insert, QGraphicsItem *pa
     if (assembly.isEmpty())
         return;
 
-    const bool  sticker = data.type == InsertData::InsertStickerIcon;
-    const qreal width   = sticker ? StickerIcon::widthInches : ClickIcon::widthInches(ClickIcon::Style(data.iconStyle));
-    const int   pixels  = qRound(toPixels(float(width * qBound(0.1, data.picScale, 10.0)), DPI));
+    if (data.type == InsertData::InsertCircle) {
+        new CircleItem(meta, assembly, parent); // the parent owns it
+        return;
+    }
 
-    // the pixmap is drawn at its final size, so that it is always sharp
-    QPixmap pixmap = sticker ? StickerIcon::pixmap(StickerIcon::Style(data.iconStyle), data.stickerNumber, pixels)
-                             : ClickIcon::pixmap(ClickIcon::Style(data.iconStyle), pixels);
-    if (sticker)
+    // the pixmaps are drawn at their final size, so that they are always sharp
+    auto pixelWidth = [&data](qreal inches) {
+        return qRound(toPixels(float(inches * qBound(0.1, data.picScale, 10.0)), DPI));
+    };
+    QPixmap pixmap;
+    if (data.type == InsertData::InsertStickerIcon) {
+        pixmap = StickerIcon::pixmap(StickerIcon::Style(data.iconStyle), data.stickerNumber, pixelWidth(StickerIcon::widthInches));
         page->addInsertPixmap(new StickerIconItem(pixmap, meta, assembly, parent));
-    else
-        page->addInsertPixmap(new StepIconItem(pixmap, meta, assembly, parent));
+        return;
+    }
+    if (data.type == InsertData::InsertSymbolIcon) {
+        pixmap = SymbolIcon::pixmap(SymbolIcon::Symbol(data.iconStyle), pixelWidth(SymbolIcon::widthInches));
+    } else {
+        const ClickIcon::Style style = ClickIcon::Style(data.iconStyle);
+        pixmap = ClickIcon::pixmap(style, pixelWidth(ClickIcon::widthInches(style)));
+    }
+    page->addInsertPixmap(new StepIconItem(pixmap, meta, assembly, parent));
 }
 
 void addCalloutIcons(Page *page, const QList<Step *> &steps, QGraphicsItem *parent)
@@ -151,6 +164,17 @@ void insertIcon(CsiItem *csiItem, InsertData &data)
     if (top.lineNumber == 0)
         csiItem->scanPastGlobal(top);
     csiItem->appendMeta(top, meta.format(false, false));
+}
+
+// Centres the icon on the position in the assembly image
+void insertAt(CsiItem *csiItem, const QPointF &position, InsertData &data)
+{
+    const QSize size = csiItem->pixmap().size();
+    if (size.isEmpty())
+        return;
+    data.offsets[0] = float(position.x() / size.width());
+    data.offsets[1] = float(position.y() / size.height());
+    insertIcon(csiItem, data);
 }
 
 QAction *addStyleAction(QMenu *menu, QActionGroup &group, const QPixmap &pixmap, const QString &text, int style, int current)
@@ -296,15 +320,24 @@ void StepIconItem::addToPage(Page *page, QGraphicsItem *parent)
 
 void StepIconItem::insertClickIcon(CsiItem *csiItem, const QPointF &position)
 {
-    const QSize size = csiItem->pixmap().size();
-    if (size.isEmpty())
-        return;
-
     InsertData data;
-    data.type       = InsertData::InsertClickIcon;
-    data.offsets[0] = float(position.x() / size.width());
-    data.offsets[1] = float(position.y() / size.height());
-    insertIcon(csiItem, data);
+    data.type = InsertData::InsertClickIcon;
+    insertAt(csiItem, position, data);
+}
+
+void StepIconItem::insertSymbolIcon(CsiItem *csiItem, const QPointF &position, SymbolIcon::Symbol symbol)
+{
+    InsertData data;
+    data.type      = InsertData::InsertSymbolIcon;
+    data.iconStyle = symbol;
+    insertAt(csiItem, position, data);
+}
+
+void StepIconItem::insertCircle(CsiItem *csiItem, const QPointF &position)
+{
+    InsertData data;
+    data.type = InsertData::InsertCircle;
+    insertAt(csiItem, position, data);
 }
 
 void StepIconItem::insertStickerIcon(CsiItem *csiItem, const QPointF &position)
@@ -349,6 +382,15 @@ void StepIconItem::contextMenuEvent(QGraphicsSceneContextMenuEvent *event)
     InsertData data = meta.value();
 
     QMenu menu;
+    if (data.type == InsertData::InsertSymbolIcon) {
+        QAction *deleteAction = lpub->getAct("deleteImageAction.1");
+        commonMenus.addAction(deleteAction, menu, data.iconStyle == SymbolIcon::Warning ? QObject::tr("Warning Icon")
+                                                                                         : QObject::tr("Information Icon"));
+        if (menu.exec(event->screenPos()) == deleteAction)
+            deleteMeta(meta.here());
+        return;
+    }
+
     QMenu *styleMenu = menu.addMenu(QIcon(":/resources/clickicon.png"), QObject::tr("Click Icon Style"));
     QActionGroup group(styleMenu);
     addStyleAction(styleMenu, group, ClickIcon::pixmap(ClickIcon::Burst, 64), QObject::tr("Star With Word"), ClickIcon::Burst, data.iconStyle);
