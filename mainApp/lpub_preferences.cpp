@@ -41,7 +41,7 @@
 #include "lpub_qtcompat.h"
 #include "messageboxresizable.h"
 #include "lpub_object.h"
-#include "userdatafolder.h"
+#include "userdatadialog.h"
 
 #include "lc_library.h"
 #include "lc_profile.h"
@@ -744,15 +744,23 @@ void Preferences::setDistribution() {
         lpubDataPath = QDir::toNativeSeparators(QFileInfo(appData).absolutePath());
         lpub3dConfigPath = QDir::toNativeSeparators(QString("%1/config").arg(lpubDataPath));
 
-        UserDataFolder::prepare(applicationPath, lpubDataPath);
+        // Called twice: the first time, for the surface format, there is no QApplication yet
+        bool const canShowDialog = qobject_cast<QApplication *>(QCoreApplication::instance());
+        if (canShowDialog) {
+            bool const askUser = QCoreApplication::arguments().size() == 1; // not in console mode
+            UserDataFolder::prepare(applicationPath, lpubDataPath,
+                                    askUser ? UserDataDialog::chooseVersion : UserDataFolder::Chooser());
+        }
 
         // Init settings
         QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, lpub3dConfigPath);
 
         // Settings of an earlier version refer to the folder that was used then
-        QSettings Settings;
-        Settings.setValue(QString("%1/%2").arg(SETTINGS, LPUB3D_DATA_PATH_KEY), lpubDataPath);
+        if (canShowDialog) {
+            QSettings Settings;
+            Settings.setValue(QString("%1/%2").arg(SETTINGS, LPUB3D_DATA_PATH_KEY), lpubDataPath);
+        }
     }
 #endif
 }
@@ -1580,8 +1588,23 @@ void Preferences::lpub3dLibPreferences(bool browse)
         Settings.setValue(QString("%1/%2").arg(SETTINGS, PartsLibraryKey), lpub3dLibFile);
     }
 
+    // An archive that the user selected in another folder is kept, unless it is
+    // missing or belongs to another library (LEGO, TENTE, VEXIQ)
+    auto isSelectedArchive = [] () {
+        QFileInfo const selected(lpub3dLibFile);
+        if (! selected.isFile())
+            return false;
+        QString const name = selected.fileName();
+        if (name.compare(validLDrawPartsArchive, Qt::CaseInsensitive) == 0)
+            return true;
+        return usingDefaultLibrary &&
+               name.compare(VER_LPUB3D_TENTE_ARCHIVE, Qt::CaseInsensitive) != 0 &&
+               name.compare(VER_LPUB3D_VEXIQ_ARCHIVE, Qt::CaseInsensitive) != 0;
+    };
+
     // Confirm archive library location is valid
-    if (lpub3dLibFile != validFile && !altLibLocation) {
+    if (QDir::fromNativeSeparators(lpub3dLibFile) != QDir::fromNativeSeparators(validFile) &&
+        !altLibLocation && !isSelectedArchive()) {
         lpub3dLibFile = QDir::toNativeSeparators(validFile);
         Settings.setValue(QString("%1/%2").arg(SETTINGS, PartsLibraryKey), lpub3dLibFile);
     }

@@ -5,8 +5,9 @@ the program: the settings (`config`), the edited parameter files (`extras`), the
 LDraw archives (`libraries`) and the custom parts. A new version can therefore
 be unpacked anywhere.
 
-The first start takes over the data of the version in the program folder, or
-else of the last used version in a folder next to it. The old files stay where
+The first start asks which earlier version to take the data from: the one in the
+program folder, those in the folders next to it, or another folder. In console
+mode the most likely one is used. The old files stay where
 they are. Supplied files in `extras` are updated with each version, unless the
 user has changed them.
 

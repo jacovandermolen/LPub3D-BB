@@ -27,18 +27,39 @@
 #ifndef USERDATAFOLDER_H
 #define USERDATAFOLDER_H
 
+#include <QDateTime>
+#include <QList>
 #include <QString>
+#include <functional>
 
 namespace UserDataFolder
 {
 // The settings file in a data folder, relative to that folder
 QString settingsFile();
 
-// Create the data folder. When it has no settings yet, take over those of the
-// version in the program folder, or else of the last used version in a folder
-// next to it. The old files are left as they are. Then update the supplied
-// parameter files. Returns the folder that was taken over, if any.
-QString prepare(const QString &programPath, const QString &dataPath);
+// A folder with the data of an earlier version
+struct Version
+{
+    QString path;
+    QDateTime lastUsed;
+    int settings = 0;      // the number of settings
+    bool archives = false; // has LDraw archives
+};
+typedef QList<Version> Versions;
+
+// Read a folder. The path of the result is empty when it has no settings.
+Version version(const QString &path);
+
+// Choose the version to take over. An empty result starts with the defaults.
+typedef std::function<QString(const Versions &)> Chooser;
+
+// Create the data folder. When it has no settings yet, take over those of an
+// earlier version in the program folder or in a folder next to it. Without
+// chooser that is the first one: versions with LDraw archives come first, then
+// the one in the program folder, then the last used. The old files are left as
+// they are. Then update the supplied parameter files. Returns the folder that
+// was taken over, if any.
+QString prepare(const QString &programPath, const QString &dataPath, const Chooser &choose = Chooser());
 
 // Copy new versions of the supplied parameter files to the data folder. Files
 // that were changed by the user are kept.

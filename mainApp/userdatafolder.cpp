@@ -24,6 +24,8 @@
 #include <QSettings>
 #include <QStringList>
 
+#include <algorithm>
+
 namespace
 {
 // Earlier versions of supplied files, from before their checksum was stored
@@ -141,37 +143,38 @@ void takeOver(const QString &oldPath, const QString &programPath, const QString 
     QFile::rename(prepared, target);
 }
 
-// The folder with the settings of the version that was used before
-QString previousFolder(const QString &programPath, const QString &dataPath)
+// The folders with the data of earlier versions, the most likely one first
+UserDataFolder::Versions previousVersions(const QString &programPath, const QString &dataPath)
 {
-    const QString settingsFile = QLatin1Char('/') + UserDataFolder::settingsFile();
-    if (QFile::exists(programPath + settingsFile)) {
-        // settings that were copied from another version use the data of that version
-        const QSettings settings(programPath + settingsFile, QSettings::IniFormat);
-        const QString used = QDir::cleanPath(QDir::fromNativeSeparators(
-                                 settings.value("Settings/LPub3DDataPath").toString()));
-        if (QDir::isAbsolutePath(used) && QFile::exists(used + settingsFile))
-            return used;
-        return programPath;
-    }
+    UserDataFolder::Versions versions;
+    auto add = [&versions] (const QString &path) {
+        const UserDataFolder::Version found = UserDataFolder::version(path);
+        for (const UserDataFolder::Version &version : versions)
+            if (version.path.compare(found.path, Qt::CaseInsensitive) == 0)
+                return;
+        if (!found.path.isEmpty())
+            versions << found;
+    };
 
-    QString found;
-    QDateTime newest;
-    const QDir parent(QFileInfo(programPath).absolutePath());
-    const QFileInfoList folders = parent.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot);
-    for (const QFileInfo &folder : folders) {
-        const QFileInfo settings(folder.absoluteFilePath() + settingsFile);
-        if (settings.exists() && (found.isEmpty() || settings.lastModified() > newest)) {
-            found = folder.absoluteFilePath();
-            newest = settings.lastModified();
-        }
-    }
-    if (!found.isEmpty())
-        return found;
-
+    QFileInfoList folders = QDir(QFileInfo(programPath).absolutePath())
+                                .entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot);
     // The default for a program in Program Files
-    const QString programFilesData = dataPath + QLatin1Char('/') + QCoreApplication::applicationName();
-    return QFile::exists(programFilesData + settingsFile) ? programFilesData : QString();
+    folders << QFileInfo(dataPath + QLatin1Char('/') + QCoreApplication::applicationName());
+    for (const QFileInfo &folder : folders)
+        add(folder.absoluteFilePath());
+
+    const QString own = UserDataFolder::version(programPath).path;
+    if (!own.isEmpty())
+        add(own);
+    std::stable_sort(versions.begin(), versions.end(),
+                     [&own] (const UserDataFolder::Version &a, const UserDataFolder::Version &b) {
+        if (a.archives != b.archives)
+            return a.archives;
+        if ((a.path == own) != (b.path == own))
+            return a.path == own;
+        return a.lastUsed > b.lastUsed;
+    });
+    return versions;
 }
 } // namespace
 
@@ -182,7 +185,34 @@ QString UserDataFolder::settingsFile()
                                            QCoreApplication::applicationName());
 }
 
-QString UserDataFolder::prepare(const QString &programPath, const QString &dataPath)
+UserDataFolder::Version UserDataFolder::version(const QString &path)
+{
+    Version version;
+    QString folder = QDir::cleanPath(QDir::fromNativeSeparators(path));
+    QString file = folder + QLatin1Char('/') + settingsFile();
+    if (path.isEmpty() || !QFile::exists(file))
+        return version;
+
+    // Settings that were copied from another version use the data of that version
+    const QString used = QDir::cleanPath(QDir::fromNativeSeparators(
+        QSettings(file, QSettings::IniFormat).value("Settings/LPub3DDataPath").toString()));
+    const QString usedFile = used + QLatin1Char('/') + settingsFile();
+    if (QDir::isAbsolutePath(used) && QFile::exists(usedFile)) {
+        folder = used;
+        file = usedFile;
+    }
+
+    version.path = folder;
+    version.lastUsed = QFileInfo(file).lastModified();
+    version.settings = int(QSettings(file, QSettings::IniFormat).allKeys().size());
+    // The archive can also be one that the user selected in another folder
+    const QString selected = QSettings(file, QSettings::IniFormat).value("Settings/PartsLibrary").toString();
+    version.archives = QFile::exists(folder + QLatin1String("/libraries/complete.zip")) ||
+                       (!selected.isEmpty() && QFileInfo(QDir::fromNativeSeparators(selected)).isFile());
+    return version;
+}
+
+QString UserDataFolder::prepare(const QString &programPath, const QString &dataPath, const Chooser &choose)
 {
     const QString program = QDir::cleanPath(QDir::fromNativeSeparators(programPath));
     const QString data = QDir::cleanPath(QDir::fromNativeSeparators(dataPath));
@@ -190,7 +220,20 @@ QString UserDataFolder::prepare(const QString &programPath, const QString &dataP
 
     QString previous;
     if (!QFile::exists(data + QLatin1Char('/') + settingsFile())) {
-        previous = previousFolder(program, data);
+        const Versions versions = previousVersions(program, data);
+        if (!versions.isEmpty())
+            previous = choose ? QDir::cleanPath(QDir::fromNativeSeparators(choose(versions)))
+                              : versions.first().path;
+        // Archives are the same for all versions: no need to download them again
+        if (!version(previous).archives) {
+            for (const Version &version : versions) {
+                const QString libraries = version.path + QLatin1String("/libraries");
+                if (QFile::exists(libraries + QLatin1String("/complete.zip"))) {
+                    copyMissingFiles(libraries, data + QLatin1String("/libraries"));
+                    break;
+                }
+            }
+        }
         if (!previous.isEmpty())
             takeOver(previous, program, data);
     }

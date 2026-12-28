@@ -120,6 +120,65 @@ private slots:
         QCOMPARE(read(data + "/libraries/complete.zip"), QByteArray("zip"));
     }
 
+    void newestHasOnlyDefaults()
+    {
+        // unpacked in a new folder without archives and hardly used
+        unpack(root + "/a/old");
+        use(root + "/a/old", "red");
+        QTest::qWait(1100);
+        const QString program = root + "/a/new";
+        unpack(program);
+        QSettings(program + "/" + UserDataFolder::settingsFile(), QSettings::IniFormat).setValue("Settings/Colour", "default");
+        QCOMPARE(UserDataFolder::prepare(program, data), root + "/a/old");
+        QCOMPARE(setting("Colour").toString(), QString("red"));
+    }
+
+    void choose()
+    {
+        unpack(root + "/a/old");
+        use(root + "/a/old", "red");
+        const QString program = root + "/a/new";
+        unpack(program);
+        QSettings(program + "/" + UserDataFolder::settingsFile(), QSettings::IniFormat).setValue("Settings/Colour", "other");
+        const QString chosen = UserDataFolder::prepare(program, data, [&] (const UserDataFolder::Versions &versions) {
+            [&] {
+                QCOMPARE(int(versions.size()), 2);
+                QCOMPARE(versions.at(0).path, root + "/a/old");
+                QCOMPARE(versions.at(0).settings, 6);
+                QCOMPARE(versions.at(1).settings, 1);
+            }();
+            return program;
+        });
+        QCOMPARE(chosen, program);
+        QCOMPARE(setting("Colour").toString(), QString("other"));
+        // it has no archives: those of the other version are used
+        QCOMPARE(read(data + "/libraries/complete.zip"), QByteArray("zip"));
+    }
+
+    void selectedArchive()
+    {
+        // the user's own LDraw archive, outside the program folder
+        const QString own = QDir::toNativeSeparators(root + "/LDraw/complete.zip");
+        write(own, "own");
+        const QString program = root + "/a/lpub";
+        unpack(program);
+        QSettings(program + "/" + UserDataFolder::settingsFile(), QSettings::IniFormat).setValue("Settings/PartsLibrary", own);
+        QVERIFY(UserDataFolder::version(program).archives);
+        UserDataFolder::prepare(program, data);
+        QCOMPARE(setting("PartsLibrary").toString(), own);
+        QVERIFY(!QFile::exists(data + "/libraries/complete.zip"));
+    }
+
+    void chooseDefaults()
+    {
+        unpack(root + "/a/old");
+        use(root + "/a/old", "red");
+        unpack(root + "/a/new");
+        QCOMPARE(UserDataFolder::prepare(root + "/a/new", data, [] (const UserDataFolder::Versions &) { return QString(); }), QString());
+        QVERIFY(!QFile::exists(data + "/" + UserDataFolder::settingsFile()));
+        QCOMPARE(read(data + "/libraries/complete.zip"), QByteArray("zip"));
+    }
+
     void onlyOnce()
     {
         const QString program = root + "/a/lpub";

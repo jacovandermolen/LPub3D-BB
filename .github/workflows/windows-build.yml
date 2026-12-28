@@ -100,8 +100,11 @@ jobs:
           if (Test-Path $data) { throw "$data exists already" }
           $exe = (Get-ChildItem dist\LPub3D-BB -Filter *.exe | Where-Object Name -like 'lpub3d*').Name
           New-Item -ItemType Directory -Force "$test\old\config\LPub3D-BB", "$test\old\extras" | Out-Null
+          New-Item -ItemType Directory -Force "$test\LDraw" | Out-Null
+          Set-Content "$test\LDraw\complete.zip" "own archive"
+          $own = "$test\LDraw\complete.zip".Replace('\', '\\')
           $old = "$test\old".Replace('\', '\\')
-          Set-Content "$test\old\config\LPub3D-BB\lpub3d.ini" "[Settings]`nLPub3DDataPath=$old`nTestSetting=kept`nTitleAnnotationFile=$old\\extras\\titleAnnotations.lst"
+          Set-Content "$test\old\config\LPub3D-BB\lpub3d.ini" "[Settings]`nLPub3DDataPath=$old`nTestSetting=kept`nTitleAnnotationFile=$old\\extras\\titleAnnotations.lst`nPartsLibrary=$own"
           Set-Content "$test\old\extras\titleAnnotations.lst" "my own list"
           Copy-Item -Recurse dist\LPub3D-BB "$test\new"
           $run = Start-Process "$test\new\$exe" -ArgumentList '-v' -PassThru
@@ -113,6 +116,7 @@ jobs:
           if ($ini -notcontains 'TestSetting=kept') { throw "The setting was not kept" }
           if ($ini -notcontains "LPub3DDataPath=$dataInIni") { throw "The data path is wrong" }
           if ($ini -notcontains "TitleAnnotationFile=$dataInIni\\extras\\titleAnnotations.lst") { throw "The path was not updated" }
+          if ($ini -notcontains "PartsLibrary=$own") { throw "The selected LDraw archive was not kept" }
           if ((Get-Content "$data\extras\titleAnnotations.lst") -ne 'my own list') { throw "The edited list was not kept" }
           if (-not (Test-Path "$data\extras\pli.mpd")) { throw "The supplied files were not copied" }
           if (Test-Path "$test\new\config") { throw "Settings were written in the program folder" }
