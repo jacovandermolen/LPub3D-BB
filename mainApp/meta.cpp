@@ -40,6 +40,7 @@
 
 #include "clickicon.h"
 #include "stickericon.h"
+#include "symbolicon.h"
 #include "meta.h"
 #include "lpub.h"
 #include "lc_profile.h"
@@ -3732,7 +3733,9 @@ void ColorMeta::metaKeywords(QStringList &out, QString preamble)
  *   COVER_PAGE
  *   ROTATE_ICON
  *   CLICK_ICON (STYLE BURST|TEXT|RAYS) (SCALE x)
- *   STICKER_ICON (STYLE SHEET|SQUARE|ROUND) (NUMBER "text") (SCALE x) (POINT x y))
+ *   STICKER_ICON (STYLE SHEET|SQUARE|ROUND) (NUMBER "text") (SCALE x) (POINT x y)
+ *   WARNING_ICON|INFO_ICON (SCALE x)
+ *   CIRCLE (COLOR "#RRGGBB") (THICKNESS x) (SIZE w h) (ROTATION degrees))
  *   OFFSET x y
  */
 
@@ -3922,6 +3925,48 @@ Rc InsertMeta::parse(QStringList &argv, int index, Where &here)
         rc = FailureRc;
       index += 3;
     }
+  } else if (argv[index] == "WARNING_ICON" || argv[index] == "INFO_ICON") {
+    insertData.type      = InsertData::InsertSymbolIcon;
+    insertData.iconStyle = argv[index] == "WARNING_ICON" ? SymbolIcon::Warning : SymbolIcon::Info;
+    ++index;
+    if (argv.size() - index >= 2 && argv[index] == "SCALE") {
+      bool good;
+      insertData.picScale = argv[index+1].toDouble(&good);
+      if (! good || insertData.picScale <= 0.0)
+        rc = FailureRc;
+      index += 2;
+    }
+  } else if (argv[index] == "CIRCLE") {
+    insertData.type = InsertData::InsertCircle;
+    ++index;
+    if (argv.size() - index >= 2 && argv[index] == "COLOR") {
+      insertData.circleColor = argv[index+1];
+      if (! QColor(insertData.circleColor).isValid())
+        rc = FailureRc;
+      index += 2;
+    }
+    if (argv.size() - index >= 2 && argv[index] == "THICKNESS") {
+      bool good;
+      insertData.circleThickness = argv[index+1].toDouble(&good);
+      if (! good || insertData.circleThickness <= 0.0)
+        rc = FailureRc;
+      index += 2;
+    }
+    if (argv.size() - index >= 3 && argv[index] == "SIZE") {
+      bool ok[2];
+      insertData.circleSize[0] = argv[index+1].toFloat(&ok[0]);
+      insertData.circleSize[1] = argv[index+2].toFloat(&ok[1]);
+      if (! ok[0] || ! ok[1] || insertData.circleSize[0] <= 0.0f || insertData.circleSize[1] <= 0.0f)
+        rc = FailureRc;
+      index += 3;
+    }
+    if (argv.size() - index >= 2 && argv[index] == "ROTATION") {
+      bool good;
+      insertData.circleRotation = argv[index+1].toDouble(&good);
+      if (! good)
+        rc = FailureRc;
+      index += 2;
+    }
   } else if (argv.size() - index >= 8 && argv[index] == "ARROW") {
     insertData.type = InsertData::InsertArrow;
     bool good, ok;
@@ -4023,6 +4068,23 @@ QString InsertMeta::format(bool local, bool global)
       if (_value.offsets[0] == 0.0f && _value.offsets[1] == 0.0f)
         foo += " OFFSET 0 0";
       break;
+    case InsertData::InsertSymbolIcon:
+      foo += QString("%1 SCALE %2")
+                     .arg(_value.iconStyle == SymbolIcon::Warning ? "WARNING_ICON" : "INFO_ICON")
+                     .arg(_value.picScale,0,'f',3);
+      if (_value.offsets[0] == 0.0f && _value.offsets[1] == 0.0f)
+        foo += " OFFSET 0 0";
+      break;
+    case InsertData::InsertCircle:
+      foo += QString("CIRCLE COLOR \"%1\" THICKNESS %2 SIZE %3 %4 ROTATION %5")
+                     .arg(_value.circleColor)
+                     .arg(_value.circleThickness,0,'f',4)
+                     .arg(double(_value.circleSize[0]),0,'f',4)
+                     .arg(double(_value.circleSize[1]),0,'f',4)
+                     .arg(_value.circleRotation,0,'f',1);
+      if (_value.offsets[0] == 0.0f && _value.offsets[1] == 0.0f)
+        foo += " OFFSET 0 0";
+      break;
     case InsertData::InsertArrow:
       foo += " ARROW";
       foo += QString(" %1") .arg(_value.arrowHead.rx());
@@ -4051,12 +4113,12 @@ void InsertMeta::doc(QStringList &out, QString preamble)
 {
   out << preamble + " ( PICTURE <\"file path\"> ) | ( TEXT <\"text\"> <\"#RRGGBB\"> ) | ( RICH_TEXT <\"text\"> ) | ( HTML_TEXT <\"text\"> ) | "
                     "( TEXT PLACEMENT ( TOP | BOTTOM | LEFT | CENTER | RIGHT | TOP_LEFT | TOP_RIGHT | BOTTOM_LEFT | BOTTOM_RIGHT ) (PAGE | PAGE_HEADER | PAGE_FOOTER) ( INSIDE | OUTSIDE )) | "
-                    "( PAGE | BOM | MODEL | DISPLAY_MODEL | COVER_PAGE [ FRONT | BACK ] | ROTATE_ICON | CLICK_ICON [ STYLE ( BURST | TEXT | RAYS ) ] [ SCALE <decimal> ] | STICKER_ICON [ STYLE ( SHEET | SQUARE | ROUND ) ] [ NUMBER <\"text\"> ] [ SCALE <decimal> ] [ POINT <decimal X> <decimal Y> ] ) ( OFFSET <decimal X> <decimal Y> )";
+                    "( PAGE | BOM | MODEL | DISPLAY_MODEL | COVER_PAGE [ FRONT | BACK ] | ROTATE_ICON | CLICK_ICON [ STYLE ( BURST | TEXT | RAYS ) ] [ SCALE <decimal> ] | STICKER_ICON [ STYLE ( SHEET | SQUARE | ROUND ) ] [ NUMBER <\"text\"> ] [ SCALE <decimal> ] [ POINT <decimal X> <decimal Y> ] | ( WARNING_ICON | INFO_ICON ) [ SCALE <decimal> ] | CIRCLE [ COLOR <\"#RRGGBB\"> ] [ THICKNESS <decimal> ] [ SIZE <decimal W> <decimal H> ] [ ROTATION <decimal> ] ) ( OFFSET <decimal X> <decimal Y> )";
 }
 
 void InsertMeta::metaKeywords(QStringList &out, QString preamble)
 {
-  out << preamble + " BEGIN BOM BURST CLICK_ICON COVER_PAGE FRONT BACK DISPLAY_MODEL FOR_SUBMODEL HTML_TEXT LOCAL MODEL NUMBER OFFSET PAGE PICTURE POINT RAYS RICH_TEXT ROTATE_ICON ROUND SCALE SHEET SQUARE STICKER_ICON STYLE SUB TEXT "
+  out << preamble + " BEGIN BOM BURST CIRCLE CLICK_ICON COLOR COVER_PAGE FRONT BACK DISPLAY_MODEL FOR_SUBMODEL HTML_TEXT INFO_ICON LOCAL MODEL NUMBER OFFSET PAGE PICTURE POINT RAYS RICH_TEXT ROTATE_ICON ROTATION ROUND SCALE SHEET SIZE SQUARE STICKER_ICON STYLE SUB TEXT THICKNESS WARNING_ICON "
                     "PLACEMENT TOP BOTTOM LEFT CENTER RIGHT TOP_LEFT TOP_RIGHT BOTTOM_LEFT BOTTOM_RIGHT PAGE PAGE_HEADER PAGE_FOOTER INSIDE OUTSIDE";
 }
 /* ------------------ */

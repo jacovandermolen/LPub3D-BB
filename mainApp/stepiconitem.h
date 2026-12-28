@@ -18,13 +18,14 @@
 #include <QRectF>
 
 #include "resize.h"
+#include "symbolicon.h"
 
 class CsiItem;
 class Page;
 class StickerLeaderItem;
 class StickerPointItem;
 
-// A click or sticker icon (INSERT CLICK_ICON, INSERT STICKER_ICON) on the page.
+// A click, sticker or symbol icon (INSERT CLICK_ICON, STICKER_ICON, WARNING_ICON, INFO_ICON) on the page.
 // The user can drag and resize it.
 class StepIconItem : public InsertPixmapItem
 {
@@ -33,12 +34,14 @@ public:
 
     void change() override;
 
-    // Adds the icons of all steps on the page. Call it after the steps are placed.
+    // Adds the icons and circles of all steps on the page. Call it after the steps are placed.
     static void addToPage(Page *page, QGraphicsItem *parent);
 
-    // Add an icon to the step of the assembly image. The position is in item coordinates.
+    // Add an icon or circle to the step of the assembly image. The position is in item coordinates.
     static void insertClickIcon(CsiItem *csiItem, const QPointF &position);
     static void insertStickerIcon(CsiItem *csiItem, const QPointF &position);
+    static void insertSymbolIcon(CsiItem *csiItem, const QPointF &position, SymbolIcon::Symbol symbol);
+    static void insertCircle(CsiItem *csiItem, const QPointF &position);
 
 protected:
     void contextMenuEvent(QGraphicsSceneContextMenuEvent *event) override;

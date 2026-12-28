@@ -410,6 +410,8 @@ HEADERS += \
     stepiconitem.h \
     stepspacingitem.h \
     stickericon.h \
+    symbolicon.h \
+    circleitem.h \
     declarations.h \
     dependencies.h \
     dialogexportpages.h \
@@ -539,6 +541,8 @@ SOURCES += \
     stepiconitem.cpp \
     stepspacingitem.cpp \
     stickericon.cpp \
+    symbolicon.cpp \
+    circleitem.cpp \
     pliorientation.cpp \
     pliorientationeditor.cpp \
     userdatadialog.cpp \

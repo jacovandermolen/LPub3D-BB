@@ -6035,6 +6035,31 @@ void Gui::createActions()
                                                  "  the icon to change the number or the style.\n"));
         lpub->actions.insert(insertStickerIconAction->objectName(), Action(QStringLiteral("AssemblyContext.Insert Sticker Icon"), insertStickerIconAction));
 
+        QAction *insertCircleAction = commonMenus.addAction(*contextMenu,QIcon(":/resources/circleicon.png"),tr("Insert Circle"));
+        insertCircleAction->setObjectName("insertCircleAction.1");
+        insertCircleAction->setStatusTip(tr("Draw a circle or oval around this place in the model assembly"));
+        insertCircleAction->setWhatsThis(tr("Insert Circle:\n"
+                                        "  Right click a place to put a circle around it. Click the line of the circle\n"
+                                        "  to show the handles: a corner resizes it, a side makes an oval and the round\n"
+                                        "  handle turns it. Right click the line to change the colour and thickness.\n"));
+        lpub->actions.insert(insertCircleAction->objectName(), Action(QStringLiteral("AssemblyContext.Insert Circle"), insertCircleAction));
+
+        QAction *insertWarningIconAction = commonMenus.addAction(*contextMenu,QIcon(":/resources/warningicon.png"),tr("Insert Warning Icon"));
+        insertWarningIconAction->setObjectName("insertWarningIconAction.1");
+        insertWarningIconAction->setStatusTip(tr("Put a warning triangle on this place in the model assembly"));
+        insertWarningIconAction->setWhatsThis(tr("Insert Warning Icon:\n"
+                                        "  Right click a place to put a warning triangle there. You can drag the icon\n"
+                                        "  and drag its corners to resize it.\n"));
+        lpub->actions.insert(insertWarningIconAction->objectName(), Action(QStringLiteral("AssemblyContext.Insert Warning Icon"), insertWarningIconAction));
+
+        QAction *insertInfoIconAction = commonMenus.addAction(*contextMenu,QIcon(":/resources/infoicon.png"),tr("Insert Information Icon"));
+        insertInfoIconAction->setObjectName("insertInfoIconAction.1");
+        insertInfoIconAction->setStatusTip(tr("Put an information icon on this place in the model assembly"));
+        insertInfoIconAction->setWhatsThis(tr("Insert Information Icon:\n"
+                                        "  Right click a place to put an information icon there. You can drag the icon\n"
+                                        "  and drag its corners to resize it.\n"));
+        lpub->actions.insert(insertInfoIconAction->objectName(), Action(QStringLiteral("AssemblyContext.Insert Information Icon"), insertInfoIconAction));
+
         QAction *addPagePointerAction = commonMenus.addAction(*contextMenu,QIcon(":/resources/addpointer.png"),tr("Place Page Pointer"));
         addPagePointerAction->setObjectName("addPagePointerAction.1");
         addPagePointerAction->setStatusTip(tr("Add pointer from the page to this assembly image"));

@@ -551,11 +551,20 @@ void CsiItem::contextMenuEvent(QGraphicsSceneContextMenuEvent *event)
 
     QAction *insertClickIconAction     = nullptr;
     QAction *insertStickerIconAction   = nullptr;
+    QAction *insertCircleAction        = nullptr;
+    QAction *insertWarningIconAction   = nullptr;
+    QAction *insertInfoIconAction      = nullptr;
     if (fullContextMenu) {
         insertClickIconAction          = lpub->getAct("insertClickIconAction.1");
         commonMenus.addAction(insertClickIconAction,menu);
         insertStickerIconAction        = lpub->getAct("insertStickerIconAction.1");
         commonMenus.addAction(insertStickerIconAction,menu);
+        insertCircleAction             = lpub->getAct("insertCircleAction.1");
+        commonMenus.addAction(insertCircleAction,menu);
+        insertWarningIconAction        = lpub->getAct("insertWarningIconAction.1");
+        commonMenus.addAction(insertWarningIconAction,menu);
+        insertInfoIconAction           = lpub->getAct("insertInfoIconAction.1");
+        commonMenus.addAction(insertInfoIconAction,menu);
     }
 
     QAction *endRotationAction         = nullptr;
@@ -837,6 +846,12 @@ void CsiItem::contextMenuEvent(QGraphicsSceneContextMenuEvent *event)
         StepIconItem::insertClickIcon(this,event->pos());
     } else if (insertStickerIconAction && selectedAction == insertStickerIconAction) {
         StepIconItem::insertStickerIcon(this,event->pos());
+    } else if (insertCircleAction && selectedAction == insertCircleAction) {
+        StepIconItem::insertCircle(this,event->pos());
+    } else if (insertWarningIconAction && selectedAction == insertWarningIconAction) {
+        StepIconItem::insertSymbolIcon(this,event->pos(),SymbolIcon::Warning);
+    } else if (insertInfoIconAction && selectedAction == insertInfoIconAction) {
+        StepIconItem::insertSymbolIcon(this,event->pos(),SymbolIcon::Info);
     } else if (selectedAction == addCsiAnnoAction) {
         step->setCsiAnnotationMetas(*meta);
     } else if (selectedAction == refreshCsiAnnoAction) {

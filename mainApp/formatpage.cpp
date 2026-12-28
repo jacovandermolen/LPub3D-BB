@@ -672,7 +672,9 @@ int Gui::addGraphicsPageItems(
             case InsertData::InsertRotateIcon:
                 break;
             case InsertData::InsertClickIcon:
-            case InsertData::InsertStickerIcon: // placed on the assembly image, see below
+            case InsertData::InsertStickerIcon:
+            case InsertData::InsertSymbolIcon:
+            case InsertData::InsertCircle: // placed on the assembly image, see below
                 break;
             }
         }
@@ -1108,7 +1110,7 @@ int Gui::addGraphicsPageItems(
         }
     }
 
-    // LPub3D-BB: click and sticker icons, placed when the location of the assembly images is known
+    // LPub3D-BB: click, sticker and symbol icons and circles, placed when the location of the assembly images is known
 
     StepIconItem::addToPage(page,pageBkGrndItem);
 
