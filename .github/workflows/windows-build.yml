@@ -81,6 +81,46 @@ jobs:
           Copy-Item mainApp\docs\COPYING.txt $dist
           windeployqt --release --no-translations --compiler-runtime "$dist\$($exe.Name)"
 
+      - name: Test the user data folder
+        shell: cmd
+        run: |
+          mkdir build\userdata
+          cd build\userdata
+          qmake ..\..\tests\userdata\userdata.pro CONFIG+=release CONFIG-=debug_and_release || exit /b 1
+          nmake || exit /b 1
+          tst_userdata.exe
+
+      - name: Check that settings are kept
+        # An old version kept its data in the program folder. Start the new one
+        # in another folder and look for that data in %APPDATA%\LPub3D-BB.
+        shell: pwsh
+        run: |
+          $test = "${env:RUNNER_TEMP}\kept settings"
+          $data = "$env:APPDATA\LPub3D-BB"
+          if (Test-Path $data) { throw "$data exists already" }
+          $exe = (Get-ChildItem dist\LPub3D-BB -Filter *.exe | Where-Object Name -like 'lpub3d*').Name
+          New-Item -ItemType Directory -Force "$test\old\config\LPub3D-BB", "$test\old\extras" | Out-Null
+          New-Item -ItemType Directory -Force "$test\LDraw" | Out-Null
+          Set-Content "$test\LDraw\complete.zip" "own archive"
+          $own = "$test\LDraw\complete.zip".Replace('\', '\\')
+          $old = "$test\old".Replace('\', '\\')
+          Set-Content "$test\old\config\LPub3D-BB\lpub3d.ini" "[Settings]`nLPub3DDataPath=$old`nTestSetting=kept`nTitleAnnotationFile=$old\\extras\\titleAnnotations.lst`nPartsLibrary=$own"
+          Set-Content "$test\old\extras\titleAnnotations.lst" "my own list"
+          Copy-Item -Recurse dist\LPub3D-BB "$test\new"
+          $run = Start-Process "$test\new\$exe" -ArgumentList '-v' -PassThru
+          if (-not $run.WaitForExit(60000)) { $run.Kill(); throw "The program did not end" }
+          Get-ChildItem -Recurse $data | ForEach-Object FullName
+          $ini = Get-Content "$data\config\LPub3D-BB\lpub3d.ini"
+          $ini
+          $dataInIni = $data.Replace('\', '\\')
+          if ($ini -notcontains 'TestSetting=kept') { throw "The setting was not kept" }
+          if ($ini -notcontains "LPub3DDataPath=$dataInIni") { throw "The data path is wrong" }
+          if ($ini -notcontains "TitleAnnotationFile=$dataInIni\\extras\\titleAnnotations.lst") { throw "The path was not updated" }
+          if ($ini -notcontains "PartsLibrary=$own") { throw "The selected LDraw archive was not kept" }
+          if ((Get-Content "$data\extras\titleAnnotations.lst") -ne 'my own list') { throw "The edited list was not kept" }
+          if (-not (Test-Path "$data\extras\pli.mpd")) { throw "The supplied files were not copied" }
+          if (Test-Path "$test\new\config") { throw "Settings were written in the program folder" }
+
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:

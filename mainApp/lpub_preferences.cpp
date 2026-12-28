@@ -41,6 +41,7 @@
 #include "lpub_qtcompat.h"
 #include "messageboxresizable.h"
 #include "lpub_object.h"
+#include "userdatadialog.h"
 
 #include "lc_library.h"
 #include "lc_profile.h"
@@ -737,130 +738,29 @@ void Preferences::setDistribution() {
     QString const applicationPath = QCoreApplication::applicationDirPath();
     // Windows portable distribution
     if ((portableDistribution = QDir(QString("%1/extras").arg(applicationPath)).exists())) {
-        // Config path
-        bool isProgramFolder = applicationPath.contains(programFiles, Qt::CaseInsensitive) ||
-                               applicationPath.contains(programFilesX86, Qt::CaseInsensitive);
-        QStringList const dataPathList =
-#if QT_VERSION >= QT_VERSION_CHECK(6,0,0)
-            QStandardPaths::standardLocations(QStandardPaths::AppDataLocation);
-#else
-            QStandardPaths::standardLocations(QStandardPaths::AppLocalDataLocation);
-#endif
-        lpubDataPath = QDir::toNativeSeparators(isProgramFolder ? dataPathList.first() : QCoreApplication::applicationDirPath());
+        // All user data is in one fixed folder, so it is kept when a new version is unpacked
+        // (%APPDATA%\LPub3D-BB, the parent of the application's own data location)
+        QString const appData = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        lpubDataPath = QDir::toNativeSeparators(QFileInfo(appData).absolutePath());
         lpub3dConfigPath = QDir::toNativeSeparators(QString("%1/config").arg(lpubDataPath));
 
-        QDir configDir(lpub3dConfigPath);
-        if(!configDir.exists())
-            configDir.mkpath(".");
+        // Called twice: the first time, for the surface format, there is no QApplication yet
+        bool const canShowDialog = qobject_cast<QApplication *>(QCoreApplication::instance());
+        if (canShowDialog) {
+            bool const askUser = QCoreApplication::arguments().size() == 1; // not in console mode
+            UserDataFolder::prepare(applicationPath, lpubDataPath,
+                                    askUser ? UserDataDialog::chooseVersion : UserDataFolder::Chooser());
+        }
 
         // Init settings
         QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, lpub3dConfigPath);
 
-        // Settings
-        QString settingsPath, result;
-        bool usingSettings = false;
-        QSettings Settings;
-        if (Settings.contains(QString("%1/%2").arg(SETTINGS, LPUB3D_DATA_PATH_KEY))) {
-            settingsPath = QDir::toNativeSeparators(Settings.value(QString("%1/%2").arg(SETTINGS, LPUB3D_DATA_PATH_KEY)).toString());
-            if ((usingSettings = !settingsPath.isEmpty() && settingsPath != lpubDataPath &&
-                                 !(settingsPath.contains("Program Files") ||
-                                   settingsPath.contains("Program Files (x86)")))) {
-                lpubDataPath = QDir::toNativeSeparators(settingsPath);
-                lpub3dConfigPath = QDir::toNativeSeparators(QString("%1/config").arg(lpubDataPath));
-            }
-        }
-
-        // Program folder and not using settings
-        if (isProgramFolder && !usingSettings) {             // ...installed in Windows Program Folder
-
-            const QStringList arguments = Application::instance()->arguments();
-            for (int i = 1; i < arguments.size(); i++) {
-                const QString& p = arguments.at(i);
-                if (p[0] == '-') {
-                    modeGUI = false;
-                    break;
-                }
-            }
-
-            if (modeGUI) {               // GUI mode - select data folder
-                QMessageBoxResizable box;
-                box.setWindowIcon(QIcon());
-                box.setIconPixmap (QPixmap(LPUB3D_MESSAGE_ICON));
-                box.setTextFormat (Qt::RichText);
-                box.setWindowTitle(QMessageBox::tr ("%1 Installation Folder").arg(VER_PRODUCTNAME_STR));
-                box.setWindowFlags (Qt::Dialog | Qt::CustomizeWindowHint | Qt::WindowTitleHint);
-
-                QString header  = "<b> " + QMessageBox::tr ("%1 writable data installation folder.").arg(VER_PRODUCTNAME_STR) + "</b>";
-                QString body = QMessageBox::tr ("Would you like to create a writable folder outside the Windows Program Files / (x86) folder ?<br><br>"
-                                                "If you choose No, the data folder will automatically be created in<br>%1.").arg(lpubDataPath);
-                QString detail = QMessageBox::tr ("It looks like this installation is a portable or packaged (i.e. Conda, AIOI) "
-                                                 "distribution of %1 installed under the Windows Program Files/(x86) folder.<br><br>"
-                                                 "Updatable data will not be able to be written unless you modify the "
-                                                 "Windows User Account Control for this folder which is not recommended.<br><br>"
-                                                 "Please consider changing the installation folder or placing the "
-                                                 "%1 data folder outside the Program Files/(x86) folder.<br><br>"
-                                                 "Choose Yes to continue and select a writable folder outside Program Files/(x86).<br><br>"
-                                                 "If you choose No, the data folder will automatically be created in<br>%2.")
-                                                 .arg(VER_PRODUCTNAME_STR, lpubDataPath);
-                box.setText (header);
-                box.setInformativeText (body);
-                box.setDetailedText(detail);
-                box.setStandardButtons (QMessageBox::No | QMessageBox::Yes);
-                box.setDefaultButton   (QMessageBox::Yes);
-
-                if (box.exec() == QMessageBox::Yes) {   // capture user's choice for user data folder
-                    QDir cwd(lpubDataPath);             // LPub3D
-                    const QString title = QFileDialog::tr("%1 Select %2 Data Directory")
-                                                          .arg(VER_PRODUCTNAME_STR, cwd.dirName());
-                    cwd.cdUp();                         // LPub3D Software
-                    result = QFileDialog::getExistingDirectory(nullptr,
-                                                               title,
-                                                               cwd.absolutePath(),
-                                                               QFileDialog::ShowDirsOnly |
-                                                               QFileDialog::DontResolveSymlinks);
-                    if (! result.isEmpty()) {
-                        lpubDataPath = QDir::toNativeSeparators(result);
-                        lpub3dConfigPath = QDir::toNativeSeparators(QString("%1/config").arg(lpubDataPath));
-                    }
-
-                } // choice
-
-            } // modeGUI
-
-            if (result.isEmpty()) {
-                result = QObject::tr("The %s data folder will automatically be created in\n%s\n")
-                                     .arg(QString::fromLatin1(VER_PRODUCTNAME_STR).arg(lpubDataPath));
-                qInfo() << qUtf8Printable(result);
-            }
-
-        } // isProgramFolder and !usingSettings
-
-        // Update configDir
-        if (QDir::toNativeSeparators(configDir.absolutePath()) != QDir::toNativeSeparators(lpub3dConfigPath)) {
-
-            QFile configFile(Settings.fileName());
-            if (configFile.exists()) {
-                if (!configFile.remove()) {
-                    result = QObject::tr("Unable to remove unused config file %1").arg(configFile.fileName());
-                    qWarning() << qUtf8Printable(result);
-                }
-            }
-
-            configDir.setPath(lpub3dConfigPath);
-            if(!configDir.exists())
-                configDir.mkpath(".");
-
-            QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, lpub3dConfigPath);
-
-            QSettings UpdatedSettings;
-            UpdatedSettings.setValue(QString("%1/%2").arg(SETTINGS, LPUB3D_DATA_PATH_KEY), lpubDataPath);
-
-        } else if (!lpubDataPath.isEmpty()) {
-
+        // Settings of an earlier version refer to the folder that was used then
+        if (canShowDialog) {
+            QSettings Settings;
             Settings.setValue(QString("%1/%2").arg(SETTINGS, LPUB3D_DATA_PATH_KEY), lpubDataPath);
-
-        } // configDir
+        }
     }
 #endif
 }
@@ -1688,8 +1588,23 @@ void Preferences::lpub3dLibPreferences(bool browse)
         Settings.setValue(QString("%1/%2").arg(SETTINGS, PartsLibraryKey), lpub3dLibFile);
     }
 
+    // An archive that the user selected in another folder is kept, unless it is
+    // missing or belongs to another library (LEGO, TENTE, VEXIQ)
+    auto isSelectedArchive = [] () {
+        QFileInfo const selected(lpub3dLibFile);
+        if (! selected.isFile())
+            return false;
+        QString const name = selected.fileName();
+        if (name.compare(validLDrawPartsArchive, Qt::CaseInsensitive) == 0)
+            return true;
+        return usingDefaultLibrary &&
+               name.compare(VER_LPUB3D_TENTE_ARCHIVE, Qt::CaseInsensitive) != 0 &&
+               name.compare(VER_LPUB3D_VEXIQ_ARCHIVE, Qt::CaseInsensitive) != 0;
+    };
+
     // Confirm archive library location is valid
-    if (lpub3dLibFile != validFile && !altLibLocation) {
+    if (QDir::fromNativeSeparators(lpub3dLibFile) != QDir::fromNativeSeparators(validFile) &&
+        !altLibLocation && !isSelectedArchive()) {
         lpub3dLibFile = QDir::toNativeSeparators(validFile);
         Settings.setValue(QString("%1/%2").arg(SETTINGS, PartsLibraryKey), lpub3dLibFile);
     }
@@ -5607,6 +5522,10 @@ bool Preferences::extractLDrawLib() {
     // set the archive library path
     QDir libraryDir(QString("%1/%2").arg(lpubDataPath, "libraries"));
     fileInfo.setFile(QDir::toNativeSeparators(QString("%1/%2").arg(libraryDir.absolutePath(), validLDrawPartsArchive)));
+    if (QFileInfo(lpub3dLibFile).isFile()) { // can be an archive that the user selected in another folder
+        fileInfo.setFile(lpub3dLibFile);
+        libraryDir = fileInfo.absoluteDir();
+    }
 
     // archive library exist so let's proceed...
     if (fileInfo.exists()) {
