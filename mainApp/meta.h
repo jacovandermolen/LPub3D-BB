@@ -3304,6 +3304,8 @@ public:
  * 0 !LPUB PAGE PROGRESS_BAR PART "4073.dat"
  * 0 !LPUB PAGE PROGRESS_BAR PART_COLOR 1         (LDraw colour code)
  * 0 !LPUB PAGE PROGRESS_BAR PART_SIZE 0.30       (inches)
+ * 0 !LPUB PAGE PROGRESS_BAR SYMBOL PART|IMAGE     (part, or an image file)
+ * 0 !LPUB PAGE PROGRESS_BAR IMAGE "logo.png"      (shown at PART_SIZE height)
  */
 class ProgressBarMeta : public BranchMeta
 {
@@ -3315,6 +3317,8 @@ public:
   StringMeta  part;
   IntMeta     partColor;
   FloatMeta   partSize;
+  StringMeta  symbol;
+  StringMeta  image;
 
   ProgressBarMeta();
   virtual void init(BranchMeta *parent, QString name);

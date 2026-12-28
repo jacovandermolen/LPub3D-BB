@@ -461,6 +461,7 @@ Highlighter::Highlighter(QTextDocument *parent)
         QStringLiteral("\\bFILL_COLOR\\b"),
         QStringLiteral("\\bPART_COLOR\\b"),
         QStringLiteral("\\bPART_SIZE\\b"),
+        QStringLiteral("\\bSYMBOL\\b"),
         QStringLiteral("\\bALIGNMENT\\b"),
         QStringLiteral("\\bPAGE_HEADER\\b"),
         QStringLiteral("\\bPAGE_LENGTH\\b"),

@@ -8852,6 +8852,7 @@ ProgressBarGui::ProgressBarGui(
   meta = _meta;
   displayModified = barColorModified = fillColorModified = thicknessModified =
   partModified = partColorModified = partSizeModified = false;
+  symbolModified = imageModified = false;
 
   const bool dpi = lpub->page.meta.LPub.resolution.type() == DPI;
   const double factor = dpi ? 1.0 : 2.54;
@@ -8896,25 +8897,89 @@ ProgressBarGui::ProgressBarGui(
   connect(thicknessSpin, SIGNAL(valueChanged(double)), this, SLOT(thicknessChanged(double)));
   grid->addWidget(thicknessSpin, 3, 1, 1, 2);
 
-  grid->addWidget(new QLabel(tr("Part"), parent), 4, 0);
+  grid->addWidget(new QLabel(tr("Symbol"), parent), 4, 0);
+  symbolCombo = new QComboBox(parent);
+  symbolCombo->addItem(tr("3D part"), QString("PART"));
+  symbolCombo->addItem(tr("Image"), QString("IMAGE"));
+  symbolCombo->setToolTip(tr("What slides along the bar: a rendered LDraw part or an image (PNG, JPG, ...)"));
+  symbolCombo->setCurrentIndex(meta->symbol.value().compare("IMAGE", Qt::CaseInsensitive) == 0 ? 1 : 0);
+  connect(symbolCombo, SIGNAL(currentIndexChanged(int)), this, SLOT(symbolChanged(int)));
+  grid->addWidget(symbolCombo, 4, 1, 1, 2);
+
+  grid->addWidget(new QLabel(tr("Part"), parent), 5, 0);
   partEdit = new QLineEdit(meta->part.value(), parent);
   partEdit->setToolTip(tr("LDraw part that slides along the bar, e.g. 4073.dat (plate 1 x 1 round)"));
   connect(partEdit, SIGNAL(textChanged(QString const &)), this, SLOT(partChanged(QString const &)));
-  grid->addWidget(partEdit, 4, 1, 1, 2);
+  grid->addWidget(partEdit, 5, 1, 1, 2);
 
   const QString code = QString::number(meta->partColor.value());
   color = LDrawColor::color(code);
-  addColorRow(5, tr("Part color"), partColorExample, color,
+  addColorRow(6, tr("Part color"), partColorExample, color,
               tr("%1 (%2)").arg(LDrawColor::name(code), code), SLOT(browsePartColor(bool)));
+  partColorButton = qobject_cast<QPushButton *>(grid->itemAtPosition(6, 2)->widget());
 
-  grid->addWidget(new QLabel(tr("Part size (%1)").arg(unit), parent), 6, 0);
+  grid->addWidget(new QLabel(tr("Image"), parent), 7, 0);
+  imageEdit = new QLineEdit(meta->image.value(), parent);
+  imageEdit->setPlaceholderText(tr("Image file, e.g. logo.png"));
+  imageEdit->setToolTip(tr("Image that slides along the bar. A path without folder is looked up in the model folder."));
+  connect(imageEdit, SIGNAL(textChanged(QString const &)), this, SLOT(imageChanged(QString const &)));
+  grid->addWidget(imageEdit, 7, 1);
+  imageButton = new QPushButton(tr("Browse..."), parent);
+  connect(imageButton, SIGNAL(clicked(bool)), this, SLOT(browseImage(bool)));
+  grid->addWidget(imageButton, 7, 2);
+
+  grid->addWidget(new QLabel(tr("Symbol size (%1)").arg(unit), parent), 8, 0);
   partSizeSpin = new QDoubleSpinBox(parent);
   partSizeSpin->setDecimals(3);
   partSizeSpin->setSingleStep(0.05);
   partSizeSpin->setRange(double(meta->partSize._min) * factor, double(meta->partSize._max) * factor);
   partSizeSpin->setValue(double(meta->partSize.value()) * factor);
+  partSizeSpin->setToolTip(tr("Height of the part or image on the bar"));
   connect(partSizeSpin, SIGNAL(valueChanged(double)), this, SLOT(partSizeChanged(double)));
-  grid->addWidget(partSizeSpin, 6, 1, 1, 2);
+  grid->addWidget(partSizeSpin, 8, 1, 1, 2);
+
+  enableSymbolRows();
+}
+
+void ProgressBarGui::enableSymbolRows()
+{
+  const bool image = symbolCombo->currentIndex() == 1;
+  partEdit->setEnabled(!image);
+  if (partColorButton)
+    partColorButton->setEnabled(!image);
+  imageEdit->setEnabled(image);
+  imageButton->setEnabled(image);
+}
+
+void ProgressBarGui::symbolChanged(int index)
+{
+  meta->symbol.setValue(symbolCombo->itemData(index).toString(), true/*nodelim*/);
+  modified = symbolModified = true;
+  enableSymbolRows();
+}
+
+void ProgressBarGui::imageChanged(QString const &text)
+{
+  meta->image.setValue(text.trimmed());
+  modified = imageModified = true;
+}
+
+void ProgressBarGui::browseImage(bool)
+{
+  const QString modelDir = QFileInfo(Gui::getCurFile()).absolutePath();
+  QString start = imageEdit->text().trimmed();
+  if (start.isEmpty() || QFileInfo(start).isRelative())
+    start = modelDir + QDir::separator() + start;
+  const QString file = QFileDialog::getOpenFileName(this, tr("Progress Bar Image"), start,
+                                                    tr("Images (*.png *.jpg *.jpeg *.bmp *.gif *.svg);;All files (*)"));
+  if (file.isEmpty())
+    return;
+  // Keep images in (or below) the model folder relative, so the model folder can be moved
+  QString value = QDir::fromNativeSeparators(file);
+  const QString relative = QDir(modelDir).relativeFilePath(file);
+  if (!relative.startsWith(QLatin1String("..")) && QFileInfo(relative).isRelative())
+    value = relative;
+  imageEdit->setText(value);
 }
 
 void ProgressBarGui::setColorExample(QLabel *label, const QColor &color, const QString &toolTip)
@@ -9001,6 +9066,10 @@ void ProgressBarGui::apply(QString &topLevelFile)
     mi.setGlobalMeta(topLevelFile, &meta->partColor);
   if (partSizeModified)
     mi.setGlobalMeta(topLevelFile, &meta->partSize);
+  if (imageModified)
+    mi.setGlobalMeta(topLevelFile, &meta->image);
+  if (symbolModified)
+    mi.setGlobalMeta(topLevelFile, &meta->symbol);
   if (displayModified)
     mi.setGlobalMeta(topLevelFile, &meta->display);
 }
