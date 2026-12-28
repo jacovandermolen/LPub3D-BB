@@ -137,10 +137,6 @@ void lcPreferences::LoadDefaults()
 /*** LPub3D Mod - lpub fade highlight ***/
 	mLPubFadeHighlight = lcGetProfileInt(LC_PROFILE_LPUB_FADE_HIGHLIGHT);
 /*** LPub3D Mod end ***/
-
-/*** LPub3D Mod - line width max granularity ***/
-	mLineWidthMaxGranularity = lcGetProfileFloat(LC_PROFILE_LINE_WIDTH_MAX_GRANULARITY);
-/*** LPub3D Mod - ***/
 }
 
 void lcPreferences::SaveDefaults()
@@ -248,10 +244,6 @@ void lcPreferences::SaveDefaults()
 /*** LPub3D Mod - lpub fade highlight ***/
 	lcSetProfileInt(LC_PROFILE_LPUB_FADE_HIGHLIGHT, mLPubFadeHighlight);
 /*** LPub3D Mod end ***/
-
-/*** LPub3D Mod - line width max granularity ***/
-	lcSetProfileFloat(LC_PROFILE_LINE_WIDTH_MAX_GRANULARITY, mLineWidthMaxGranularity);
-/*** LPub3D Mod - ***/
 }
 
 void lcPreferences::SetInterfaceColors(lcColorTheme ColorTheme)

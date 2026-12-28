@@ -10,6 +10,7 @@
 #include "pieceinf.h"
 #include "lc_edgecolordialog.h"
 #include "lc_blenderpreferences.h"
+#include "lc_linewidthcontrol.h"
 
 /*** LPub3D Mod - Native Renderer settings ***/
 #include "camera.h"
@@ -117,8 +118,9 @@ lcQPreferencesDialog::lcQPreferencesDialog(QWidget* Parent)
 	connect(ui->ResetFadeStepsButton, SIGNAL(clicked()), this, SLOT(ResetFadeHighlightColor()));
 	connect(ui->ResetHighlightNewPartsButton, SIGNAL(clicked()), this, SLOT(ResetFadeHighlightColor()));
 /*** LPub3D Mod end ***/
-/*** LPub3D Mod - line width max granularity ***/
-	connect(ui->LineWidthMaxGranularityButton, SIGNAL(clicked()), this, SLOT(LineWidthMaxGranularity()));
+/*** LPub3D Mod - edge line width ***/
+	ui->LineWidthEditButton->setWhatsThis(lpubWT(WT_GUI_EDGE_LINE_WIDTH, tr("Edge Line Width")));
+	mLineWidthControl.reset(new lcLineWidthControl(ui->LineWidthSlider, ui->LineWidthLabel, ui->LineWidthEditButton));
 /*** LPub3D Mod end ***/
 
 /*** LPub3D Mod - set preferences dialog properties ***/
@@ -195,32 +197,9 @@ void lcQPreferencesDialog::setOptions(lcPreferencesDialogOptions* Options)
 		ui->ConditionalLinesCheckBox->setEnabled(false);
 	}
 
-/*** LPub3D Mod - line width max granularity ***/
-	// Max default is 1.0f
-	float Max = mOptions->Preferences.mLineWidthMaxGranularity;
-/*** LPub3D Mod - ***/
-#ifndef LC_OPENGLES
-	if (QSurfaceFormat::defaultFormat().samples() > 1)
-	{
-		glGetFloatv(GL_SMOOTH_LINE_WIDTH_RANGE, mLineWidthRange);
-		glGetFloatv(GL_SMOOTH_LINE_WIDTH_GRANULARITY, &mLineWidthGranularity);
-	}
-	else
-#endif
-	{
-		glGetFloatv(GL_ALIASED_LINE_WIDTH_RANGE, mLineWidthRange);
-/*** LPub3D Mod - line width max granularity ***/
-		mLineWidthGranularity = Max;
-/*** LPub3D Mod - ***/
-	}
-
-	mLineWidthRange[1] = qMin(mLineWidthRange[1], 10.0f);
-	mLineWidthGranularity = qMax(mLineWidthGranularity, 0.25f);
-
-/*** LPub3D Mod - line width max granularity ***/
-	ui->LineWidthSlider->setRange(0, (mLineWidthRange[1] - mLineWidthRange[0]) / qMax(mLineWidthGranularity, Max));
-/*** LPub3D Mod - ***/
-	ui->LineWidthSlider->setValue((mOptions->Preferences.mLineWidth - mLineWidthRange[0]) / mLineWidthGranularity);
+/*** LPub3D Mod - edge line width ***/
+	mLineWidthControl->SetValue(mOptions->Preferences.mLineWidth);
+/*** LPub3D Mod end ***/
 
 	ui->MeshLOD->setChecked(mOptions->Preferences.mAllowLOD);
 
@@ -369,7 +348,6 @@ void lcQPreferencesDialog::setOptions(lcPreferencesDialogOptions* Options)
 	on_antiAliasing_toggled();
 	on_AutomateEdgeColor_toggled();
 	on_edgeLines_toggled();
-	on_LineWidthSlider_valueChanged();
 	on_MeshLODSlider_valueChanged();
 	on_FadeSteps_toggled();
 	on_HighlightNewParts_toggled();
@@ -514,7 +492,7 @@ void lcQPreferencesDialog::accept()
 
 	mOptions->Preferences.mDrawEdgeLines = ui->edgeLines->isChecked();
 	mOptions->Preferences.mDrawConditionalLines = ui->ConditionalLinesCheckBox->isChecked();
-	mOptions->Preferences.mLineWidth = mLineWidthRange[0] + static_cast<float>(ui->LineWidthSlider->value()) * mLineWidthGranularity;
+	mOptions->Preferences.mLineWidth = mLineWidthControl->GetValue();
 	mOptions->Preferences.mAllowLOD = ui->MeshLOD->isChecked();
 	mOptions->Preferences.mMeshLODDistance = ui->MeshLODSlider->value() * mMeshLODMultiplier;
 	mOptions->Preferences.mFadeSteps = ui->FadeSteps->isChecked();
@@ -896,22 +874,14 @@ void lcQPreferencesDialog::on_edgeLines_toggled()
 {
 	const bool Enable = ui->edgeLines->isChecked() || ui->ConditionalLinesCheckBox->isChecked();
 
-	ui->LineWidthSlider->setEnabled(Enable);
-	ui->LineWidthLabel->setEnabled(Enable);
+	mLineWidthControl->SetEnabled(Enable);
 }
 
 void lcQPreferencesDialog::on_ConditionalLinesCheckBox_toggled()
 {
 	const bool Enable = ui->edgeLines->isChecked() || ui->ConditionalLinesCheckBox->isChecked();
 
-	ui->LineWidthSlider->setEnabled(Enable);
-	ui->LineWidthLabel->setEnabled(Enable);
-}
-
-void lcQPreferencesDialog::on_LineWidthSlider_valueChanged()
-{
-	float Value = mLineWidthRange[0] + static_cast<float>(ui->LineWidthSlider->value()) * mLineWidthGranularity;
-	ui->LineWidthLabel->setText(QString::number(Value, 'f', 5));
+	mLineWidthControl->SetEnabled(Enable);
 }
 
 void lcQPreferencesDialog::on_MeshLODSlider_valueChanged()
@@ -1012,34 +982,6 @@ void lcQPreferencesDialog::AutomateEdgeColor()
 		mOptions->Preferences.mPartColorValueLDIndex = Dialog.mPartColorValueLDIndex;
 	}
 }
-
-/*** LPub3D Mod - line width max granularity ***/
-void lcQPreferencesDialog::LineWidthMaxGranularity()
-{
-	float Max = mOptions->Preferences.mLineWidthMaxGranularity;
-	QString const Header = tr("%1 Smoothing Granularity");
-	QInputDialog Dialog(this);
-	Dialog.setInputMode(QInputDialog::DoubleInput);
-	Dialog.setWindowTitle(tr("Edge Line Width"));
-	Dialog.setWhatsThis(lpubWT(WT_GUI_LINE_WIDTH_MAX_GRANULARITY, Header.arg(Dialog.windowTitle())));
-	Dialog.setLabelText(tr("Smoothing Granularity:"));
-	Dialog.setDoubleValue(Max);
-	Dialog.setDoubleRange(0.0f, 1.0f);
-	Dialog.setDoubleDecimals(4);
-#if QT_VERSION >= QT_VERSION_CHECK(5, 10, 0)
-	Dialog.setDoubleStep(0.001);
-#endif
-	if (Dialog.exec() == QDialog::Accepted)
-	{
-		if (Dialog.doubleValue() != Max)
-		{
-			Max = Dialog.doubleValue();
-			mOptions->Preferences.mLineWidthMaxGranularity = Max;
-			ui->LineWidthSlider->setRange(0, (mLineWidthRange[1] - mLineWidthRange[0]) / qMax(Max, mLineWidthGranularity));
-		}
-	}
-}
-/*** LPub3D Mod end ***/
 
 /*** LPub3D Mod - preview widget for LPub3D ***/
 void lcQPreferencesDialog::on_PreviewSizeCombo_currentIndexChanged(int Index)

@@ -43,6 +43,7 @@
 #include "lc_profile.h"
 #include "lc_application.h"
 #include "lc_qutils.h"
+#include "lc_linewidthcontrol.h"
 
 // Resize all columns to content except for one stretching column. (adapted from LeoCAD implementation)
 CommandListColumnStretcher::CommandListColumnStretcher(QTreeWidget *treeWidget, int columnToStretch)
@@ -294,8 +295,8 @@ PreferencesDialog::PreferencesDialog(QWidget* _parent) :
           this,                               SLOT(AutomateEdgeColor()));
   connect(ui.AutomateEdgeColorButton,       SIGNAL(          clicked()),
           this,                               SLOT(AutomateEdgeColor()));
-  connect(ui.LineWidthMaxGranularityButton, SIGNAL(                clicked()),
-          this,                               SLOT(lineWidthMaxGranularity()));
+  ui.LineWidthEditButton->setWhatsThis(lpubWT(WT_GUI_EDGE_LINE_WIDTH, tr("Edge Line Width")));
+  mLineWidthControl.reset(new lcLineWidthControl(ui.LineWidthSlider, ui.LineWidthLabel, ui.LineWidthEditButton));
   connect(ui.ResetFadeStepsButton,          SIGNAL(                clicked()),
           this,                               SLOT(ResetFadeHighlightColor()));
   connect(ui.ResetHighlightNewPartsButton,  SIGNAL(                clicked()),
@@ -607,32 +608,6 @@ void PreferencesDialog::setOptions(lcLibRenderOptions* Options)
     // LcLib Preferences
     lcQPreferencesInit();
     mSetOptions = false;
-}
-
-void PreferencesDialog::lineWidthMaxGranularity()
-{
-    float Max = mOptions->Preferences.mLineWidthMaxGranularity;
-    QString const Header = tr("%1 Smoothing Granularity");
-    QInputDialog Dialog(this);
-    Dialog.setInputMode(QInputDialog::DoubleInput);
-    Dialog.setWindowTitle(tr("Edge Line Width"));
-    Dialog.setWhatsThis(lpubWT(WT_GUI_LINE_WIDTH_MAX_GRANULARITY, Header.arg(Dialog.windowTitle())));
-    Dialog.setLabelText(tr("Smoothing Granularity:"));
-    Dialog.setDoubleValue(Max);
-    Dialog.setDoubleRange(0.0f, 1.0f);
-    Dialog.setDoubleDecimals(4);
-#if QT_VERSION >= QT_VERSION_CHECK(5, 10, 0)
-    Dialog.setDoubleStep(0.001);
-#endif
-    if (Dialog.exec() == QDialog::Accepted)
-    {
-        if (Dialog.doubleValue() != Max)
-        {
-            Max = Dialog.doubleValue();
-            mOptions->Preferences.mLineWidthMaxGranularity = Max;
-            ui.LineWidthSlider->setRange(0, (mLineWidthRange[1] - mLineWidthRange[0]) / qMax(Max, mLineWidthGranularity));
-        }
-    }
 }
 
 void PreferencesDialog::setRenderers()

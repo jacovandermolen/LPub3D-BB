@@ -88,6 +88,7 @@ class PreferencesDialog;
 }
 
 class ThemeColorsDialog;
+class lcLineWidthControl;
 class PreferencesDialog : public QDialog
 {
   Q_OBJECT
@@ -249,7 +250,6 @@ class PreferencesDialog : public QDialog
     void on_antiAliasing_toggled();
     void on_edgeLines_toggled();
     void on_ConditionalLinesCheckBox_toggled();
-    void on_LineWidthSlider_valueChanged();
     void on_MeshLODSlider_valueChanged();
     void on_studStyleCombo_currentIndexChanged(int index);
     void on_LPubFadeHighlight_toggled();
@@ -265,7 +265,6 @@ class PreferencesDialog : public QDialog
     void ColorButtonClicked();
     void ResetFadeHighlightColor();
     void cameraPropertyReset();
-    void lineWidthMaxGranularity();
 
     void lcQPreferencesInit();
     void lcQPreferencesAccept();
@@ -344,8 +343,7 @@ private:
     lcLibRenderOptions* mOptions;
     bool mSetOptions;
 
-    float mLineWidthRange[2];
-    float mLineWidthGranularity;
+    std::unique_ptr<lcLineWidthControl> mLineWidthControl;
     static constexpr float mMeshLODMultiplier = 25.0f;
 };
 

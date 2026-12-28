@@ -4,6 +4,8 @@
 #include "lc_shortcuts.h"
 #include "lc_category.h"
 
+class lcLineWidthControl;
+
 struct lcPreferencesDialogOptions
 {
 	lcPreferences Preferences;
@@ -83,14 +85,10 @@ public slots:
 /*** LPub3D Mod - disabled, there is not BlenderAddonSettingsButton ***/
 /*  void on_BlenderAddonSettingsButton_clicked(); */
 /*** LPub3D Mod end ***/
-/*** LPub3D Mod - line width max granularity ***/
-	void LineWidthMaxGranularity();
-/*** LPub3D Mod end ***/
 	void on_studStyleCombo_currentIndexChanged(int index);
 	void on_antiAliasing_toggled();
 	void on_edgeLines_toggled();
 	void on_ConditionalLinesCheckBox_toggled();
-	void on_LineWidthSlider_valueChanged();
 	void on_MeshLODSlider_valueChanged();
 /*** LPub3D Mod - lpub fade highlight ***/
 	void on_LPubFadeHighlight_toggled();
@@ -155,8 +153,9 @@ private:
 	void UpdateMouseTreeItem(int ItemIndex);
 	void setShortcutModified(QTreeWidgetItem *treeItem, bool modified);
 
-	float mLineWidthRange[2];
-	float mLineWidthGranularity;
+/*** LPub3D Mod - edge line width ***/
+	std::unique_ptr<lcLineWidthControl> mLineWidthControl;
+/*** LPub3D Mod end ***/
 	static constexpr float mMeshLODMultiplier = 25.0f;
 /*** LPub3D Mod - Load Preferences Dialog ***/
 	bool mSetOptions;
