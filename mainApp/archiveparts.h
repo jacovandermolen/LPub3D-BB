@@ -16,8 +16,11 @@
 #define ARCHIVEPARTS_H
 
 #include <QObject>
+#include <QHash>
+#include <QSet>
 
 class QDir;
+struct QuaZipFileInfo64;
 
 class ArchiveParts : public QObject
 {
@@ -32,7 +35,8 @@ public:
             QString &result,
             int &resultSeverity, /* 1=error,2=warning */
       const QString &comment = QString(),
-            bool overwriteCustomPart = false);
+            bool overwriteCustomPart = false,
+            QSet<QString> *processedPaths = nullptr); // archive paths handled in this run
 
     static void RecurseAddDir(
       const QDir &dir,
@@ -40,10 +44,19 @@ public:
 
     static int ProcessedParts(const QString &dir);
 
-    static bool GetExistingArchiveFileList(
-            QStringList &zipDirFileList,
-            QStringList &validDirFiles,
-            const QString &zipArchive);
+    static QString ArchivePath(
+      const QString &searchDir,
+      const QString &filePath);
+
+private:
+    static bool GetArchiveContent(
+      const QString &zipArchive,
+      QHash<QString, QuaZipFileInfo64> &content,
+      QString &result);
+
+    static bool SameContent(
+      const QString &filePath,
+      const QuaZipFileInfo64 &archived);
 
 public slots:
 

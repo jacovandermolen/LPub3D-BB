@@ -1593,7 +1593,7 @@ public slots:
 
   void processFadeColourParts(bool overwrite, bool setup);
   void processHighlightColourParts(bool overwrite, bool setup);
-  void loadLDSearchDirParts(bool Process = false, bool OnDemand = false, bool Update = false, bool fileReload = false, bool cyclePages = false);
+  int  loadLDSearchDirParts(bool Process = false, bool OnDemand = false, bool Update = false, bool fileReload = false, bool cyclePages = false);
   bool loadFile(const QString &file);
   bool loadFile(const QString &file, bool console);
   void openWith(const QString &filePath);

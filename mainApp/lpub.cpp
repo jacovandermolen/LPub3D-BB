@@ -4094,7 +4094,8 @@ void Gui::archivePartsOnLaunch() {
 }
 
 void Gui::archivePartsOnDemand() {
-    gui->loadLDSearchDirParts(false/*Process*/, true/*OnDemand*/, false/*Update*/);
+    // Reload the model after new parts: the images on disk still miss them
+    gui->loadLDSearchDirParts(false/*Process*/, true/*OnDemand*/, false/*Update*/, true/*fileReload*/);
 }
 
 void Gui::generateCustomColourPartsList(bool prompt)
@@ -4208,93 +4209,138 @@ void Gui::processHighlightColourParts(bool overwrite, bool setup)
 
 // Update parts archive from LDSearch directories
 
-void Gui::loadLDSearchDirParts(bool Process, bool OnDemand, bool Update, bool fileReload, bool cyclePages) {
+// Returns the number of parts that were added to or updated in the archive.
+// OnDemand:   archive all search directories and tell the user the result
+// otherwise:  archive the directories that were just added to the search directories
+// fileReload: clear the caches and reload the model if parts were archived
+
+int Gui::loadLDSearchDirParts(bool Process, bool OnDemand, bool Update, bool fileReload, bool cyclePages) {
   if (Process)
       gui->partWorkerLDSearchDirs.ldsearchDirPreferences();
 
+  QStringList &updateDirs = gui->partWorkerLDSearchDirs.getUpdateSearchDirs();
+  const QStringList archiveDirs = OnDemand ? Preferences::ldSearchDirs : updateDirs;
+  updateDirs.clear();
+
   QString message;
+  QStringList errors;
   int partCount = 0;
-  int searchDirs = gui->partWorkerLDSearchDirs.getUpdateSearchDirs().count();
-  if (searchDirs > 1)
-      for (QString &dirPath : gui->partWorkerLDSearchDirs.getUpdateSearchDirs())
-          partCount += ArchiveParts::ProcessedParts(dirPath);
-  if (searchDirs) {
-      message = tr("Archiving %1. Please wait...").arg(partCount > 1 ? QString("%1 search directory parts").arg(partCount) : tr("search directory"));
-      emit gui->messageSig(LOG_INFO_STATUS,message);
-      gui->m_progressDialog->setWindowFlags(gui->m_progressDialog->windowFlags() & ~Qt::WindowCloseButtonHint);
-      gui->m_progressDialog->setWindowTitle(tr("LDraw Archive Library Update"));
-      gui->m_progressDialog->setLabelText(tr("Archiving search directory parts..."));
-      if (OnDemand || searchDirs == 1) {
-          gui->m_progressDialog->setRange(0,0);
-          gui->m_progressDialog->setValue(1);
-      } else {
-          gui->m_progressDialog->setRange(0,partCount);
-      }
-      gui->m_progressDialog->setAutoHide(true);
-      gui->m_progressDialog->setModal(true);
-      gui->m_progressDialog->show();
+  const int searchDirs = archiveDirs.count();
 
-      QThread *thread = new QThread(gui);
-      PartWorker *job = &gui->partWorkerLDSearchDirs;
+  if (!searchDirs) {
       if (OnDemand)
-          job = new PartWorker(true/*OnDemand*/);
-      job->moveToThread(thread);
-      QEventLoop *wait = new QEventLoop();
-
-      disconnect (gui->m_progressDialog, SIGNAL(cancelClicked()),
-                  gui,                   SLOT(  cancelExporting()));
-      connect(gui->m_progressDialog,     SIGNAL(cancelClicked()),
-              job,                       SLOT(  requestEndThreadNow()));
-      connect(job,                       SIGNAL(progressMessageSig(const QString&)),
-              gui->m_progressDialog,     SLOT(  setLabelText(const QString&)));
-      if (!OnDemand)
-          connect(job,                   SIGNAL(progressSetValueSig(int)),
-              gui->m_progressDialog,     SLOT(  setValue(int)));
-
-      if (Update)
-          connect(thread,           SIGNAL(started()),
-                  job,              SLOT(  updateLDSearchDirsParts()));
-      else
-          connect(thread,           SIGNAL(started()),
-                  job,              SLOT(  processLDSearchDirParts()));
-
-      connect(thread,               SIGNAL(finished()),
-              thread,               SLOT(  deleteLater()));
-      connect(job,                  SIGNAL(partsArchiveResultSig(int)),
-              gui,                  SLOT(  workerJobResult(int)));
-      connect(gui,                  SIGNAL(requestEndThreadNowSig()),
-              job,                  SLOT(  requestEndThreadNow()));
-      connect(job,                  SIGNAL(partsArchiveFinishedSig()),
-              thread,               SLOT(  quit()));
-
-      if (OnDemand)
-          connect(job,              SIGNAL(partsArchiveFinishedSig()),
-                  job,              SLOT(  deleteLater()));
-
-      wait->connect(job,            SIGNAL(partsArchiveFinishedSig()),
-                    wait,           SLOT(  quit()));
-
-      gui->workerJobResult(0);
-      thread->start();
-      while(wait->exec())
-          QApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
-
-      if (!OnDemand && searchDirs > 1)
-          gui->m_progressDialog->setValue(partCount);
-
-      connect (gui->m_progressDialog, SIGNAL(cancelClicked()),
-               gui,                   SLOT(  cancelExporting()));
-
-      gui->m_progressDialog->hide();
-      QString partsLabel = gui->m_workerJobResult == 1 ? tr("part") : tr("parts");
-      message = tr("Added %1 %2 to %3 unofficial library archive.")
-                   .arg(gui->m_workerJobResult)
-                   .arg(partsLabel,
-                        Preferences::validLDrawCustomArchive);
-      emit gui->messageSig(LOG_INFO_STATUS,message);
+          emit gui->messageSig(LOG_INFO, tr("There are no search directories to archive parts from.<br><br>"
+                                            "Add the folder with your parts at Configuration, LDraw Search Directories."), true);
+      return 0;
   }
 
-  if (!Gui::getCurFile().isEmpty() && gui->m_workerJobResult > 0) {
+  if (searchDirs > 1)
+      for (const QString &dirPath : archiveDirs)
+          partCount += ArchiveParts::ProcessedParts(dirPath);
+
+  message = tr("Archiving %1. Please wait...").arg(partCount > 1 ? QString("%1 search directory parts").arg(partCount) : tr("search directory"));
+  emit gui->messageSig(LOG_INFO_STATUS,message);
+  gui->m_progressDialog->setWindowFlags(gui->m_progressDialog->windowFlags() & ~Qt::WindowCloseButtonHint);
+  gui->m_progressDialog->setWindowTitle(tr("LDraw Archive Library Update"));
+  gui->m_progressDialog->setLabelText(tr("Archiving search directory parts..."));
+  if (OnDemand || searchDirs == 1) {
+      gui->m_progressDialog->setRange(0,0);
+      gui->m_progressDialog->setValue(1);
+  } else {
+      gui->m_progressDialog->setRange(0,partCount);
+  }
+  gui->m_progressDialog->setAutoHide(true);
+  gui->m_progressDialog->setModal(true);
+  gui->m_progressDialog->show();
+
+  QThread *thread = new QThread(gui);
+  // A worker for this run only: it can not move to a second thread when this one is finished
+  PartWorker *job = new PartWorker(OnDemand);
+  if (!OnDemand)
+      job->populateUpdateSearchDirs(archiveDirs);
+  job->moveToThread(thread);
+  QEventLoop *wait = new QEventLoop();
+
+  disconnect (gui->m_progressDialog, SIGNAL(cancelClicked()),
+              gui,                   SLOT(  cancelExporting()));
+  connect(gui->m_progressDialog,     SIGNAL(cancelClicked()),
+          job,                       SLOT(  requestEndThreadNow()), Qt::DirectConnection);
+  connect(job,                       SIGNAL(progressMessageSig(const QString&)),
+          gui->m_progressDialog,     SLOT(  setLabelText(const QString&)));
+  connect(job, &PartWorker::partsArchiveErrorSig, gui, [&errors](const QString &error) { if (!errors.contains(error)) errors << error; });
+  if (!OnDemand)
+      connect(job,                   SIGNAL(progressSetValueSig(int)),
+          gui->m_progressDialog,     SLOT(  setValue(int)));
+
+  if (Update)
+      connect(thread,           SIGNAL(started()),
+              job,              SLOT(  updateLDSearchDirsParts()));
+  else
+      connect(thread,           SIGNAL(started()),
+              job,              SLOT(  processLDSearchDirParts()));
+
+  connect(thread,               SIGNAL(finished()),
+          thread,               SLOT(  deleteLater()));
+  connect(job,                  SIGNAL(partsArchiveResultSig(int)),
+          gui,                  SLOT(  workerJobResult(int)));
+  connect(gui,                  SIGNAL(requestEndThreadNowSig()),
+          job,                  SLOT(  requestEndThreadNow()), Qt::DirectConnection);
+  connect(job,                  SIGNAL(partsArchiveFinishedSig()),
+          thread,               SLOT(  quit()));
+
+  connect(job,                  SIGNAL(partsArchiveFinishedSig()),
+          job,                  SLOT(  deleteLater()));
+
+  wait->connect(job,            SIGNAL(partsArchiveFinishedSig()),
+                wait,           SLOT(  quit()));
+
+  gui->workerJobResult(0);
+  thread->start();
+  while(wait->exec())
+      QApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+  delete wait;
+
+  if (!OnDemand && searchDirs > 1)
+      gui->m_progressDialog->setValue(partCount);
+
+  connect (gui->m_progressDialog, SIGNAL(cancelClicked()),
+           gui,                   SLOT(  cancelExporting()));
+
+  gui->m_progressDialog->hide();
+  QString partsLabel = gui->m_workerJobResult == 1 ? tr("part") : tr("parts");
+  message = tr("Added %1 %2 to %3 unofficial library archive.")
+               .arg(gui->m_workerJobResult)
+               .arg(partsLabel,
+                    Preferences::validLDrawCustomArchive);
+  emit gui->messageSig(LOG_INFO_STATUS,message);
+
+  const int archivedParts = gui->m_workerJobResult;
+
+  if (OnDemand) {
+      message = archivedParts ? tr("%1 new or changed %2 archived.").arg(archivedParts).arg(archivedParts == 1 ? tr("part") : tr("parts"))
+                              : tr("No new or changed parts archived.");
+      if (!errors.isEmpty())
+          message += tr("<br><br>Not all parts could be archived:<br>%1").arg(errors.join("<br>"));
+      else if (!archivedParts)
+          message += tr(" All parts in the search directories are already in the archive.");
+      message += tr("<br><br>Archive:<br> - %1<br><br>Search directories:")
+                    .arg(QDir::toNativeSeparators(QString("%1/%2").arg(QFileInfo(Preferences::lpub3dLibFile).absolutePath(),
+                                                                       Preferences::validLDrawCustomArchive)));
+      for (const QString &dirPath : archiveDirs)
+          message += QString("<br> - %1%2").arg(QDir::toNativeSeparators(dirPath), QDir(dirPath).exists() ? QString() : tr(" (not found)"));
+      message += tr("<br><br>Are your parts in another folder? Add it at Configuration, LDraw Search Directories.");
+      if (Preferences::usingDefaultLibrary)
+          message += tr("<br>The folder %1 is for the unofficial parts of ldraw.org. It is not archived, so keep your own parts in another folder.")
+                        .arg(QDir::toNativeSeparators(QString("%1/unofficial/parts").arg(Preferences::ldrawLibPath)));
+      emit gui->messageSig(errors.isEmpty() ? LOG_INFO : LOG_NOTICE, message);
+      const QString title = tr("Archive Unofficial Parts");
+      if (errors.isEmpty())
+          QMessageBox::information(gui, title, message);
+      else
+          QMessageBox::warning(gui, title, message);
+  }
+
+  if (!Gui::getCurFile().isEmpty() && archivedParts > 0 && (fileReload || !OnDemand)) {
       if (fileReload) {
           bool _continue;
           if (Preferences::saveOnRedraw) {
@@ -4303,7 +4349,7 @@ void Gui::loadLDSearchDirParts(bool Process, bool OnDemand, bool Update, bool fi
               _continue = gui->maybeSave(true, SaveOnNone);
           }
           if (!_continue)
-              return;
+              return archivedParts;
       }
 
       QElapsedTimer timer;
@@ -4325,6 +4371,8 @@ void Gui::loadLDSearchDirParts(bool Process, bool OnDemand, bool Update, bool fi
                                     QFileInfo(Gui::getCurFile()).fileName(),
                                     Gui::elapsedTime(timer.elapsed())));
   }
+
+  return archivedParts;
 }
 
 void Gui::refreshLDrawUnoffParts() {

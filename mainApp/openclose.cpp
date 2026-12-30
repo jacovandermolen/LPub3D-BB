@@ -1094,6 +1094,7 @@ bool Gui::openFile(const QString &fileName)
   Gui::displayPageNum = 1 + Gui::pa;
   Gui::prevDisplayPageNum = Gui::displayPageNum;
   Paths::mkDirs();
+  bool partsArchived = false;
   if (Preferences::modeGUI) {
     gui->getAct("loadStatusAct.1")->setEnabled(true);
     gui->getAct("editModelFileAct.1")->setText(tr("Edit %1").arg(fileInfo.fileName()));
@@ -1130,7 +1131,7 @@ bool Gui::openFile(const QString &fileName)
       box.setDefaultButton   (QMessageBox::Yes);
 
       if (box.exec() == QMessageBox::Yes) {
-        gui->loadLDSearchDirParts(false/*Process*/, true/*OnDemand*/, false/*Update*/);
+        partsArchived = gui->loadLDSearchDirParts(false/*Process*/, true/*OnDemand*/, false/*Update*/) > 0;
       }
     }
   }
@@ -1141,6 +1142,8 @@ bool Gui::openFile(const QString &fileName)
   lcSetProfileString(LC_PROFILE_PREVIEW_LOAD_PATH, previewLoadPath);
   emit lpub->messageSig(LOG_INFO, tr("Loading user interface items..."));
   gui->setCurrentFile(fileInfo.absoluteFilePath());
+  if (partsArchived)
+    gui->clearAllCaches(); // images made earlier miss the parts that are in the archive now
   gui->attitudeAdjustment();
   if (Preferences::modeGUI) {
     gui->configureMpdCombo();

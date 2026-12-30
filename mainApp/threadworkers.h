@@ -15,6 +15,7 @@
 #ifndef THREADWORKERS_H
 #define THREADWORKERS_H
 
+#include <atomic>
 #include <QFile>
 #include <QList>
 #include <QMap>
@@ -170,6 +171,8 @@ signals:
 
      void partsArchiveResultSig(int);
 
+     void partsArchiveErrorSig(const QString &message);
+
      //2 below not used
      void requestFinishSig();
      void ldSearchDirFinishedSig();
@@ -215,7 +218,7 @@ private:
 
    bool okToEmitToProgressBar();
 
-   bool                      _endThreadNowRequested;
+   std::atomic<bool>         _endThreadNowRequested;     // also set from the GUI thread
    QMap<QString, ColourPart> _colourParts;
    QStringList               _emptyList;
    QString                   _emptyString;
@@ -237,6 +240,7 @@ private:
    bool                      _doFadeStep;
    bool                      _doHighlightStep;
    bool                      _resetSearchDirSettings;
+   bool                      _onDemand;
    int                       _customParts;
 
    LDPartsDirs                ldPartsDirs;     // automatically load LDraw.ini parameters
