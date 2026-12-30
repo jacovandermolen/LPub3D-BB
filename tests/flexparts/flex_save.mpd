@@ -1,0 +1,204 @@
+0 FILE main.ldr
+0 Flex part save test
+0 Name: main.ldr
+0 Author: LPub3D-BB test
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+1 1 100 0 0 1 0 0 0 1 0 0 0 1 hose-a.ldr
+1 2 160 0 0 1 0 0 0 1 0 0 0 1 hose-b.ldr
+1 14 220 0 0 1 0 0 0 1 0 0 0 1 hose-c.ldr
+1 5 280 0 0 1 0 0 0 1 0 0 0 1 hose-d.ldr
+1 7 340 0 0 1 0 0 0 1 0 0 0 1 plain.ldr
+1 7 400 0 0 1 0 0 0 1 0 0 0 1 nostep.ldr
+1 7 460 0 0 1 0 0 0 1 0 0 0 1 custom.dat
+1 7 520 0 0 1 0 0 0 1 0 0 0 1 wrap.ldr
+1 7 580 0 0 1 0 0 0 1 0 0 0 1 band.ldr
+0 STEP
+0 NOFILE
+0
+0 FILE hose-a.ldr
+0 Hose with end STEP
+0 Name: hose-a.ldr
+0 Author: LPub3D-BB test
+0 !LICENSE Redistributable under CCAL version 2.0 : see CAreadme.txt
+
+0 !LDCAD CONTENT [type=path] [addFallBack=default] [quality=notSet] [looped=false] [displayKind=mm] [curveStep=0]
+0 !LDCAD PATH_POINT [type=bezier] [posOri=0 0 0 1 0 0 0 1 0 0 0 1] [prevCPDist=25] [nextCPDist=25]
+0 !LDCAD PATH_POINT [type=bezier] [posOri=0 96 0 1 0 0 0 1 0 0 0 1] [prevCPDist=25] [nextCPDist=25]
+0 !LDCAD PATH_SKIN [donCol=16] [donOri=1 0 0 0 1 0 0 0 1] [donPart=3005.dat]
+0 !LDCAD GENERATED [generator=LDCad 1.7]
+0 // Do not edit, any changes will be lost upon regeneration.
+
+0 UNOFFICIAL PART
+0 BFC CERTIFY CCW
+
+0 //Segments
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 3005.dat
+1 16 0 24 0 1 0 0 0 1 0 0 0 1 3005.dat
+1 16 0 48 0 1 0 0 0 1 0 0 0 1 3005.dat
+1 16 0 72 0 1 0 0 0 1 0 0 0 1 3005.dat
+4 16 -10 96 -10 10 96 -10 10 96 10 -10 96 10
+5 24 -10 96 -10 10 96 -10 -10 96 10 10 72 -10
+0 STEP
+0 NOFILE
+0
+0 FILE plain.ldr
+0 Plain submodel
+0 Name: plain.ldr
+0 Author: LPub3D-BB test
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP
+0 NOFILE
+0
+0 FILE hose-b.ldr
+0 Hose with end STEP, followed by another
+0 Name: hose-b.ldr
+0 Author: LPub3D-BB test
+0 !LICENSE Redistributable under CCAL version 2.0 : see CAreadme.txt
+
+0 !LDCAD CONTENT [type=path] [addFallBack=default] [quality=notSet] [looped=false] [displayKind=mm] [curveStep=0]
+0 !LDCAD PATH_POINT [type=bezier] [posOri=0 0 0 1 0 0 0 1 0 0 0 1] [prevCPDist=25] [nextCPDist=25]
+0 !LDCAD PATH_POINT [type=bezier] [posOri=0 96 0 1 0 0 0 1 0 0 0 1] [prevCPDist=25] [nextCPDist=25]
+0 !LDCAD PATH_SKIN [donCol=16] [donOri=1 0 0 0 1 0 0 0 1] [donPart=3005.dat]
+0 !LDCAD GENERATED [generator=LDCad 1.7]
+0 // Do not edit, any changes will be lost upon regeneration.
+
+0 UNOFFICIAL PART
+0 BFC CERTIFY CCW
+
+0 //Segments
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 3005.dat
+1 16 0 24 0 1 0 0 0 1 0 0 0 1 3005.dat
+1 16 0 48 0 1 0 0 0 1 0 0 0 1 3005.dat
+1 16 0 72 0 1 0 0 0 1 0 0 0 1 3005.dat
+4 16 -10 96 -10 10 96 -10 10 96 10 -10 96 10
+5 24 -10 96 -10 10 96 -10 -10 96 10 10 72 -10
+0 STEP
+0 NOFILE
+0
+0 FILE hose-c.ldr
+0 Second hose with end STEP in a row
+0 Name: hose-c.ldr
+0 Author: LPub3D-BB test
+0 !LICENSE Redistributable under CCAL version 2.0 : see CAreadme.txt
+
+0 !LDCAD CONTENT [type=path] [addFallBack=default] [quality=notSet] [looped=false] [displayKind=mm] [curveStep=0]
+0 !LDCAD PATH_POINT [type=bezier] [posOri=0 0 0 1 0 0 0 1 0 0 0 1] [prevCPDist=25] [nextCPDist=25]
+0 !LDCAD PATH_POINT [type=bezier] [posOri=0 96 0 1 0 0 0 1 0 0 0 1] [prevCPDist=25] [nextCPDist=25]
+0 !LDCAD PATH_SKIN [donCol=16] [donOri=1 0 0 0 1 0 0 0 1] [donPart=3005.dat]
+0 !LDCAD GENERATED [generator=LDCad 1.7]
+0 // Do not edit, any changes will be lost upon regeneration.
+
+0 UNOFFICIAL PART
+0 BFC CERTIFY CCW
+
+0 //Segments
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 3005.dat
+1 16 0 24 0 1 0 0 0 1 0 0 0 1 3005.dat
+1 16 0 48 0 1 0 0 0 1 0 0 0 1 3005.dat
+1 16 0 72 0 1 0 0 0 1 0 0 0 1 3005.dat
+4 16 -10 96 -10 10 96 -10 10 96 10 -10 96 10
+5 24 -10 96 -10 10 96 -10 -10 96 10 10 72 -10
+0 STEP
+0 NOFILE
+0
+0 FILE nostep.ldr
+0 Submodel without end STEP
+0 Name: nostep.ldr
+0 Author: LPub3D-BB test
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 3004.dat
+0 NOFILE
+0
+0 FILE hose-d.ldr
+0 Hose as LDCad writes it, without end STEP
+0 Name: hose-d.ldr
+0 Author: LPub3D-BB test
+0 !LICENSE Redistributable under CCAL version 2.0 : see CAreadme.txt
+
+0 !LDCAD CONTENT [type=path] [addFallBack=default] [quality=notSet] [looped=false] [displayKind=mm] [curveStep=0]
+0 !LDCAD PATH_POINT [type=bezier] [posOri=0 0 0 1 0 0 0 1 0 0 0 1] [prevCPDist=25] [nextCPDist=25]
+0 !LDCAD PATH_POINT [type=bezier] [posOri=0 96 0 1 0 0 0 1 0 0 0 1] [prevCPDist=25] [nextCPDist=25]
+0 !LDCAD PATH_SKIN [donCol=16] [donOri=1 0 0 0 1 0 0 0 1] [donPart=3005.dat]
+0 !LDCAD GENERATED [generator=LDCad 1.7]
+0 // Do not edit, any changes will be lost upon regeneration.
+
+0 UNOFFICIAL PART
+0 BFC CERTIFY CCW
+
+0 //Segments
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 3005.dat
+1 16 0 24 0 1 0 0 0 1 0 0 0 1 3005.dat
+1 16 0 48 0 1 0 0 0 1 0 0 0 1 3005.dat
+1 16 0 72 0 1 0 0 0 1 0 0 0 1 3005.dat
+4 16 -10 96 -10 10 96 -10 10 96 10 -10 96 10
+5 24 -10 96 -10 10 96 -10 -10 96 10 10 72 -10
+0 NOFILE
+0
+0 FILE custom.dat
+0 Custom part with end STEP
+0 Name: custom.dat
+0 Author: LPub3D-BB test
+0 !LDRAW_ORG Unofficial_Part
+0 BFC CERTIFY CCW
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 3005.dat
+0 STEP
+0 NOFILE
+0
+0 FILE wrap.ldr
+0 Submodel with an inline subpart
+0 Name: wrap.ldr
+0 Author: LPub3D-BB test
+1 2 0 0 0 1 0 0 0 1 0 0 0 1 wrap_subpart1.ldr
+0 STEP
+0 NOFILE
+0
+0 FILE wrap_subpart1.ldr
+0 Subpart
+0 Name: wrap_subpart1.ldr
+0 Author: LPub3D-BB test
+0 !LICENSE Redistributable under CCAL version 2.0 : see CAreadme.txt
+
+0 !LDCAD CONTENT [type=path] [addFallBack=default] [quality=notSet] [looped=false] [displayKind=mm] [curveStep=0]
+0 !LDCAD PATH_POINT [type=bezier] [posOri=0 0 0 1 0 0 0 1 0 0 0 1] [prevCPDist=25] [nextCPDist=25]
+0 !LDCAD PATH_POINT [type=bezier] [posOri=0 96 0 1 0 0 0 1 0 0 0 1] [prevCPDist=25] [nextCPDist=25]
+0 !LDCAD PATH_SKIN [donCol=16] [donOri=1 0 0 0 1 0 0 0 1] [donPart=3005.dat]
+0 !LDCAD GENERATED [generator=LDCad 1.7]
+0 // Do not edit, any changes will be lost upon regeneration.
+
+0 UNOFFICIAL PART
+0 BFC CERTIFY CCW
+
+0 //Segments
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 3005.dat
+1 16 0 24 0 1 0 0 0 1 0 0 0 1 3005.dat
+1 16 0 48 0 1 0 0 0 1 0 0 0 1 3005.dat
+1 16 0 72 0 1 0 0 0 1 0 0 0 1 3005.dat
+4 16 -10 96 -10 10 96 -10 10 96 10 -10 96 10
+5 24 -10 96 -10 10 96 -10 -10 96 10 10 72 -10
+0 NOFILE
+0
+0 FILE band.ldr
+0 Last file in the model, with end STEP
+0 Name: band.ldr
+0 Author: LPub3D-BB test
+0 !LICENSE Redistributable under CCAL version 2.0 : see CAreadme.txt
+
+0 !LDCAD CONTENT [type=path] [addFallBack=default] [quality=notSet] [looped=false] [displayKind=mm] [curveStep=0]
+0 !LDCAD PATH_POINT [type=bezier] [posOri=0 0 0 1 0 0 0 1 0 0 0 1] [prevCPDist=25] [nextCPDist=25]
+0 !LDCAD PATH_POINT [type=bezier] [posOri=0 96 0 1 0 0 0 1 0 0 0 1] [prevCPDist=25] [nextCPDist=25]
+0 !LDCAD PATH_SKIN [donCol=16] [donOri=1 0 0 0 1 0 0 0 1] [donPart=3005.dat]
+0 !LDCAD GENERATED [generator=LDCad 1.7]
+0 // Do not edit, any changes will be lost upon regeneration.
+
+0 UNOFFICIAL PART
+0 BFC CERTIFY CCW
+
+0 //Segments
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 3005.dat
+1 16 0 24 0 1 0 0 0 1 0 0 0 1 3005.dat
+1 16 0 48 0 1 0 0 0 1 0 0 0 1 3005.dat
+1 16 0 72 0 1 0 0 0 1 0 0 0 1 3005.dat
+4 16 -10 96 -10 10 96 -10 10 96 10 -10 96 10
+5 24 -10 96 -10 10 96 -10 -10 96 10 10 72 -10
+0 STEP
+0 NOFILE
+0

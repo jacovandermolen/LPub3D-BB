@@ -1822,6 +1822,7 @@ void LDrawFile::loadMPDFile(const QString &fileName, bool externalFile)
     bool eof  = false;
     bool sosf = false;
     bool eosf = false;
+    bool afterNofile = false;
     _mpd      = true;
 
     if (topLevelModel) {
@@ -2143,7 +2144,11 @@ void LDrawFile::loadMPDFile(const QString &fileName, bool externalFile)
                     } else {
                         // build mod arrow parts (lpub3d-bb-arrow-N.ldr) are parts, not steps
                         if (endStepMetaMissing && !subfileName.startsWith(QLatin1String("lpub3d-bb-arrow"), Qt::CaseInsensitive)) {
-                            if ((eof = setEndStepMeta(contents))) {
+                            // Parts (e.g. LDCad generated hoses and bands) do not get an end STEP.
+                            // Do not store the result in eof: a subfile that already had an end STEP
+                            // was then not closed at NOFILE, and a part was inserted a second time
+                            // with only the lines after NOFILE, so its content was lost on save.
+                            if (unofficialPart == UNOFFICIAL_SUBMODEL && setEndStepMeta(contents)) {
                                 const QString message = QObject::tr("MPD %1 '%2' end STEP and was added by %3 (file: %4, line: %5).")
                                                                     .arg(fileType(), subfileName, VER_PRODUCTNAME_STR, fileInfo.fileName()).arg(lineIndx + 1);
                                 const QString statusEntry = QString("%1|%2|%3").arg(BAD_DATA_LOAD_MSG).arg(subfileName, message);
@@ -2186,6 +2191,12 @@ void LDrawFile::loadMPDFile(const QString &fileName, bool externalFile)
              */
             if (sof || sosf) {
                 if (sof) {
+                    /* - lines between NOFILE and the next FILE (usually a single 0)
+                     * - are not part of the next submodel
+                     */
+                    if (afterNofile)
+                        contents.clear();
+                    afterNofile       = false;
                     hdrNameLine       = 0;
                     hdrAuthorLine     = 0;
                     hdrDescLine       = 0;
@@ -2232,6 +2243,7 @@ void LDrawFile::loadMPDFile(const QString &fileName, bool externalFile)
                 hdrAuthorLine     = 0;
                 hdrDescLine       = 0;
                 if (eof) {
+                    afterNofile     = true;
                     hdrFILENotFound = true; /* we are at the end of an LDraw submodel */
                     modelHeaderFinished = false;
                 } else/*eosf*/ {
@@ -2271,7 +2283,8 @@ void LDrawFile::loadMPDFile(const QString &fileName, bool externalFile)
                 const QString statusEntry = QObject::tr("%1|%2|%3").arg(EMPTY_SUBMODEL_LOAD_MSG).arg(subfileName, message);
                 loadStatusEntry(EMPTY_SUBMODEL_LOAD_MSG, statusEntry, subfileName, message);
             } else {
-                if (!eof && !eosf && !subfileName.startsWith(QLatin1String("lpub3d-bb-arrow"), Qt::CaseInsensitive)) {
+                if (!eof && !eosf && unofficialPart == UNOFFICIAL_SUBMODEL &&
+                    !subfileName.startsWith(QLatin1String("lpub3d-bb-arrow"), Qt::CaseInsensitive)) {
                     if (setEndStepMeta(contents)) {
                         const QString message = QObject::tr("MPD %1 '%2' end STEP and was added by %3 (file: %4, line: %5).")
                                                             .arg(fileType(), subfileName, VER_PRODUCTNAME_STR, fileInfo.fileName()).arg(lineIndx + 1);
@@ -4013,7 +4026,7 @@ bool LDrawFile::saveModelFile(const QString &fileName)
                     if (isLDCadContent) {
                         QStringList tokens;
                         split(line,tokens);
-                        if (tokens.size() == 15 && contains(tokens.at(14)) && _subFileOrder.size() > i)
+                        if (tokens.size() == 15 && contains(tokens.at(14)) && _subFileOrder.size() > i+1)
                             omitNOFIlEMeta = tokens.at(14).toLower() == _subFileOrder.at(i+1).toLower();
                     }
                 }
@@ -4027,7 +4040,7 @@ bool LDrawFile::saveModelFile(const QString &fileName)
                         }
                         if (insertNewLineBefore || insertNewLineAfter)
                             _savedLines++;
-                    } else if (line.startsWith("0 !LICENSE ") && f.value()._contents.size() > j) {
+                    } else if (line.startsWith("0 !LICENSE ") && f.value()._contents.size() > j+1) {
                         insertNewLineAfter |= f.value()._contents.at(j+1).startsWith("0 !LDCAD GENERATED ",Qt::CaseSensitive);
                         _savedLines++;
                     }
