@@ -37,6 +37,8 @@
 PartWorker::PartWorker(QString archiveFile, QObject *parent) : QObject(parent)
 {
   _ldrawArchiveFile       = archiveFile;
+  _resetSearchDirSettings = false;
+  _onDemand               = false;
   _endThreadNowRequested  = false;
 }
 
@@ -45,6 +47,7 @@ PartWorker::PartWorker(bool onDemand, QObject *parent) : QObject(parent)
   _resetSearchDirSettings = false;
   _endThreadNowRequested  = false;
   _ldrawCustomArchive     = Preferences::validLDrawCustomArchive;
+  _onDemand               = onDemand;
 
   if (! onDemand) {
     _ldSearchDirsKey = Preferences::ldrawSearchDirsKey;
@@ -266,7 +269,12 @@ bool PartWorker::loadLDrawSearchDirs() {
           bool excludeSearchDir = false;
           for (QString &excludedDir : _excludedSearchDirs) {
 
-              if ((excludeSearchDir = ldrawSearchDir.contains(excludedDir.toLower()))) {
+              // The excluded directory itself or a directory in it. Not a directory with a name that only
+              // starts the same (LDraw/parts_custom), or any path with a dot because of the "." entry
+              const QString excluded = excludedDir.toLower();
+              const QString searchDir = QDir::toNativeSeparators(ldrawSearchDir);
+              if ((excludeSearchDir = searchDir == excluded ||
+                                      (excluded != QLatin1String(".") && searchDir.startsWith(excluded + QDir::separator())))) {
                   break;
                 }
             }
@@ -495,6 +503,7 @@ void PartWorker::updateLDSearchDirs(bool archive /*false*/, bool custom /*false*
 void PartWorker::updateLDSearchDirsParts()
 {
     updateLDSearchDirs(true);
+    emit partsArchiveFinishedSig(); // also when there was nothing to archive: the caller waits for it
 }
 
 /*
@@ -516,6 +525,8 @@ void PartWorker::processLDSearchDirParts() {
 
     if (dirs.size())
         processPartsArchive(dirs, "search directory");
+    else
+        emit partsArchiveFinishedSig();
 
     // qDebug() << "\nFinished Processing Search Directory Parts.";
 }
@@ -1231,8 +1242,10 @@ void PartWorker::requestEndThreadNow() {
 bool PartWorker::processPartsArchive(const QStringList &ldPartsDirs, const QString &comment, bool overwriteCustomParts) {
 
   // Used by refresh unofficial LDraw parts routine - Gui::refreshLDrawUnoffParts()
-  if (Preferences::skipPartsArchive) {
+  // The skip is meant for the archive action after the restart, not for one the user asked for
+  if (Preferences::skipPartsArchive && !_onDemand) {
       Preferences::skipPartsArchive = false;
+      emit partsArchiveFinishedSig();
       return true;
   }
 
@@ -1268,6 +1281,7 @@ bool PartWorker::processPartsArchive(const QStringList &ldPartsDirs, const QStri
   int totalPartCount = 0;
   int searchDirs = ldPartsDirs.size();
   QString summary;
+  QSet<QString> processedPaths;
 
   tf.start();
 
@@ -1290,11 +1304,14 @@ bool PartWorker::processPartsArchive(const QStringList &ldPartsDirs, const QStri
                                  returnMessage,
                                  returnMessageSeverity,
                                  tr("Append %1 parts").arg(comment),
-                                 overwriteCustomParts))
+                                 overwriteCustomParts,
+                                 &processedPaths))
       {
-         if (returnMessageSeverity == 1)
-             emit gui->messageSig(LOG_ERROR,returnMessage);
-         else
+         if (returnMessageSeverity == 1) {
+             // On demand the errors are shown together with the result
+             emit gui->messageSig(_onDemand ? LOG_NOTICE : LOG_ERROR,returnMessage);
+             emit partsArchiveErrorSig(returnMessage);
+         } else
              emit gui->messageSig(LOG_NOTICE,returnMessage);
          continue;
       }
@@ -1330,6 +1347,8 @@ bool PartWorker::processPartsArchive(const QStringList &ldPartsDirs, const QStri
               returnMessage = tr("Failed to reload %1 archive parts library into memory.")
                                  .arg(Preferences::validLDrawLibrary);
               emit gui->messageSig(LOG_ERROR,returnMessage);
+              emit partsArchiveErrorSig(returnMessage);
+              emit partsArchiveFinishedSig();
               return false;
           } else {
               partsLabel = totalPartCount == 1 ? tr("part") : tr("parts");
