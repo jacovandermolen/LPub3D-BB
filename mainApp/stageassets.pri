@@ -13,6 +13,9 @@ lpub3d_extras.files += \
     $$LPUB3D_STG_EXTRAS/ldvExport.ini \
     $$LPUB3D_STG_EXTRAS/PDFPrint.jpg \
     $$LPUB3D_STG_EXTRAS/pli.mpd \
+    $$LPUB3D_STG_EXTRAS/rebrickable-elements.csv.gz \
+    $$LPUB3D_STG_EXTRAS/rebrickable-colors.csv.gz \
+    $$LPUB3D_STG_EXTRAS/rebrickable-part_relationships.csv.gz \
     $$LPUB3D_STG_EXTRAS/pliSubstituteParts.lst \
     $$LPUB3D_STG_EXTRAS/titleAnnotations.lst \
     $$LPUB3D_STG_EXTRAS/$$LDV_MESSAGES_INI

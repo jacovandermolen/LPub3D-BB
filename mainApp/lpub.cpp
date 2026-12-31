@@ -118,6 +118,8 @@ int          Gui::sa;                     // step number adustment
 int          Gui::maxPages;
 int          Gui::boms;                   // the number of pli BOMs in the document
 int          Gui::bomOccurrence;          // the actual occurrence of each pli BO
+Where        Gui::firstBom;               // the first INSERT BOM line
+Where        Gui::lastBom;                // the last INSERT BOM line
 int          Gui::displayPageNum;         // what page are we displaying
 int          Gui::prevDisplayPageNum;     // previously displayed page - used to roll back after exporting or an error.
 int          Gui::prevMaxPages;           // previous page count - used by continuousPageDialog to roll back after encountering an error.

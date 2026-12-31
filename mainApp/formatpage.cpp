@@ -60,6 +60,7 @@
 #include "calloutpointeritem.h"
 #include "pagepointeritem.h"
 #include "headerfooteritems.h"
+#include "bombooklet.h"
 #include "waitingspinnerwidget.h"
 #if (QT_VERSION >= QT_VERSION_CHECK(5, 0, 0))
 #include <QtConcurrent>
@@ -645,6 +646,7 @@ int Gui::addGraphicsPageItems(
                 });
                 future.waitForFinished();
                 page->pli.steps = steps;
+                page->pli.booklet = BomBooklet::prepare(page->meta,page->inserts[i].here());
                 page->pli.setParts(Gui::bomParts,Gui::bomPartGroups,page->meta,true/*isBOM*/,(Gui::boms > 1/*Split BOM Parts*/));
                 if (Preferences::modeGUI && !Gui::exporting()) {
                     int partCount = page->pli.getPartCount();
@@ -656,6 +658,17 @@ int Gui::addGraphicsPageItems(
                             partCount++;
                     }
                     emit gui->progressBarPermSetRangeSig(0, partCount);
+                }
+                if (page->pli.booklet) {
+                    const QRectF area = BomBooklet::contentArea(page->meta,pageBkGrndItem,pW,pH);
+                    const int pages = qMax(1,Gui::boms);
+                    const int needed = page->pli.sizeBooklet(&page->meta,page->relativeType,area,qMax(1,Gui::bomOccurrence) - 1,pages);
+                    page->pli.bookletPos = area.topLeft();
+                    if (needed > pages)
+                        BomBooklet::addPages(needed - pages);
+                    if (Preferences::modeGUI && !Gui::exporting())
+                        emit gui->progressPermStatusRemoveSig();
+                    break;
                 }
                 const bool defaultConstrain = page->meta.LPub.bom.constrain.isDefault();
                 page->pli.sizePli(&page->meta,page->relativeType,false); // must run on UI thread
@@ -991,6 +1004,11 @@ int Gui::addGraphicsPageItems(
                             page->pli.loc[XX] = page->pli.background->loc[XX];
                             page->pli.loc[YY] = page->pli.background->loc[YY];
 
+                            if (page->pli.booklet) {
+                                page->pli.loc[XX] = int(page->pli.bookletPos.x());
+                                page->pli.loc[YY] = int(page->pli.bookletPos.y());
+                                page->pli.setFlag(QGraphicsItem::ItemIsMovable,false);
+                            }
                             page->pli.setPos(page->pli.loc[XX],page->pli.loc[YY]);
                         }
                     }
@@ -1106,6 +1124,11 @@ int Gui::addGraphicsPageItems(
 
             // Place the PLI on the page if pliPerStep = false
 
+            if (page->pli.booklet) {
+                page->pli.loc[XX] = int(page->pli.bookletPos.x());
+                page->pli.loc[YY] = int(page->pli.bookletPos.y());
+                page->pli.setFlag(QGraphicsItem::ItemIsMovable,false);
+            }
             page->pli.setPos(page->pli.loc[XX],page->pli.loc[YY]);
         }
     }

@@ -3693,6 +3693,22 @@ public:
 
 /*------------------------*/
 
+// LPub3D-BB: bill of materials in the style of a LEGO booklet, see bombooklet.h
+class BomBookletMeta : public BranchMeta
+{
+public:
+  BoolMeta  display;
+  FloatMeta scale;
+  FontMeta  countFont;
+  FontMeta  elementFont;
+  FontMeta  designFont;
+
+  BomBookletMeta();
+  virtual void init(BranchMeta *parent, QString name);
+};
+
+/*------------------------*/
+
 class PliMeta  : public BranchMeta
 {
 public:
@@ -3727,6 +3743,7 @@ public:
   PliSortOrderMeta     sortOrder;
   PliAnnotationMeta    annotation;
   PliPartElementMeta   partElements;
+  BomBookletMeta       booklet; // bill of materials only
   AnnotationStyleMeta  elementStyle;
   AnnotationStyleMeta  rectangleStyle;
   AnnotationStyleMeta  circleStyle;

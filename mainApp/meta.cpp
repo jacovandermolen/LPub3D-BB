@@ -6489,6 +6489,29 @@ void PliMeta::resetCameraFoV()
 
 /* ------------------ */
 
+BomBookletMeta::BomBookletMeta() : BranchMeta()
+{
+  display.setValue(false);
+  scale.setRange(0.05f,10.0f);
+  scale.setFormats(6,4,"99.9999");
+  scale.setValue(0.6f);
+  countFont.setValuePoints("Arial,12,-1,5,75,0,0,0,0,0");
+  elementFont.setValuePoints("Arial,10,-1,5,50,0,0,0,0,0");
+  designFont.setValuePoints("Arial,8,-1,5,50,0,0,0,0,0");
+}
+
+void BomBookletMeta::init(BranchMeta *parent, QString name)
+{
+  AbstractMeta::init(parent, name);
+  display    .init(this,"DISPLAY");
+  scale      .init(this,"SCALE");
+  countFont  .init(this,"COUNT_FONT");
+  elementFont.init(this,"ELEMENT_FONT");
+  designFont .init(this,"DESIGN_FONT");
+}
+
+/* ------------------ */
+
 BomMeta::BomMeta() : PliMeta()
 {
   placement.setValue(CenterCenter,PageType);
@@ -6611,6 +6634,7 @@ void BomMeta::init(BranchMeta *parent, QString name)
   end             .init(this,"END",BomEndRc);
   sort            .init(this,"SORT");
   sortBy          .init(this,"SORT_BY");  // deprecated
+  booklet         .init(this,"BOOKLET");
   sortOrder       .init(this,"SORT_ORDER");
   annotation      .init(this,"ANNOTATION");
   partElements    .init(this,"PART_ELEMENTS");

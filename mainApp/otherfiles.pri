@@ -11,6 +11,9 @@ OTHER_FILES += \
     $$PWD/extras/freeformAnnotations.lst \
     $$PWD/extras/LDConfig.ldr \
     $$PWD/extras/pli.mpd \
+    $$PWD/extras/rebrickable-elements.csv.gz \
+    $$PWD/extras/rebrickable-colors.csv.gz \
+    $$PWD/extras/rebrickable-part_relationships.csv.gz \
     $$PWD/extras/pliSubstituteParts.lst \
     $$PWD/extras/titleAnnotations.lst \
     $$PWD/extras/LPub3D_Npp_UDL.xml \

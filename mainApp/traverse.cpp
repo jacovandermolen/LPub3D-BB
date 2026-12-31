@@ -4991,6 +4991,7 @@ int Gui::getBOMOccurrence(Where current) {      // start at top of ldrawFile
   int occurrenceNum   = 0;
   Gui::boms           = 0;
   Gui::bomOccurrence  = 0;
+  Where firstBom, lastBom;
   Rc rc;
   Meta meta;
 
@@ -5023,6 +5024,9 @@ int Gui::getBOMOccurrence(Where current) {      // start at top of ldrawFile
                           QString uniqueID = QString("%1_%2").arg(current.modelName).arg(current.lineNumber);
                           occurrenceNum++;
                           bom_Occurrence[uniqueID] = occurrenceNum;
+                          if (occurrenceNum == 1)
+                              firstBom = current;
+                          lastBom = current;
                       }
                   }
                       break;
@@ -5033,6 +5037,11 @@ int Gui::getBOMOccurrence(Where current) {      // start at top of ldrawFile
           }  // switch line type
       }
   } // for every line
+
+  if (occurrenceNum) {
+      Gui::firstBom = firstBom;
+      Gui::lastBom  = lastBom;
+  }
 
   if (occurrenceNum > 1) {
       // now set the bom occurrance based on our current position

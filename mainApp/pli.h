@@ -66,6 +66,7 @@ class AnnotateTextItem;
 class PGraphicsPixmapItem;
 class PliBackgroundItem;
 class PartGroupItem;
+class BookletTextItem;
 class LGraphicsScene;
 
 class PliPart {
@@ -76,6 +77,7 @@ class PliPart {
     QString              color;
     QString              text;
     QString              element;
+    QString              design;                 // LDraw number, for the booklet style
     QString              description;
     PliPartGroupMeta     groupMeta;
     NumberMeta           instanceMeta;
@@ -86,6 +88,9 @@ class PliPart {
     AnnotateTextItem    *annotateElement;
     PGraphicsPixmapItem *pixmap;
     PartGroupItem       *pliPartGroup;
+    BookletTextItem     *bookletCount   = nullptr; // booklet style, see bombooklet.h
+    BookletTextItem     *bookletElement = nullptr;
+    BookletTextItem     *bookletDesign  = nullptr;
 
     QString              sortElement;
     QString              sortCategory;
@@ -182,6 +187,9 @@ class Pli : public Placement {
     PliBackgroundItem *background;
     bool               bom;
     bool               splitBom;
+    bool               booklet = false;     // bill of materials in the booklet style, see bombooklet.h
+    qreal              bookletShrink = 1.0;
+    QPointF            bookletPos;          // on the page
     PliMeta            pliMeta;
     Meta              *meta;
     Steps             *steps;   // topOfSteps()
@@ -268,6 +276,13 @@ class Pli : public Placement {
     int  sizePli(Meta *, PlacementType, bool perStep);
     int  sizePli(ConstrainData::PliConstrain, unsigned height);
     int  sortPli();
+
+    // Booklet style: place the parts of one bill of materials page, returns the needed number of pages
+    int  sizeBooklet(Meta *, PlacementType, const QRectF &area, int pageIndex, int pages);
+    void sizeBookletPart(PliPart *part);
+    void removeBookletPart(const QString &key);
+    void positionBooklet();
+
     int  partSize();
     int  partSizeLDViewSCall();                          //LDView performance improvement
     int  resizePli(Meta *, ConstrainData &constrainData);
