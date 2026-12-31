@@ -1336,6 +1336,21 @@ public slots:
       return bomOccurrence;
   }
 
+  static Where GetFirstBOM()
+  {
+      return firstBom;
+  }
+
+  static Where GetLastBOM()
+  {
+      return lastBom;
+  }
+
+  QUndoStack *GetUndoStack()
+  {
+      return undoStack;
+  }
+
   bool OkToRaiseVisualEditorOrPreview()
   {
       bool commandEditIsVisible = false;
@@ -1755,6 +1770,8 @@ private:
 
   static int             boms;                   // the number of pli BOMs in the document
   static int             bomOccurrence;          // the actual occurrence of each pli BOM
+  static Where           firstBom;               // the first INSERT BOM line
+  static Where           lastBom;                // the last INSERT BOM line
   static QStringList     bomParts;               // list of part strings configured for BOM setup
   static QList<PliPartGroupMeta> bomPartGroups;  // list of BOM part groups used for multi-page BOMs
 

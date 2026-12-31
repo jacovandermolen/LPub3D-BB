@@ -45,6 +45,7 @@
 #include "paths.h"
 #include "ldrawfiles.h"
 #include "placementdialog.h"
+#include "pairdialog.h"
 #include "metaitem.h"
 #include "color.h"
 #include "commonmenus.h"
@@ -53,6 +54,8 @@
 #include "range_element.h"
 #include "dependencies.h"
 #include "pliorientation.h"
+#include "bombooklet.h"
+#include "rebrickableelements.h"
 
 #include "pieceinf.h"
 #include "lc_viewwidget.h"
@@ -268,6 +271,17 @@ void Pli::setParts(
   splitBom = _split;
   pliMeta  = _bom ? meta.LPub.bom : meta.LPub.pli;
 
+  if (booklet) {
+      splitBom = false;             // sizeBooklet divides the parts over the pages
+      BorderData border = pliMeta.border.value();
+      border.type = BorderData::BdrNone;
+      pliMeta.border.setValue(border);
+      pliMeta.background.setValue(BackgroundData::BgTransparent);
+      pliMeta.annotation.display.setValue(false);
+      pliMeta.individualParts.setValue(false);
+      pliMeta.enablePliPartGroup.setValue(false);
+  }
+
   bool displayAnnotation = pliMeta.annotation.display.value();
   bool enableStyle       = pliMeta.annotation.enableStyle.value();
   bool displayElement    = pliMeta.partElements.display.value();
@@ -361,6 +375,14 @@ void Pli::setParts(
 
           // initialize element id
           QString element = QString();
+          QString design  = QString();
+
+          if (booklet) {
+              const QString elementType = isSubLdrawType ? subOriginalType.split(":").first() : type;
+              design  = QFileInfo(elementType).completeBaseName();
+              if (! lpub->ldrawFile.isSubmodel(elementType))
+                  element = RebrickableElements::element(QFileInfo(elementType).fileName(),color);
+          }
 
           // if display annotations is enabled
           if (displayAnnotation) {
@@ -619,6 +641,7 @@ void Pli::setParts(
                   part->nameKey         = nameKey;
                   part->imageName       = imageName;
                   part->groupMeta       = getGroupMeta();
+                  part->design          = design;
                   parts.insert(individual+key,part);
                 }
               parts[individual+key]->instances.append(here);
@@ -2220,6 +2243,11 @@ int Pli::partSize()
               part->pixmapWidth  = image.width();
               part->pixmapHeight = image.height();
 
+              if (booklet) {
+                  sizeBookletPart(part);
+                  continue;
+              }
+
               part->width  = image.width();
 
               /* Add instance count area */
@@ -3152,7 +3180,10 @@ int Pli::addPli(
       background->size[0] = size[0];
       background->size[1] = size[1];
 
-      positionChildren(size[1],1.0,1.0);
+      if (booklet)
+        positionBooklet();
+      else
+        positionChildren(size[1],1.0,1.0);
     } else {
       background = nullptr;
     }
@@ -3304,6 +3335,10 @@ PliBackgroundItem::PliBackgroundItem(
 
 void PliBackgroundItem::placeGrabbers()
 {
+  // The booklet style fills the page
+  if (pli && pli->booklet)
+      return;
+
   if (grabbersVisible) {
       if (grabber) {
         scene()->removeItem(grabber);
@@ -3405,6 +3440,41 @@ void PliBackgroundItem::contextMenuEvent(
         QMenu menu;
         QString name = pli->bom ? QObject::tr("Bill Of Materials") : QObject::tr("Parts List");
 
+        // The settings of the booklet style are the same for all bill of materials pages
+        if (pli->booklet) {
+            QAction *standardAction = menu.addAction(QIcon(":/resources/addbom.png"), QObject::tr("Use Standard Style"));
+            QAction *bookletScaleAction = lpub->getAct("scaleAction.1");
+            commonMenus.addAction(bookletScaleAction,menu,name);
+            QAction *deleteAction = lpub->getAct("deleteBomAction.1");
+            commonMenus.addAction(deleteAction,menu,name);
+
+            BomBookletMeta &bookletMeta = pli->pliMeta.booklet;
+            QString topLevelFile = lpub->ldrawFile.topLevelFile();
+            QAction *action = menu.exec(event->screenPos());
+            if (action && action == standardAction) {
+                bookletMeta.display.setValue(false);
+                beginMacro("BomStandardStyle");
+                setGlobalMeta(topLevelFile,&bookletMeta.display);
+                endMacro();
+            } else if (action && action == bookletScaleAction) {
+                float scale = bookletMeta.scale.value();
+                if (DoubleSpinDialog::getFloat(QObject::tr("BOM Scale"),QObject::tr("Model Size"),
+                                               &bookletMeta.scale,scale,0.01f,DoubleSpinScale,gui)) {
+                    bookletMeta.scale.setValue(scale);
+                    beginMacro("BomBookletScale");
+                    setGlobalMeta(topLevelFile,&bookletMeta.scale);
+                    endMacro();
+                }
+            } else if (action && action == deleteAction) {
+                deleteBOM();
+            }
+            return;
+        }
+
+        QAction *bookletAction = nullptr;
+        if (pli->bom)
+            bookletAction = menu.addAction(QIcon(":/resources/addbom.png"), QObject::tr("Use Booklet Style (LEGO Element Numbers)"));
+
         QAction *placementAction       = lpub->getAct("placementAction.1");
         PlacementData placementData    = pli->placement.value();
         placementAction->setWhatsThis(commonMenus.naturalLanguagePlacementWhatsThis(PartsListType,placementData,name));
@@ -3479,7 +3549,14 @@ void PliBackgroundItem::contextMenuEvent(
 
         name = pli->bom ? QObject::tr("BOM") : QObject::tr("PLI");
 
-        if (selectedAction == sortAction) {
+        if (selectedAction == bookletAction) {
+            BoolMeta &display = pli->pliMeta.booklet.display;
+            QString topLevelFile = lpub->ldrawFile.topLevelFile();
+            display.setValue(true);
+            beginMacro("BomBookletStyle");
+            setGlobalMeta(topLevelFile,&display);
+            endMacro();
+        } else if (selectedAction == sortAction) {
             changePliSort(QObject::tr("%1 Sort Order and Direction").arg(name),
                           top,
                           bottom,

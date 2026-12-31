@@ -167,6 +167,9 @@ mime_multipart_ldraw_icon.path = $$MIME_ICON_DIR
 excluded_count_parts.files += $$_PRO_FILE_PWD_/extras/excludedParts.lst
 excluded_count_parts.path = $$RESOURCE_DIR
 
+rebrickable_lists.files += $$files($$_PRO_FILE_PWD_/extras/rebrickable-*.csv.gz)
+rebrickable_lists.path = $$RESOURCE_DIR
+
 fadestep_color_parts.files += $$_PRO_FILE_PWD_/extras/fadeStepColorParts.lst
 fadestep_color_parts.path = $$RESOURCE_DIR
 
@@ -214,6 +217,7 @@ mime_ldraw_icon \
 mime_multi_part_ldraw_icon \
 mime_multipart_ldraw_icon \
 excluded_count_parts \
+rebrickable_lists \
 fadestep_color_parts \
 pli_freeform_annotations \
 pli_title_annotations \

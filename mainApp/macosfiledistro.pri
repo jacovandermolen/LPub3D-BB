@@ -46,6 +46,9 @@ document_copying.path = Contents/Resources
 excluded_count_parts.files += $$_PRO_FILE_PWD_/extras/excludedParts.lst
 excluded_count_parts.path = Contents/Resources
 
+rebrickable_lists.files += $$files($$_PRO_FILE_PWD_/extras/rebrickable-*.csv.gz)
+rebrickable_lists.path = Contents/Resources
+
 fadestep_color_parts.files += $$_PRO_FILE_PWD_/extras/fadeStepColorParts.lst
 fadestep_color_parts.path = Contents/Resources
 
@@ -89,6 +92,7 @@ QMAKE_BUNDLE_DATA += \
     document_credits \
     document_copying \
     excluded_count_parts \
+    rebrickable_lists \
     fadestep_color_parts \
     pli_freeform_annotations \
     pli_title_annotations \

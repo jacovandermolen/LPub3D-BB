@@ -107,6 +107,9 @@ NsisMultiUser Plugin
 https://github.com/trevorsandy/NsisMultiUser 62cc4bf
 Ricardo Drizin, Alex Mitev
 
+Rebrickable LEGO element, color and part lists
+https://rebrickable.com/downloads/
+
 TENTE LDraw Library content
 José Alfonso Solera <jasolo.f@gmail.com> [Jasolo]
 

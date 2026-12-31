@@ -449,6 +449,8 @@ HEADERS += \
     pageattributetextitem.h \
     pagebackgrounditem.h \
     headerfooteritems.h \
+    bombooklet.h \
+    rebrickableelements.h \
     pageorientationdialog.h \
     pagepointer.h \
     pagepointerbackgrounditem.h \
@@ -588,6 +590,8 @@ SOURCES += \
     pageattributetextitem.cpp \
     pagebackgrounditem.cpp \
     headerfooteritems.cpp \
+    bombooklet.cpp \
+    rebrickableelements.cpp \
     pageglobals.cpp \
     pageorientationdialog.cpp \
     pagepointer.cpp \

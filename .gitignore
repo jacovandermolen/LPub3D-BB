@@ -41,6 +41,7 @@
 *.7z
 *.dmg
 *.gz
+!mainApp/extras/rebrickable-*.csv.gz
 *.iso
 *.jar
 *.rar

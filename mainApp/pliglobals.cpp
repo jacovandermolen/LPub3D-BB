@@ -116,6 +116,20 @@ GlobalPliDialog::GlobalPliDialog(
     data->children.append(child);
   }
 
+  if (bom) {
+    box = new QGroupBox(tr("Booklet Style"));
+    box->setToolTip(tr("Fill the page with every part, its count, LEGO element number and LDraw number, sorted by color and size"));
+    vlayout->addWidget(box);
+    QVBoxLayout *bookletLayout = new QVBoxLayout(nullptr);
+    box->setLayout(bookletLayout);
+    child = new CheckBoxGui(tr("Show parts like in a LEGO booklet, with LEGO element numbers"),&pliMeta->booklet.display);
+    data->children.append(child);
+    bookletLayout->addWidget(child);
+    child = new ScaleGui(tr("Scale"),&pliMeta->booklet.scale);
+    data->children.append(child);
+    bookletLayout->addWidget(child);
+  }
+
   box = new QGroupBox(tr("Background"));
   vlayout->addWidget(box);
   child = new BackgroundGui(&pliMeta->background,box);
