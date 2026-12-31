@@ -34,6 +34,9 @@
 
 namespace
 {
+// The list is made this much smaller before a page is added
+const qreal SMALL_SHRINK = 1.15;
+
 const QRegularExpression stepRx("^0\\s+(?:STEP\\s*$|ROTSTEP|NOFILE|FILE\\s)");
 
 // The lines of the step that has the given line
@@ -330,14 +333,16 @@ int Pli::sizeBooklet(Meta *_meta, PlacementType _parentRelativeType, const QRect
 
     bookletShrink = 1.0;
     QList<QList<Column>> pageColumns = layout(area.width(), area.height());
-    const int needed = int(pageColumns.size());
-    if (needed > pages) {
+    // Slightly smaller parts are better than an extra page with only a few parts
+    const int needed = qMin(int(pageColumns.size()),
+                            qMax(pages, int(layout(area.width() * SMALL_SHRINK, area.height() * SMALL_SHRINK).size())));
+    if (pageColumns.size() > pages) {
         // Make the list smaller, so that no part is missing if no pages are added
         while (pageColumns.size() > pages && bookletShrink < 20.0) {
-            bookletShrink *= 1.03;
+            bookletShrink *= 1.02;
             pageColumns = layout(area.width() * bookletShrink, area.height() * bookletShrink);
         }
-    } else if (needed < pages) {
+    } else if (pageColumns.size() < pages) {
         // Spread the list over the pages
         QList<Column> columns;
         for (const QList<Column> &page : pageColumns)

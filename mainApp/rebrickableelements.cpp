@@ -316,11 +316,12 @@ QString rebrickableColor(const QString &colorCode)
     return QString();
 }
 
-// Part numbers to look for: "Rebrickable x" in the keywords of the LDraw file, the LDraw number, the number it moved to
+// Part numbers to look for: "Rebrickable x" in the keywords of the LDraw file, the LDraw number,
+// the number it moved to or is an alias of
 QStringList partNumbers(const QString &type)
 {
     static const QRegularExpression keywordRx("\\bRebrickable\\s+([\\w.-]+)", QRegularExpression::CaseInsensitiveOption);
-    static const QRegularExpression movedRx("^0\\s+~Moved to\\s+(\\S+)", QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression movedRx("^0\\s+(?:~Moved to|//\\s*Alias of)\\s+(\\S+)", QRegularExpression::CaseInsensitiveOption);
 
     QStringList numbers;
     QString moved;

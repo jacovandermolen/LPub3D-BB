@@ -19,9 +19,11 @@ Bill of Materials Setup.
 2. Wheel cover 24308a and brick 3001 in color 87 have only an LDraw number: there
    is no certain element number.
 3. Plate 3023b has 302321 (`Rebrickable 3023` in the LDraw keywords).
-4. Change the scale to 3: pages are added after this page until all parts fit.
+4. Hinge 19954 has 6102767: LDraw lists it as an alias of 73983.
+5. Change the scale to 3: pages are added after this page until all parts fit.
    Undo removes them again, and then the parts are made smaller to fit one page.
-5. "Use Standard Style" gives the old bill of materials back.
+   A list that is only slightly too long (up to 15%) is also made smaller.
+6. "Use Standard Style" gives the old bill of materials back.
 
 The numbers come from the free lists of Rebrickable (https://rebrickable.com/downloads/).
 A copy is supplied in `mainApp/extras`. The app downloads newer lists at most once
